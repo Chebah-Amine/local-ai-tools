@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revisio v1 · PRD</title>
+<style>
+:root{--bg:#F5F4EF;--surface:#FFFFFF;--ink:#1C2230;--muted:#5E6574;--line:#DEDBD2;--accent:#2F5BD0;--accent-soft:#E6ECFB;--warm:#B5651D;--warm-soft:#FBEFE3;--good:#22744A;--good-soft:#E3F2E9;--r:12px}
+@media (prefers-color-scheme:dark){:root{--bg:#12151C;--surface:#1A1F29;--ink:#E7E9EE;--muted:#9BA2B0;--line:#2D3442;--accent:#82A2FF;--accent-soft:#1F2A45;--warm:#E5A061;--warm-soft:#3A2A1C;--good:#6CCB95;--good-soft:#18301F}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+main{max-width:920px;margin:0 auto;padding:40px 20px 80px}
+header{margin-bottom:36px}
+.eyebrow{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(2rem,5vw,2.8rem);margin:8px 0 4px;letter-spacing:-.02em}
+h2{font-size:1.3rem;margin:0 0 14px}
+h3{font-size:1rem;margin:0 0 8px}
+p{margin:0 0 12px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav a{font-size:.85rem;color:var(--accent);text-decoration:none;border:1px solid var(--line);background:var(--surface);padding:4px 10px;border-radius:99px}
+nav a:hover{border-color:var(--accent)}
+section{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px;margin-bottom:20px}
+.summary{border-left:4px solid var(--accent)}
+.summary p{font-size:1.05rem}
+ul{margin:0 0 12px;padding-left:20px}li{margin-bottom:6px}
+.tag{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:6px;margin-right:6px}
+.tag.c{background:var(--accent-soft);color:var(--accent)}.tag.w{background:var(--warm-soft);color:var(--warm)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px}
+.card b{display:block;margin-bottom:4px}
+.id{font:600 .8rem ui-monospace,Consolas,monospace;color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin:8px 0 14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+td:first-child{font-weight:600}
+.scroll{overflow-x:auto}
+ol.prio{counter-reset:p;list-style:none;padding:0;margin:0}
+ol.prio li{counter-increment:p;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+ol.prio li::before{content:counter(p);flex:0 0 28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:grid;place-items:center;font-size:.9rem}
+.later li{color:var(--muted)}
+.two{display:grid;gap:20px;grid-template-columns:1fr 1fr}
+@media (max-width:680px){.two{grid-template-columns:1fr}section{padding:18px}}
+figure{margin:8px 0 16px}figcaption{font-size:.85rem;color:var(--muted);margin-top:6px}
+svg text{font-family:"Segoe UI",system-ui,sans-serif}
+.note{font-size:.88rem;color:var(--muted)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--accent-soft);padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">PRD d'initiative · initiative-revisio-v1 · 20 décembre 2026 · final</div>
+<h1>Revisio v1</h1>
+<p class="note">Le contrat que suivent les quatre épiques de la v1 : ce que la v1 doit prouver, les règles qu'aucun épique ne casse, et le découpage. Source : le brief Revisio (v1.4.0).</p>
+<nav>
+<a href="#problem">Problème</a><a href="#okrs">OKR</a><a href="#scope">Périmètre</a><a href="#inv">Invariants</a><a href="#nouns">Noms partagés</a><a href="#uj">Parcours</a><a href="#caps">Capacités</a><a href="#epics">Épiques</a><a href="#oq">Décisions reportées</a>
+</nav>
+</header>
+
+<section id="problem" class="summary">
+<h2>Problème et utilisateur</h2>
+<p><b>Problème.</b> Pour chaque cours de master, l'étudiant demande aujourd'hui à Claude un artefact complet : environ 60 000 tokens à chaque fois, une interface réécrite (1 800 lignes pour « Révisions Archi Tech ») et un format qui change d'une génération à l'autre. La qualité de fond est déjà là : sources citées, compléments, corrections. Deux faiblesses restent : des schémas pauvres (ASCII dans un bloc de code) et des erreurs de contenu, qui exigent une vérification.</p>
+<p><b>Ce qu'est Revisio.</b> L'étudiant dépose un cours (PDF, diapos, notes) et obtient ses supports de révision dans un format constant. L'interface est écrite une fois. Pour chaque cours, Claude ne produit que le contenu, dans un format de données fixe, sur l'abonnement de l'étudiant et sans clé API.</p>
+<p><b>Pour qui.</b> Un seul utilisateur : l'étudiant de master, pour ses propres cours, du qualitatif (urbanisation des SI) au calcul (disponibilité, adressage IP) et à la modélisation (dynamique des systèmes). Aucun partage en v1.</p>
+<p class="note">Lecteurs : l'étudiant, l'architecte et les agents de code qui construisent Revisio.</p>
+</section>
+
+<section id="okrs">
+<h2>OKR : ce que la v1 doit prouver</h2>
+<p class="note"><b>Passable</b> : le minimum pour déclarer la v1 utilisable. <b>Bon</b> : la cible de la v1. <b>Excellent</b> : l'ambition à long terme. Ces valeurs sont indicatives. Le vrai critère est que l'outil marche au quotidien et que les schémas soient convaincants, descriptifs et bien choisis.</p>
+<h3>Objectif 1 : réviser plusieurs cours dans une seule application, pour une fraction du coût actuel</h3>
+<div class="scroll"><table>
+<tr><th>Résultat clé</th><th>Mesure</th><th>Aujourd'hui</th><th>Passable</th><th>Bon</th><th>Excellent</th><th>Comment et quand</th></tr>
+<tr><td><span class="id">OKR-1</span> Interface intacte (SC-1)</td><td>Cours dont tous les supports v1 sont produits sans modifier le code de l'interface</td><td>0</td><td>2 cours</td><td>3 cours de types différents (qualitatif, calcul, modélisation)</td><td>Tous les cours du semestre</td><td>Le code de l'interface est versionné, pas les cours : aucun commit sur ce code entre le début et la fin de la génération d'un cours. Lu après chaque cours.</td></tr>
+<tr><td><span class="id">OKR-2</span> Moins de tokens (SC-2)</td><td>Tokens pour générer les supports d'un cours, hors schémas</td><td>~60 000 (artefact complet, hors partiel blanc et exercices)</td><td>−30 % (≤ 42 000)</td><td>−40 % (≤ 36 000)</td><td>−50 % (≤ 30 000)</td><td>Méthode de comptage fixée à l'architecture (<a href="#oq">OQ-3</a>). Score avec schémas relevé à part. Lu à chaque cours.</td></tr>
+</table></div>
+<figure>
+<svg viewBox="0 0 640 150" width="100%" role="img" aria-label="Paliers de tokens par cours, hors schémas">
+<g font-size="13">
+<text x="0" y="22" fill="currentColor">Aujourd'hui</text><rect x="110" y="8" width="500" height="20" rx="4" fill="#9BA2B0"/><text x="616" y="23" fill="currentColor" font-size="12" text-anchor="end" dx="-6" style="fill:#fff">60 000</text>
+<text x="0" y="56" fill="currentColor">Passable</text><rect x="110" y="42" width="350" height="20" rx="4" fill="#B5651D"/><text x="466" y="57" fill="currentColor" font-size="12">≤ 42 000</text>
+<text x="0" y="90" fill="currentColor">Bon</text><rect x="110" y="76" width="300" height="20" rx="4" fill="#2F5BD0"/><text x="416" y="91" fill="currentColor" font-size="12">≤ 36 000</text>
+<text x="0" y="124" fill="currentColor">Excellent</text><rect x="110" y="110" width="250" height="20" rx="4" fill="#22744A"/><text x="366" y="125" fill="currentColor" font-size="12">≤ 30 000</text>
+</g></svg>
+<figcaption>OKR-2 : tokens par cours, hors schémas, par palier.</figcaption>
+</figure>
+<h3>Objectif 2 : un contenu assez fiable pour réviser sans rouvrir les diapos ni demander à Claude</h3>
+<div class="scroll"><table>
+<tr><th>Résultat clé</th><th>Mesure</th><th>Aujourd'hui</th><th>Passable</th><th>Bon</th><th>Excellent</th><th>Comment et quand</th></tr>
+<tr><td><span class="id">OKR-3</span> Sources exactes (SC-3)</td><td>Sur 15 affirmations tirées au hasard dans une fiche, celles dont la source citée dit bien ce qui est affirmé</td><td>Erreurs constatées (Henderson et Venkatraman)</td><td>13/15</td><td>15/15</td><td>15/15 sur chaque fiche de chaque cours</td><td>Tirage et contrôle par l'étudiant, à chaque fiche.</td></tr>
+<tr><td><span class="id">OKR-4</span> Schémas suffisants (SC-4)</td><td>Chapitres dont l'étudiant juge les schémas suffisants (grille oui/non)</td><td>ASCII, insuffisant</td><td>70 %</td><td>90 %</td><td>100 %</td><td>Jugement de l'étudiant, à chaque chapitre.</td></tr>
+<tr><td><span class="id">OKR-5</span> Révision autonome (SC-5)</td><td>Chapitres révisés entièrement dans Revisio, sans Claude ni diapos</td><td>0</td><td>1 chapitre</td><td>Tout le cours de dynamique des systèmes</td><td>Tous les cours révisés pour les examens de février 2027</td><td>Constat de l'étudiant, à chaque chapitre.</td></tr>
+</table></div>
+<p class="note"><b>Contre-mesure.</b> OKR-3 et OKR-4 gardent OKR-2 honnête : une baisse de tokens obtenue en appauvrissant le contenu ne compte pas.</p>
+</section>
+
+<section id="scope">
+<h2>Périmètre</h2>
+<p><b>Fin de la v1.</b> Tous les supports v1 sont générés pour plusieurs cours, et l'étudiant révise avec l'application au quotidien. Échéance : examens début février 2027. Les quatre épiques sont livrés avant cette date, car le développement est fait par un agent.</p>
+<div class="two">
+<div>
+<h3>Dans la v1, par priorité</h3>
+<ol class="prio">
+<li><span><b>Fiche détaillée par chapitre</b>, avec le socle : format fixe, dépôt du cours, interface commune.</span></li>
+<li><span><b>Schémas travaillés</b></span></li>
+<li><span><b>QCM</b></span></li>
+<li><span><b>Cartes mémoire</b></span></li>
+</ol>
+</div>
+<div class="later">
+<h3>Plus tard (vision)</h3>
+<ul>
+<li>Exercices générés pour le cours, avec leur interface par type.</li>
+<li>Correction en direct par Claude (modèle, schéma ou réponse libre).</li>
+<li>Partiel blanc corrigé.</li>
+<li>Exploitation des TD et des études de cas.</li>
+<li>Partage avec d'autres étudiants.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section id="inv">
+<h2>Invariants</h2>
+<p class="note">Valables pour tous les supports (fiche, schéma, QCM, carte mémoire) et tous les épiques. Une règle est respectée ou elle ne l'est pas.</p>
+<div class="grid">
+<div class="card"><span class="id">INV-1</span><b>Rien d'inventé</b>Revisio tire chaque élément d'un support des sources du cours, sauf un élément marqué « Complément ».</div>
+<div class="card"><span class="id">INV-2</span><b>Source citée</b>Revisio associe à chaque élément sa source : numéro de diapo, notes de la diapo ou notes de l'étudiant.</div>
+<div class="card"><span class="id">INV-3</span><b>Compléments à part</b>Revisio affiche chaque « Complément » séparé du contenu du cours.</div>
+<div class="card"><span class="id">INV-4</span><b>Corrections argumentées</b>Si le cours contient une erreur ou une confusion, Revisio garde l'énoncé du cours et ajoute une « Correction » avec sa raison.</div>
+<div class="card"><span class="id">INV-5</span><b>Interface unique</b>Revisio affiche les supports de chaque cours avec la même interface. La génération d'un cours produit uniquement des données au format fixe.</div>
+<div class="card"><span class="id">INV-6</span><b>Langue du cours</b>Revisio écrit chaque support dans la langue de son cours : français par défaut, anglais pour un cours en anglais.</div>
+<div class="card"><span class="id">INV-7</span><b>Échec signalé</b>Si la génération d'un support échoue, Revisio prévient l'étudiant par une notification.</div>
+<div class="card"><span class="id">INV-8</span><b>Sources hors du dépôt</b>Revisio garde les sources des cours hors du dépôt git, qui est public.</div>
+<div class="card"><span class="id">INV-9</span><b>Abonnement sans clé API</b>Revisio appelle Claude par l'abonnement de l'étudiant, sans clé API.</div>
+<div class="card"><span class="id">INV-10</span><b>Échec partiel visible</b>Si un support d'un chapitre échoue, Revisio affiche les supports générés du chapitre et marque le support échoué.</div>
+</div>
+</section>
+
+<section id="nouns">
+<h2>Noms partagés et liens avec l'extérieur</h2>
+<p class="note">Le système qui tient chaque enregistrement sera choisi à l'architecture. Les sources restent sur le poste de l'étudiant.</p>
+<div class="scroll"><table>
+<tr><th>Nom</th><th>Ce que c'est</th><th>États principaux</th></tr>
+<tr><td>Cours</td><td>Une matière déposée par l'étudiant dans <code>cours/&lt;course-slug&gt;/</code></td><td>déposé, généré, en révision</td></tr>
+<tr><td>Chapitre</td><td>Une partie d'un cours : l'unité de la fiche, des schémas et de la révision</td><td>—</td></tr>
+<tr><td>Source</td><td>Ce que cite un élément : diapo, notes de la diapo, notes de l'étudiant</td><td>—</td></tr>
+<tr><td>Élément</td><td>Une affirmation, une question ou une carte, avec sa source</td><td>du cours, Complément, Correction</td></tr>
+<tr><td>Support</td><td>Fiche, schéma, QCM ou carte mémoire d'un chapitre</td><td>à générer, généré, échoué</td></tr>
+<tr><td>Format fixe</td><td>Le contrat de données que produit la génération et que lit l'interface</td><td>versionné</td></tr>
+<tr><td>Génération</td><td>La production des supports d'un cours par Claude</td><td>en cours, réussie, échouée</td></tr>
+<tr><td>Notification</td><td>Le message à l'étudiant sur l'issue d'une génération</td><td>—</td></tr>
+</table></div>
+<figure>
+<svg viewBox="0 0 680 170" width="100%" role="img" aria-label="Flux entre le dossier cours, la génération, Claude, l'interface et la notification">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#5E6574"/></marker></defs>
+<g font-size="13" text-anchor="middle">
+<rect x="10" y="60" width="120" height="44" rx="8" fill="none" stroke="#5E6574"/><text x="70" y="86" fill="currentColor">cours/ local</text>
+<rect x="210" y="60" width="130" height="44" rx="8" fill="#E6ECFB" stroke="#2F5BD0"/><text x="275" y="86" fill="#1C2230">Génération</text>
+<rect x="210" y="2" width="130" height="34" rx="8" fill="none" stroke="#5E6574"/><text x="275" y="24" fill="currentColor">Claude (abonnement)</text>
+<rect x="450" y="60" width="210" height="44" rx="8" fill="#E3F2E9" stroke="#22744A"/><text x="555" y="86" fill="#1C2230">Interface Revisio</text>
+<rect x="450" y="124" width="210" height="40" rx="8" fill="#FBEFE3" stroke="#B5651D"/><text x="555" y="149" fill="#1C2230">Notification</text>
+</g>
+<g stroke="#5E6574" fill="none" marker-end="url(#a)">
+<line x1="130" y1="82" x2="208" y2="82"/><line x1="275" y1="58" x2="275" y2="38"/><line x1="340" y1="82" x2="448" y2="82"/><path d="M300,104 L300,144 L448,144"/>
+</g>
+<g font-size="11" fill="#5E6574" text-anchor="middle">
+<text x="169" y="76">sources</text><text x="394" y="76">format fixe</text><text x="370" y="138">échec</text>
+</g>
+</svg>
+<figcaption>Les sources partent du poste vers Claude et reviennent en données au format fixe. Le dépôt git public ne contient que le code de l'interface et le format fixe, jamais les sources.</figcaption>
+</figure>
+</section>
+
+<section id="uj">
+<h2>Parcours</h2>
+<div class="grid">
+<div class="card"><span class="id">UJ-1</span><b>Préparer un cours</b>L'étudiant dépose un cours dans <code>cours/</code>. La génération produit, par chapitre, la fiche (E01), les schémas (E02), les QCM (E03) et les cartes (E04). Il voit ce qui est prêt et ce qui a échoué, et reçoit une notification en cas d'échec.</div>
+<div class="card"><span class="id">UJ-2</span><b>Réviser un chapitre</b>L'étudiant ouvre un chapitre, lit la fiche avec ses schémas, puis s'entraîne sur les QCM et les cartes, sans Claude ni diapos.</div>
+<div class="card"><span class="id">UJ-3</span><b>Ajouter un cours en cours de semestre</b>Un nouveau cours arrive. L'étudiant le dépose, et le cours apparaît dans la même interface sans retouche du code.</div>
+</div>
+</section>
+
+<section id="caps">
+<h2>Capacités</h2>
+<div class="scroll"><table>
+<tr><th>ID</th><th>Capacité</th><th>Épiques</th><th>OKR</th></tr>
+<tr><td><span class="id">CAP-1</span></td><td>Dépôt et lecture d'un cours : sources (PDF, diapos, notes) lues et découpées en chapitres</td><td>E01</td><td>OKR-1, OKR-2</td></tr>
+<tr><td><span class="id">CAP-2</span></td><td>Format fixe et interface commune : navigation cours et chapitres, état des supports, notification d'échec</td><td>E01 (socle), E02–E04 (y ajoutent leur type)</td><td>OKR-1</td></tr>
+<tr><td><span class="id">CAP-3</span></td><td>Fiche détaillée sourcée</td><td>E01</td><td>OKR-3, OKR-5</td></tr>
+<tr><td><span class="id">CAP-4</span></td><td>Schémas travaillés et vérifiés</td><td>E02</td><td>OKR-4, OKR-5</td></tr>
+<tr><td><span class="id">CAP-5</span></td><td>QCM sourcés</td><td>E03</td><td>OKR-5</td></tr>
+<tr><td><span class="id">CAP-6</span></td><td>Cartes mémoire sourcées</td><td>E04</td><td>OKR-5</td></tr>
+<tr><td><span class="id">CAP-7</span></td><td>Mesure des tokens par génération, avec et sans schémas</td><td>E01</td><td>OKR-2</td></tr>
+</table></div>
+</section>
+
+<section id="epics">
+<h2>Épiques</h2>
+<p>Ordre : E01, E02, E03, E04, tous avant février 2027. <b>Premier épique : E01</b>. Il porte le socle dont dépendent les trois autres, et la fiche est la priorité n°1.</p>
+<div class="grid">
+<div class="card"><span class="id">E01</span><b>Fiche par chapitre</b>CAP-1, CAP-2 (socle), CAP-3, CAP-7. L'étudiant dépose un cours et révise une fiche sourcée par chapitre dans l'interface commune.<br><span class="tag c">Contrôle</span>Le cours de dynamique des systèmes donne une fiche par chapitre, et au moins 13 affirmations sur 15 tirées au hasard citent une source exacte.<br><span class="note">Gardé pour l'épique : socle (format fixe, dépôt, interface) ; notification et marquage des échecs (INV-7, INV-10).</span></div>
+<div class="card"><span class="id">E02</span><b>Schémas travaillés</b>CAP-4. Les fiches gagnent des schémas qui montrent le processus, le mécanisme ou l'exemple du chapitre, vérifiés avant affichage.<br><span class="tag c">Contrôle</span>L'étudiant juge les schémas suffisants sur au moins 70 % des chapitres.<br><span class="note">Gardé pour l'épique : contre-exemple du schéma ASCII de disponibilité ; pas des concepts reliés par des flèches. Dépend d'E01.</span></div>
+<div class="card"><span class="id">E03</span><b>QCM</b>CAP-5. L'étudiant s'entraîne sur des QCM sourcés par chapitre, dans une interface QCM écrite une fois.<br><span class="tag c">Contrôle</span>Un deuxième cours affiche ses QCM sans modifier l'interface.<br><span class="note">Dépend d'E01.</span></div>
+<div class="card"><span class="id">E04</span><b>Cartes mémoire</b>CAP-6. L'étudiant révise des cartes mémoire sourcées par chapitre, dans une interface cartes écrite une fois.<br><span class="tag c">Contrôle</span>Un deuxième cours affiche ses cartes sans modifier l'interface.<br><span class="note">Dépend d'E01.</span></div>
+</div>
+</section>
+
+<section id="oq">
+<h2>Décisions reportées et risques</h2>
+<div class="scroll"><table>
+<tr><th>ID</th><th>Décision ou question</th><th>Qui tranche</th><th>Quand</th></tr>
+<tr><td><span class="id">OQ-1</span> Piste technique</td><td>(a) artefact claude.ai + <code>sample</code>, (b) génération depuis Claude Code, ou mixte. Critères : qualité et vérification des schémas (priorité forte), cours longs, quotas, future correction en direct, installation et usage sous Windows.</td><td>Architecte</td><td>Avant E01</td></tr>
+<tr><td><span class="id">OQ-2</span> Représentation des schémas</td><td>Mermaid, SVG, description déclarative… et manière de les vérifier. Le format fixe d'E01 doit laisser la place à ce choix.</td><td>Architecte</td><td>Avec OQ-1, au plus tard avant E02</td></tr>
+<tr><td><span class="id">OQ-3</span> Comptage des tokens</td><td>Comment compter les tokens d'une génération selon la piste retenue (OKR-2).</td><td>Architecte</td><td>Avant le premier cours test</td></tr>
+<tr><td><span class="id">OQ-4</span> Cours en anglais</td><td>Supports gardés en anglais (choix pressenti, INV-6) ou traduits.</td><td>L'étudiant</td><td>Avant le premier cours en anglais</td></tr>
+<tr><td><span class="id">OQ-5</span> Langue dans <code>AGENTS.md</code></td><td><code>AGENTS.md</code> impose le français pour le contenu généré : à aligner sur INV-6.</td><td>L'étudiant</td><td>Après validation du PRD</td></tr>
+<tr><td><span class="id">OQ-6</span> Traçabilité des concurrents</td><td>Vérifier l'hypothèse du brief sur les outils génériques.</td><td>L'étudiant</td><td>Seulement si Revisio sort de l'usage personnel</td></tr>
+</table></div>
+<h3>Risques pour l'ensemble</h3>
+<div class="scroll"><table>
+<tr><th>Risque</th><th>Ce qui est fait</th></tr>
+<tr><td>Échéance : examens début février 2027</td><td>Ordre de priorité E01 à E04, développement par agent.</td></tr>
+<tr><td>Cours longs : extraction des PDF, longueur des réponses</td><td>Critère de choix d'OQ-1.</td></tr>
+<tr><td>Quotas de l'abonnement</td><td>Critère de choix d'OQ-1. OKR-2 réduit la consommation.</td></tr>
+<tr><td>Erreurs de contenu (cas Henderson et Venkatraman)</td><td>INV-1, INV-2, INV-4, et contrôle par tirage (OKR-3).</td></tr>
+</table></div>
+</section>
+</main>
+</body>
+</html>
