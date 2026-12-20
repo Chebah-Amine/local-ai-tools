@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revisio · Brief produit</title>
+<style>
+:root{--bg:#F5F4EF;--surface:#FFFFFF;--ink:#1C2230;--muted:#5E6574;--line:#DEDBD2;--accent:#2F5BD0;--accent-soft:#E6ECFB;--warm:#B5651D;--warm-soft:#FBEFE3;--good:#22744A;--good-soft:#E3F2E9;--r:12px}
+@media (prefers-color-scheme:dark){:root{--bg:#12151C;--surface:#1A1F29;--ink:#E7E9EE;--muted:#9BA2B0;--line:#2D3442;--accent:#82A2FF;--accent-soft:#1F2A45;--warm:#E5A061;--warm-soft:#3A2A1C;--good:#6CCB95;--good-soft:#18301F}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+main{max-width:920px;margin:0 auto;padding:40px 20px 80px}
+header{margin-bottom:36px}
+.eyebrow{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(2rem,5vw,2.8rem);margin:8px 0 4px;letter-spacing:-.02em}
+h2{font-size:1.3rem;margin:0 0 14px}
+h3{font-size:1rem;margin:0 0 8px}
+p{margin:0 0 12px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav a{font-size:.85rem;color:var(--accent);text-decoration:none;border:1px solid var(--line);background:var(--surface);padding:4px 10px;border-radius:99px}
+nav a:hover{border-color:var(--accent)}
+section{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px;margin-bottom:20px}
+.summary{border-left:4px solid var(--accent)}
+.summary p{font-size:1.05rem}
+ul{margin:0 0 12px;padding-left:20px}li{margin-bottom:6px}
+.tag{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:6px;margin-right:6px}
+.tag.c{background:var(--accent-soft);color:var(--accent)}.tag.w{background:var(--warm-soft);color:var(--warm)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px}
+.card b{display:block;margin-bottom:4px}
+.id{font:600 .8rem ui-monospace,Consolas,monospace;color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin:8px 0 14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+td:first-child{font-weight:600}
+.scroll{overflow-x:auto}
+ol.prio{counter-reset:p;list-style:none;padding:0;margin:0}
+ol.prio li{counter-increment:p;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+ol.prio li::before{content:counter(p);flex:0 0 28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:grid;place-items:center;font-size:.9rem}
+.later li{color:var(--muted)}
+.two{display:grid;gap:20px;grid-template-columns:1fr 1fr}
+@media (max-width:680px){.two{grid-template-columns:1fr}section{padding:18px}}
+figure{margin:8px 0 16px}figcaption{font-size:.85rem;color:var(--muted);margin-top:6px}
+svg text{font-family:"Segoe UI",system-ui,sans-serif}
+.note{font-size:.88rem;color:var(--muted)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--accent-soft);padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Brief produit · 20 décembre 2026 · final</div>
+<h1>Revisio</h1>
+<p class="note">Des supports de révision fidèles au cours, dans un format constant, pour une fraction des tokens.</p>
+<nav>
+<a href="#resume">Résumé</a><a href="#probleme">Problème</a><a href="#solution">Solution</a><a href="#pistes">Pistes techniques</a><a href="#difference">Ce qui le distingue</a><a href="#succes">Critères de succès</a><a href="#perimetre">Périmètre</a><a href="#vision">Vision</a><a href="#questions">Questions ouvertes</a>
+</nav>
+</header>
+
+<section id="resume" class="summary">
+<h2>Résumé</h2>
+<p>Revisio produit les supports de révision d'un étudiant de master à partir de ses cours : il dépose un cours (PDF, diapos, notes) et obtient fiches, schémas, QCM et cartes mémoire, toujours dans le même format. Aujourd'hui, il demande à Claude un artefact complet par cours : environ 60 000 tokens à chaque fois, et un format qui change d'une génération à l'autre.</p>
+<p>L'idée : écrire l'interface une seule fois et ne demander à Claude, pour chaque cours, que le contenu, dans un format de données fixe. Le contenu reste fidèle au cours : chaque élément cite sa source, et les compléments et corrections sont séparés. Les schémas sont la priorité : ils montrent ce que le chapitre cherche à faire comprendre, pas des mots reliés par des flèches.</p>
+<p>La v1 livre, dans cet ordre, une fiche par chapitre, des schémas travaillés, des QCM et des cartes mémoire, testés sur le cours de dynamique des systèmes. Elle réussit si un nouveau cours passe sans toucher à l'interface et coûte 30 à 50 % de tokens de moins (hors schémas). Les exercices sur mesure, la correction en direct par Claude, les TD et le partiel blanc viennent ensuite.</p>
+</section>
+
+<section id="probleme">
+<h2>Problème</h2>
+<p>Pour chaque cours, l'étudiant demande à Claude de régénérer un artefact complet : fiche détaillée, cartes mémoire, QCM, exercices, partiel blanc corrigé, schémas. Deux coûts :</p>
+<div class="grid">
+<div class="card"><b>Tokens</b>L'interface (HTML, CSS, logique des quiz et des cartes) est réécrite à chaque cours. L'app « Révisions Archi Tech » fait 1 800 lignes, dont un design system complet.</div>
+<div class="card"><b>Format instable</b>La structure, le style et les types d'exercices varient d'une génération à l'autre.</div>
+</div>
+<h3 style="margin-top:18px">Ce que montrent les trois exemples existants</h3>
+<ul>
+<li><b>Le fond est déjà bon :</b> sources citées par paragraphe (« diapo 17 », « notes de la diapo 19 »), compléments signalés, corrections du cours argumentées, pièges, auto-test corrigé.</li>
+<li><b>Les schémas sont le point faible :</b> le schéma de disponibilité du partiel blanc est de l'ASCII dans un bloc de code.</li>
+<li><b>Le contenu généré contient des erreurs :</b> une première fiche de synthèse donnait un ancrage inexact pour trois des quatre modes de Henderson et Venkatraman. Il faut une vérification, pas seulement une génération.</li>
+</ul>
+</section>
+
+<section id="solution">
+<h2>Solution</h2>
+<p>L'étudiant dépose un cours et obtient tous les supports dans un format constant. L'interface est écrite une seule fois ; pour chaque cours, Claude ne produit que du contenu, dans un format de données fixe.</p>
+<figure>
+<svg viewBox="0 0 860 210" width="100%" role="img" aria-label="Trois niveaux : écrit une fois, produit par cours, généré sur mesure">
+<rect x="0" y="0" width="860" height="62" rx="10" fill="var(--accent-soft)" stroke="var(--accent)"/>
+<text x="20" y="27" font-size="15" font-weight="700" fill="var(--accent)">Écrit une fois</text>
+<text x="20" y="48" font-size="13" fill="var(--ink)">Interface par type : fiche, cartes mémoire, QCM, réponse libre, schémas courants</text>
+<rect x="0" y="74" width="860" height="62" rx="10" fill="var(--good-soft)" stroke="var(--good)"/>
+<text x="20" y="101" font-size="15" font-weight="700" fill="var(--good)">Produit par cours</text>
+<text x="20" y="122" font-size="13" fill="var(--ink)">Le contenu, dans le format de données fixe, avec ses sources, compléments et corrections</text>
+<rect x="0" y="148" width="860" height="62" rx="10" fill="var(--warm-soft)" stroke="var(--warm)" stroke-dasharray="6 4"/>
+<text x="20" y="175" font-size="15" font-weight="700" fill="var(--warm)">Généré sur mesure, quand il le faut (hors v1)</text>
+<text x="20" y="196" font-size="13" fill="var(--ink)">Exercices propres à une matière ; ils réutilisent l'interface de leur type quand elle existe</text>
+</svg>
+<figcaption>Ce qui est factorisé, et ce qui ne l'est pas. Les matières sont trop différentes pour une bibliothèque commune d'exercices.</figcaption>
+</figure>
+<div class="two">
+<div>
+<h3>Règles de contenu, non négociables</h3>
+<ul>
+<li>Ne rien inventer : chaque élément vient du cours.</li>
+<li>Citer la source de chaque élément : diapo, notes de la diapo, notes de l'étudiant.</li>
+<li>Signaler à part les compléments hors cours (<span class="tag c">Complément</span>).</li>
+<li>Quand le cours se trompe, garder son énoncé et ajouter une <span class="tag w">Correction</span> argumentée.</li>
+</ul>
+</div>
+<div>
+<h3>Contraintes d'usage</h3>
+<ul>
+<li>Claude est appelé sur l'abonnement de l'étudiant, sans clé API.</li>
+<li>Claude reste dans la boucle pendant la révision, pas seulement à la génération. Exemple : en dynamique des systèmes, l'étudiant modélise un schéma, puis Claude le corrige.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section id="pistes">
+<h2>Pistes techniques</h2>
+<p>Le brief ne tranche pas : il pose les critères, et le choix revient à l'étape d'architecture.</p>
+<div class="scroll">
+<table>
+<tr><th></th><th>(a) Artefact claude.ai + <code>sample</code></th><th>(b) Génération depuis Claude Code</th></tr>
+<tr><td>Appel de Claude</td><td>Capacité <code>sample</code>, sur l'abonnement</td><td>Session Claude Code, sur l'abonnement</td></tr>
+<tr><td>Installation</td><td>App Windows depuis l'artefact</td><td>Poste de l'étudiant</td></tr>
+<tr><td>Vérification des schémas</td><td>Limitée</td><td>Claude peut rendre et contrôler ses schémas</td></tr>
+<tr><td>Limites connues</td><td>Extraction des PDF, longueur des réponses, quotas</td><td>À préciser</td></tr>
+<tr><td>Affichage</td><td>Même interface</td><td>Même interface</td></tr>
+<tr><td>Correction pendant la révision</td><td>Native (<code>sample</code> depuis l'interface)</td><td>À prévoir : l'interface seule n'appelle pas Claude</td></tr>
+</table>
+</div>
+<h3>Critères de décision</h3>
+<ul>
+<li><b>Qualité et vérification des schémas</b> : priorité forte.</li>
+<li><b>Cours longs</b> : extraction des PDF, longueur des réponses.</li>
+<li><b>Quotas</b> de l'abonnement.</li>
+<li><b>Correction en direct</b> d'un exercice ou d'un schéma par Claude.</li>
+<li><b>Installation et usage</b> au quotidien sous Windows.</li>
+</ul>
+<p class="note">Une piste mixte est envisageable : génération depuis Claude Code, correction en direct via <code>sample</code> dans l'interface.</p>
+</section>
+
+<section id="difference">
+<h2>Ce qui le distingue</h2>
+<p>L'alternative réelle est le statu quo : redemander à Claude un artefact complet à chaque cours. Revisio garde la qualité de fond de ce statu quo et en retire le coût et l'instabilité.</p>
+<div class="grid">
+<div class="card"><b>Fidèle au cours, vérifiable</b>Chaque élément porte sa source ; compléments et corrections sont séparés.</div>
+<div class="card"><b>Format constant</b>On révise chaque cours dans la même interface.</div>
+<div class="card"><b>Des schémas qui expliquent</b>Ils montrent le processus et l'idée du chapitre, avec ses exemples.</div>
+<div class="card"><b>Taillé pour un seul étudiant</b>Ses cours, ses notes, son abonnement.</div>
+</div>
+<p class="note" style="margin-top:12px">Hypothèse non vérifiée : les outils génériques de fiches et de quiz par IA ne tiennent pas ce niveau de traçabilité.</p>
+<h3 style="margin-top:14px">Pour qui</h3>
+<p>Un seul utilisateur : l'étudiant de master qui construit Revisio, pour ses propres cours. Aucun partage n'est prévu. Ses matières vont du qualitatif (urbanisation des SI) au calcul (disponibilité, adressage IP) et à la modélisation (dynamique des systèmes).</p>
+</section>
+
+<section id="succes">
+<h2>Critères de succès</h2>
+<div class="grid">
+<div class="card"><span class="id">SC-1</span><b>Interface intacte</b>Un nouveau cours donne tous ses supports sans retoucher l'interface.</div>
+<div class="card"><span class="id">SC-2</span><b>Moins de tokens</b>30 à 50 % de moins qu'aujourd'hui (référence : environ 60 000 tokens par artefact complet, estimation de l'utilisateur). Deux scores, avec et sans schémas ; l'objectif porte sur le score sans schémas.</div>
+<div class="card"><span class="id">SC-3</span><b>Zéro affirmation sans source</b>Sur 15 affirmations tirées au hasard dans chaque fiche, toutes citent leur source.</div>
+<div class="card"><span class="id">SC-4</span><b>Schémas qui suffisent</b>On révise un chapitre avec ses schémas sans rouvrir les diapos. Chaque schéma montre un processus, un mécanisme ou un exemple du cours. Contre-exemple : le schéma ASCII du partiel blanc.</div>
+<div class="card"><span class="id">SC-5</span><b>Un chapitre sans Claude en direct</b>Réviser un chapitre entier uniquement avec Revisio. Le partiel complet sera le critère de la version avec exercices.</div>
+</div>
+</section>
+
+<section id="perimetre">
+<h2>Périmètre</h2>
+<p>Cours test de la v1 : <b>dynamique des systèmes</b>. Tous ses chapitres sont déjà disponibles et seront déposés d'un coup dans <code>cours/</code>. En usage courant, chaque cours sera déposé au fil du semestre, dès réception.</p>
+<div class="two">
+<div>
+<h3>V1, par ordre de priorité</h3>
+<ol class="prio">
+<li><span><b>Fiche détaillée par chapitre</b> : un cours en plusieurs chapitres donne une fiche par chapitre.</span></li>
+<li><span><b>Schémas</b> travaillés, au niveau de SC-4.</span></li>
+<li><span><b>QCM</b>.</span></li>
+<li><span><b>Cartes mémoire</b>.</span></li>
+</ol>
+</div>
+<div>
+<h3>Hors v1, plus tard</h3>
+<ul class="later">
+<li>Exercices générés pour le cours, avec leur interface par type (réponse libre, etc.).</li>
+<li>Correction en direct par Claude (modélisation, schéma fait par l'étudiant).</li>
+<li>Partiel blanc corrigé.</li>
+<li>TD et études de cas : surtout pour créer des exercices similaires, aussi pour des questions qui les relient au cours.</li>
+<li>Partage avec d'autres étudiants.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section id="vision">
+<h2>Vision</h2>
+<p>Tous les cours du master dans une même app de révision, chacun produit pour une fraction du coût d'aujourd'hui. À terme, Claude sert aussi de correcteur pendant la révision : il corrige un modèle, un schéma ou une réponse libre, toujours à partir du cours.</p>
+</section>
+
+<section id="questions">
+<h2>Questions ouvertes</h2>
+<ul>
+<li>Piste technique (a), (b) ou mixte : à trancher à l'étape d'architecture, sur les critères ci-dessus.</li>
+<li>Représentation des schémas dans le format fixe (Mermaid, SVG, description déclarative…) et manière de les vérifier : à l'architecture, avec le choix de piste.</li>
+<li>Mesure de SC-2 : comment compter les tokens d'une génération selon la piste retenue. À fixer à l'architecture, avant le premier cours test.</li>
+<li>Traçabilité des outils concurrents : à vérifier par une recherche seulement si Revisio sort de l'usage personnel.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>
