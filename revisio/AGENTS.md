@@ -23,7 +23,7 @@ Generates revision material for master's courses: detailed notes, flashcards, MC
 
 ## Running and verifying
 
-No `package.json` yet: E01 creates these scripts under exactly these names, then removes this paragraph. Run from `revisio/`.
+Run from `revisio/`.
 
 - Install: `npm ci`
 - Build: `npm run build` (`vite build`)

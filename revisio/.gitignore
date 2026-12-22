@@ -1,2 +1,12 @@
 # Course sources are the teachers' material: never published (public repository)
 cours/
+
+# Text, images, logs and generated data quote the courses
+work/
+content/
+
+# Dependencies, build output and test results
+node_modules/
+dist/
+test-results/
+playwright-report/
