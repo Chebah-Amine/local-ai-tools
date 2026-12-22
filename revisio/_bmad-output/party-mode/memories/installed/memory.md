@@ -1,0 +1,2 @@
+- (outcome) Revisio v1: room settled on output-only token score and on Claude-drawn SVG diagrams; the student was not present.
+- (dynamic by bmad-agent-ux-designer) Sally fought for a diagram kit, traded it for generic SVG models in the prompt, and wants to see a real diagram early in E02.

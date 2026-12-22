@@ -7,7 +7,7 @@ status: final
 created: "2026-12-20"
 updated: "2026-12-20"
 sources:
-  - "Demande de l'utilisateur, conversation du 2026-12-20"
+  - "Besoins exprimés par l'utilisateur"
   - "Fiche détaillée — Urbanisation des SI (https://claude.ai/artifact/7R6tmpVonmEgttR7ppuFqq)"
   - "Partiel blanc · Architecture technique et infrastructure (https://claude.ai/artifact/6zMcX9iS1KKKF5RJpb29rT)"
   - "Révisions Archi Tech, app HTML (https://claude.ai/artifact/8Xc9wbTLnsHsrVNo8ZJvhY)"
