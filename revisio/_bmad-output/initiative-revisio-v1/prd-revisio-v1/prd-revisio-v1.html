@@ -49,7 +49,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 <body>
 <main>
 <header>
-<div class="eyebrow">PRD d'initiative · initiative-revisio-v1 · 20 décembre 2026 · final</div>
+<div class="eyebrow">PRD d'initiative · initiative-revisio-v1 · 22 décembre 2026 · final</div>
 <h1>Revisio v1</h1>
 <p class="note">Le contrat que suivent les quatre épiques de la v1 : ce que la v1 doit prouver, les règles qu'aucun épique ne casse, et le découpage. Source : le brief Revisio (v1.4.0).</p>
 <nav>
@@ -134,6 +134,8 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 <div class="card"><span class="id">INV-8</span><b>Sources hors du dépôt</b>Revisio garde les sources des cours hors du dépôt git, qui est public.</div>
 <div class="card"><span class="id">INV-9</span><b>Abonnement sans clé API</b>Revisio appelle Claude par l'abonnement de l'étudiant, sans clé API.</div>
 <div class="card"><span class="id">INV-10</span><b>Échec partiel visible</b>Si un support d'un chapitre échoue, Revisio affiche les supports générés du chapitre et marque le support échoué.</div>
+<div class="card"><span class="id">INV-11</span><b>Chapitres déterminés et stables</b>Revisio détermine les chapitres de chaque cours d'après les titres et le contexte, qu'un fichier contienne un chapitre, plusieurs chapitres ou tout le cours, et garde ce découpage d'une génération à l'autre.</div>
+<div class="card"><span class="id">INV-12</span><b>Chapitres par cours</b>Revisio regroupe tous les chapitres par cours dans l'interface.</div>
 </div>
 </section>
 
@@ -143,7 +145,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 <div class="scroll"><table>
 <tr><th>Nom</th><th>Ce que c'est</th><th>États principaux</th></tr>
 <tr><td>Cours</td><td>Une matière déposée par l'étudiant dans <code>cours/&lt;course-slug&gt;/</code></td><td>déposé, généré, en révision</td></tr>
-<tr><td>Chapitre</td><td>Une partie d'un cours : l'unité de la fiche, des schémas et de la révision</td><td>—</td></tr>
+<tr><td>Chapitre</td><td>Une partie d'un cours, déterminée par Claude ; un fichier peut en contenir un, plusieurs, ou tout le cours. C'est l'unité de la fiche, des schémas et de la révision</td><td>—</td></tr>
 <tr><td>Source</td><td>Ce que cite un élément : diapo, notes de la diapo, notes de l'étudiant</td><td>—</td></tr>
 <tr><td>Élément</td><td>Une affirmation, une question ou une carte, avec sa source</td><td>du cours, Complément, Correction</td></tr>
 <tr><td>Support</td><td>Fiche, schéma, QCM ou carte mémoire d'un chapitre</td><td>à générer, généré, échoué</td></tr>
@@ -175,8 +177,8 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 <section id="uj">
 <h2>Parcours</h2>
 <div class="grid">
-<div class="card"><span class="id">UJ-1</span><b>Préparer un cours</b>L'étudiant dépose un cours dans <code>cours/</code>. La génération produit, par chapitre, la fiche (E01), les schémas (E02), les QCM (E03) et les cartes (E04). Il voit ce qui est prêt et ce qui a échoué, et reçoit une notification en cas d'échec.</div>
-<div class="card"><span class="id">UJ-2</span><b>Réviser un chapitre</b>L'étudiant ouvre un chapitre, lit la fiche avec ses schémas, puis s'entraîne sur les QCM et les cartes, sans Claude ni diapos.</div>
+<div class="card"><span class="id">UJ-1</span><b>Préparer un cours</b>L'étudiant dépose un cours dans <code>cours/</code>, en un ou plusieurs fichiers. Claude en détermine les chapitres. La génération produit, par chapitre, la fiche (E01), les schémas (E02), les QCM (E03) et les cartes (E04). Il voit ce qui est prêt et ce qui a échoué, et reçoit une notification en cas d'échec.</div>
+<div class="card"><span class="id">UJ-2</span><b>Réviser un chapitre</b>L'étudiant ouvre un cours, puis un de ses chapitres, lit la fiche avec ses schémas, puis s'entraîne sur les QCM et les cartes, sans Claude ni diapos.</div>
 <div class="card"><span class="id">UJ-3</span><b>Ajouter un cours en cours de semestre</b>Un nouveau cours arrive. L'étudiant le dépose, et le cours apparaît dans la même interface sans retouche du code.</div>
 </div>
 </section>
@@ -185,8 +187,8 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 <h2>Capacités</h2>
 <div class="scroll"><table>
 <tr><th>ID</th><th>Capacité</th><th>Épiques</th><th>OKR</th></tr>
-<tr><td><span class="id">CAP-1</span></td><td>Dépôt et lecture d'un cours : sources (PDF, diapos, notes) lues et découpées en chapitres</td><td>E01</td><td>OKR-1, OKR-2</td></tr>
-<tr><td><span class="id">CAP-2</span></td><td>Format fixe et interface commune : navigation cours et chapitres, état des supports, notification d'échec</td><td>E01 (socle), E02–E04 (y ajoutent leur type)</td><td>OKR-1</td></tr>
+<tr><td><span class="id">CAP-1</span></td><td>Dépôt et lecture d'un cours : sources (PDF, diapos, notes) lues, chapitres déterminés par Claude d'après les titres et le contexte</td><td>E01</td><td>OKR-1, OKR-2</td></tr>
+<tr><td><span class="id">CAP-2</span></td><td>Format fixe et interface commune : navigation par cours, puis par chapitre, état des supports, notification d'échec</td><td>E01 (socle), E02–E04 (y ajoutent leur type)</td><td>OKR-1</td></tr>
 <tr><td><span class="id">CAP-3</span></td><td>Fiche détaillée sourcée</td><td>E01</td><td>OKR-3, OKR-5</td></tr>
 <tr><td><span class="id">CAP-4</span></td><td>Schémas travaillés et vérifiés</td><td>E02</td><td>OKR-4, OKR-5</td></tr>
 <tr><td><span class="id">CAP-5</span></td><td>QCM sourcés</td><td>E03</td><td>OKR-5</td></tr>
@@ -199,7 +201,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 <h2>Épiques</h2>
 <p>Ordre : E01, E02, E03, E04, tous avant février 2027. <b>Premier épique : E01</b>. Il porte le socle dont dépendent les trois autres, et la fiche est la priorité n°1.</p>
 <div class="grid">
-<div class="card"><span class="id">E01</span><b>Fiche par chapitre</b>CAP-1, CAP-2 (socle), CAP-3, CAP-7. L'étudiant dépose un cours et révise une fiche sourcée par chapitre dans l'interface commune.<br><span class="tag c">Contrôle</span>Le cours de dynamique des systèmes donne une fiche par chapitre, et au moins 13 affirmations sur 15 tirées au hasard citent une source exacte.<br><span class="note">Gardé pour l'épique : socle (format fixe, dépôt, interface) ; notification et marquage des échecs (INV-7, INV-10).</span></div>
+<div class="card"><span class="id">E01</span><b>Fiche par chapitre</b>CAP-1, CAP-2 (socle), CAP-3, CAP-7. L'étudiant dépose un cours et révise une fiche sourcée par chapitre dans l'interface commune.<br><span class="tag c">Contrôle</span>Le cours de dynamique des systèmes donne une fiche par chapitre, et au moins 13 affirmations sur 15 tirées au hasard citent une source exacte.<br><span class="note">Gardé pour l'épique : socle (format fixe, dépôt, interface) ; détermination des chapitres et découpage stable (INV-11, INV-12) ; notification et marquage des échecs (INV-7, INV-10).</span></div>
 <div class="card"><span class="id">E02</span><b>Schémas travaillés</b>CAP-4. Les fiches gagnent des schémas qui montrent le processus, le mécanisme ou l'exemple du chapitre, vérifiés avant affichage.<br><span class="tag c">Contrôle</span>L'étudiant juge les schémas suffisants sur au moins 70 % des chapitres.<br><span class="note">Gardé pour l'épique : contre-exemple du schéma ASCII de disponibilité ; pas des concepts reliés par des flèches. Dépend d'E01.</span></div>
 <div class="card"><span class="id">E03</span><b>QCM</b>CAP-5. L'étudiant s'entraîne sur des QCM sourcés par chapitre, dans une interface QCM écrite une fois.<br><span class="tag c">Contrôle</span>Un deuxième cours affiche ses QCM sans modifier l'interface.<br><span class="note">Dépend d'E01.</span></div>
 <div class="card"><span class="id">E04</span><b>Cartes mémoire</b>CAP-6. L'étudiant révise des cartes mémoire sourcées par chapitre, dans une interface cartes écrite une fois.<br><span class="tag c">Contrôle</span>Un deuxième cours affiche ses cartes sans modifier l'interface.<br><span class="note">Dépend d'E01.</span></div>
@@ -222,6 +224,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 <tr><th>Risque</th><th>Ce qui est fait</th></tr>
 <tr><td>Échéance : examens début février 2027</td><td>Ordre de priorité E01 à E04, développement par agent.</td></tr>
 <tr><td>Cours longs : extraction des PDF, longueur des réponses</td><td>Critère de choix d'OQ-1.</td></tr>
+<tr><td>Chapitres mal déterminés par Claude</td><td>INV-11. L'étudiant peut corriger le découpage.</td></tr>
 <tr><td>Quotas de l'abonnement</td><td>Critère de choix d'OQ-1. OKR-2 réduit la consommation.</td></tr>
 <tr><td>Erreurs de contenu (cas Henderson et Venkatraman)</td><td>INV-1, INV-2, INV-4, et contrôle par tirage (OKR-3).</td></tr>
 </table></div>

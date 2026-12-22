@@ -2,13 +2,14 @@
 title: "Revisio v1"
 template: prd
 label: "Initiative PRD"
-version: 1.5.0
+version: 1.6.0
 status: final
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-22"
 sources:
   - "../brief-revisio/brief-revisio.md (Product Brief v1.4.0, final)"
   - "Consignes de l'utilisateur, conversation du 2026-12-20"
+  - "Réponse de l'utilisateur du 2026-12-22 sur le découpage en chapitres"
 ---
 
 # Revisio v1
@@ -18,7 +19,7 @@ sources:
 - [Problem and users](#problem-and-users) — problème, utilisateur unique, abonnement sans clé API
 - [OKRs](#okrs) — OKR-1 à OKR-5, paliers, mesure
 - [Scope and non-goals](#scope-and-non-goals) — v1 par priorité, vision, échéance février 2027
-- [Invariants](#invariants) — INV-1 à INV-10, règles de contenu
+- [Invariants](#invariants) — INV-1 à INV-12, règles de contenu et de découpage
 - [Shared nouns and seams](#shared-nouns-and-seams) — cours, chapitre, support, format fixe, Claude
 - [Journeys](#journeys) — UJ-1 à UJ-3
 - [Capabilities Matrix](#capabilities-matrix) — CAP-1 à CAP-7
@@ -90,6 +91,8 @@ Valent pour tous les supports (fiche, schéma, QCM, carte mémoire) et tous les 
 - **INV-8 — Sources hors du dépôt :** Revisio shall garder les sources des cours hors du dépôt git, qui est public.
 - **INV-9 — Abonnement sans clé API :** Revisio shall appeler Claude par l'abonnement de l'étudiant, sans clé API.
 - **INV-10 — Échec partiel visible :** IF un support d'un chapitre échoue, THEN Revisio shall afficher les supports générés du chapitre et marquer le support échoué.
+- **INV-11 — Chapitres déterminés et stables :** Revisio shall déterminer les chapitres de chaque cours d'après les titres et le contexte, qu'un fichier contienne un chapitre, plusieurs chapitres ou tout le cours, et garder ce découpage d'une génération à l'autre.
+- **INV-12 — Chapitres par cours :** Revisio shall regrouper tous les chapitres par cours dans l'interface.
 
 ## Shared nouns and seams
 
@@ -98,7 +101,7 @@ Le système qui tient chaque enregistrement est choisi à l'architecture ; les s
 | Nom | Ce que c'est | États principaux |
 |---|---|---|
 | **Cours** | Une matière déposée par l'étudiant dans `cours/<course-slug>/` | déposé, généré, en révision |
-| **Chapitre** | Une partie d'un cours ; unité de la fiche, des schémas et de la révision | — |
+| **Chapitre** | Une partie d'un cours, déterminée par Claude ; un fichier peut en contenir un, plusieurs, ou tout le cours. Unité de la fiche, des schémas et de la révision | — |
 | **Source** | Ce que cite un élément : diapo, notes de la diapo, notes de l'étudiant | — |
 | **Élément** | Une affirmation, une question ou une carte, avec sa source | du cours, Complément, Correction |
 | **Support** | Fiche, schéma, QCM ou carte mémoire d'un chapitre | à générer, généré, échoué |
@@ -126,13 +129,14 @@ flowchart LR
 
 Personne : l'étudiant de master, seul utilisateur.
 
-- **UJ-1 — Préparer un cours :** l'étudiant dépose un cours dans `cours/<course-slug>/` (CAP-1, E01). La génération produit, par chapitre, la fiche (CAP-3, E01), les schémas (CAP-4, E02), les QCM (CAP-5, E03) et les cartes (CAP-6, E04). L'étudiant voit ce qui est prêt et ce qui a échoué, et reçoit une notification en cas d'échec (CAP-2, E01).
-- **UJ-2 — Réviser un chapitre :** l'étudiant ouvre un chapitre (CAP-2, E01), lit la fiche avec ses schémas (E01, E02), puis s'entraîne sur les QCM (E03) et les cartes (E04), sans Claude ni diapos.
+- **UJ-1 — Préparer un cours :** l'étudiant dépose un cours dans `cours/<course-slug>/`, en un ou plusieurs fichiers. Claude en détermine les chapitres (CAP-1, E01). La génération produit, par chapitre, la fiche (CAP-3, E01), les schémas (CAP-4, E02), les QCM (CAP-5, E03) et les cartes (CAP-6, E04). L'étudiant voit ce qui est prêt et ce qui a échoué, et reçoit une notification en cas d'échec (CAP-2, E01).
+- **UJ-2 — Réviser un chapitre :** l'étudiant ouvre un cours, puis un de ses chapitres (CAP-2, E01), lit la fiche avec ses schémas (E01, E02), puis s'entraîne sur les QCM (E03) et les cartes (E04), sans Claude ni diapos.
 - **UJ-3 — Ajouter un cours en cours de semestre :** un nouveau cours arrive ; l'étudiant le dépose et le cours apparaît dans la même interface, sans retouche du code (CAP-1, CAP-2).
 
 ```mermaid
 flowchart LR
-  D[Dépôt du cours] --> G[Génération par chapitre]
+  D[Dépôt du cours] --> C[Détermination des chapitres]
+  C --> G[Génération par chapitre]
   G --> F[Fiche]
   G --> S[Schémas]
   G --> Q[QCM]
@@ -145,8 +149,8 @@ flowchart LR
 
 | ID | Capability | Owning Epics | OKRs Moved |
 |---|---|---|---|
-| CAP-1 | **Dépôt et lecture d'un cours** : sources (PDF, diapos, notes) lues et découpées en chapitres | E01 | OKR-1, OKR-2 |
-| CAP-2 | **Format fixe et interface commune** : navigation cours et chapitres, état des supports, notification d'échec | E01 (socle), E02–E04 (y ajoutent leur type) | OKR-1 |
+| CAP-1 | **Dépôt et lecture d'un cours** : sources (PDF, diapos, notes) lues, chapitres déterminés par Claude d'après les titres et le contexte | E01 | OKR-1, OKR-2 |
+| CAP-2 | **Format fixe et interface commune** : navigation par cours, puis par chapitre, état des supports, notification d'échec | E01 (socle), E02–E04 (y ajoutent leur type) | OKR-1 |
 | CAP-3 | **Fiche détaillée sourcée** | E01 | OKR-3, OKR-5 |
 | CAP-4 | **Schémas travaillés et vérifiés** | E02 | OKR-4, OKR-5 |
 | CAP-5 | **QCM sourcés** | E03 | OKR-5 |
@@ -162,6 +166,7 @@ CAP-1, CAP-2 (socle), CAP-3, CAP-7. L'étudiant dépose un cours et révise une 
 
 Saved for this epic:
 - Porte le socle : format fixe, dépôt du cours, interface commune.
+- Détermination des chapitres et découpage stable (INV-11, INV-12).
 - Notification d'échec et marquage du support échoué (INV-7, INV-10).
 
 ### E02: Schémas travaillés
@@ -196,5 +201,6 @@ Risques pour l'ensemble :
 |---|---|
 | Échéance : examens début février 2027 | Ordre de priorité E01 à E04 ; développement par agent. |
 | Cours longs : extraction des PDF, longueur des réponses | Critère de choix d'OQ-1. |
+| Chapitres mal déterminés par Claude | INV-11 ; l'étudiant peut corriger le découpage. |
 | Quotas de l'abonnement | Critère de choix d'OQ-1 ; OKR-2 réduit la consommation. |
 | Erreurs de contenu (cas Henderson et Venkatraman) | INV-1, INV-2, INV-4 ; contrôle par tirage (OKR-3). |
