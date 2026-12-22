@@ -2,7 +2,7 @@
 title: "Revisio v1 — Architecture"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.0.0
+version: 1.1.0
 status: final
 created: "2026-12-22"
 updated: "2026-12-22"
@@ -29,7 +29,7 @@ sources:
 - [Contract index](#contract-index) — contrats entre épiques
 - [Capability map](#capability-map) — CAP vers modules et décisions
 - [Explicitly deferred decisions](#explicitly-deferred-decisions) — ce qui attend un épique
-- [Open questions](#open-questions) — décisions appliquées par défaut, à confirmer
+- [Open questions](#open-questions) — décision appliquée par défaut, à confirmer, et décisions tranchées
 - [Assumptions](#assumptions) — hypothèses prises sans l'utilisateur
 
 ## Context and inherited invariants
@@ -281,6 +281,7 @@ Chaque AD-n est l'ADR d'un choix structurant.
   - Le corps ne fixe ni couleur ni police : il emploie les classes d'une palette définie dans `src/format`.
   - `wrapDiagram` ajoute la feuille de style, en thème clair ou sombre.
   - L'interface affiche le résultat dans une balise `<img>`, où le navigateur n'exécute aucun script.
+  - La consigne de l'étape fournit quelques modèles de SVG génériques (boucle causale, stocks et flux, courbe) pour un rendu régulier. Claude peut s'en écarter : ce n'est pas une liste fermée, et aucun modèle ne vise un cours précis.
 - **Alternatives:**
 
 | Option | Pour | Contre |
@@ -289,7 +290,8 @@ Chaque AD-n est l'ADR d'un choix structurant.
 | Mermaid | Peu de tokens, placement automatique | Surtout des boîtes et des flèches, le contre-exemple du PRD |
 | Description déclarative et kit de schémas | Rendu toujours propre, peu de tokens | Un type manquant pour un nouveau cours oblige à coder, contre OKR-1 |
 
-- **Why:** les schémas sont la priorité et leurs tokens sont comptés à part. L'écart avec le kit déclaratif reste faible : voir [Open questions](#open-questions).
+- **Why:** les schémas sont la priorité et leurs tokens sont comptés à part. Le kit déclaratif rendrait plus régulier, mais les modèles de la consigne apportent une part de cette régularité sans code.
+- **Décision du 2026-12-22 :** SVG restreint confirmé face au kit déclaratif, après discussion entre agents BMAD (architecte, PM, développeuse, UX), sans l'étudiant. E02 commence par produire un premier schéma réel. La question se rouvre si moins de 70 % des chapitres du cours test ont des schémas jugés suffisants (OKR-4) ; un kit pourrait alors s'ajouter au SVG.
 
 ### AD-9 — Schéma vérifié sur son rendu
 
@@ -311,6 +313,9 @@ Chaque AD-n est l'ADR d'un choix structurant.
   - Un cours n'est comparé à l'objectif qu'une fois ses trois supports générés.
 - **Alternatives:** entrée plus sortie (dominée par la lecture des diapos, sans rapport avec un artefact de 60 000 tokens) ; coût en dollars (estimation, sans objet sur abonnement) ; estimer d'après la taille des fichiers (ignore réflexion et réparations).
 - **Why:** `output_tokens` mesure ce que Claude écrit, réflexion comprise, et vient de l'outil lui-même. Le budget est serré : pour 4 chapitres, 36 000 tokens donnent 9 000 tokens par chapitre.
+- **Décision du 2026-12-22 :** sortie seule confirmée, après discussion entre agents BMAD (architecte, PM, développeuse), sans l'étudiant.
+  - L'artefact « Révisions Archi Tech » contient 194 054 caractères, soit 55 000 à 65 000 tokens écrits, à 3 ou 3,5 caractères par token (ratio supposé). La référence de 60 000 est donc cohérente avec une sortie seule.
+  - Avec l'entrée, lire deux fois le seul texte du cours test (84 788 caractères) coûterait déjà environ 50 000 tokens, au-dessus du palier Passable.
 
 ### AD-11 — État par support, reprise sans doublon
 
@@ -575,13 +580,13 @@ jobs:
 
 ## Open questions
 
-Aucune ne bloque : la recommandation est appliquée. Le détail est dans `.autopilot/questions.md`, hors git.
+Une question reste ouverte. Elle ne bloque pas : la recommandation est appliquée. Le détail est dans `.autopilot/questions.md`, hors git.
 
 | Question | Appliqué | Qui répond | Avant |
 |---|---|---|---|
-| Que compte OKR-2 : la sortie seule, ou entrée et sortie ? | Sortie seule, réflexion comprise (AD-10) | L'étudiant | Premier cours test, E01 |
-| Schémas en SVG libre contrôlé, ou en kit déclaratif ? | SVG restreint (AD-8) | L'étudiant | E02 |
 | Un fichier de cours donne-t-il un chapitre ? | Oui, avec `revisio.json` pour les exceptions (AD-14) | L'étudiant | E01 |
+
+Tranchées le 2026-12-22 : le comptage d'OKR-2 (AD-10) et la représentation des schémas (AD-8). L'étudiant peut revenir sur ces choix.
 
 OQ-4 (cours en anglais) et OQ-5 (langue dans `AGENTS.md`) restent à l'étudiant. La langue par cours d'AD-14 permet les deux réponses.
 
@@ -590,7 +595,7 @@ OQ-4 (cours en anglais) et OQ-5 (langue dans `AGENTS.md`) restent à l'étudiant
 | Risque | Réponse |
 |---|---|
 | Le budget de 9 000 tokens par chapitre est serré. Dans un court essai, la réflexion a pris 1 369 des 2 204 tokens de sortie. | Mesurer dès la première fiche ; baisser l'effort avant d'appauvrir le contenu |
-| La référence de 60 000 tokens est une estimation, et son mode de comptage est inconnu. | Question ouverte ci-dessus ; entrée et sortie sont toutes deux enregistrées |
+| La référence de 60 000 tokens est une estimation. Un seul artefact mesuré l'appuie, avec un ratio supposé. | Décision d'AD-10 ; entrée et sortie sont toutes deux enregistrées |
 | Anthropic peut changer le décompte de `claude -p` ou ses options. | Un seul module à modifier (AD-1) ; test local après mise à jour |
 | Un grand nombre d'images consomme le quota sans peser sur OKR-2. | Tokens d'entrée affichés ; choix des diapos reporté à E01 |
 
