@@ -8,8 +8,7 @@ created: "2026-12-20"
 updated: "2026-12-22"
 sources:
   - "../brief-revisio/brief-revisio.md (Product Brief v1.4.0, final)"
-  - "Consignes de l'utilisateur, conversation du 2026-12-20"
-  - "Réponse de l'utilisateur du 2026-12-22 sur le découpage en chapitres"
+  - "Besoins exprimés par l'utilisateur"
 ---
 
 # Revisio v1
@@ -38,7 +37,7 @@ Lecteurs : l'étudiant qui construit Revisio, l'architecte et les agents de code
 
 ## OKRs
 
-Paliers : **Passable** = le minimum pour déclarer la v1 utilisable ; **Bon** = la cible de la v1 ; **Excellent** = l'ambition à long terme, qui dit où le design doit laisser de la place. Valeurs validées par l'utilisateur, qui les tient pour indicatives : le vrai critère est que l'outil marche au quotidien et que les schémas soient convaincants, descriptifs et bien choisis.
+Paliers : **Passable** = le minimum pour déclarer la v1 utilisable ; **Bon** = la cible de la v1 ; **Excellent** = l'ambition à long terme, qui dit où le design doit laisser de la place. Ces valeurs sont indicatives : le vrai critère est que l'outil marche au quotidien et que les schémas soient convaincants, descriptifs et bien choisis.
 
 **Objectif 1 — Réviser plusieurs cours dans une seule application, pour une fraction du coût actuel.**
 
@@ -60,7 +59,7 @@ Contre-mesures :
 
 ## Scope and non-goals
 
-**Fin de la v1** (décision de l'utilisateur) : générer tous les supports v1 pour plusieurs cours, et réviser avec l'application au quotidien. Échéance : examens début février 2027.
+**Fin de la v1** : générer tous les supports v1 pour plusieurs cours, et réviser avec l'application au quotidien. Échéance : examens début février 2027.
 
 Dans la v1, par priorité :
 1. Fiche détaillée par chapitre, avec le socle (format fixe, dépôt du cours, interface commune).
@@ -68,7 +67,7 @@ Dans la v1, par priorité :
 3. QCM.
 4. Cartes mémoire.
 
-Les quatre épiques sont livrés avant février 2027 : le développement est fait par un agent, pas en temps humain (décision de l'utilisateur).
+Les quatre épiques sont livrés avant février 2027 : le développement est fait par un agent, pas en temps humain.
 
 Plus tard (vision) :
 - Exercices générés pour le cours, avec leur interface par type.
@@ -159,7 +158,7 @@ flowchart LR
 
 ## Epic map
 
-Le socle reste dans E01 (décision de l'utilisateur). Ordre : E01, E02, E03, E04, tous avant février 2027.
+Le socle reste dans E01. Ordre : E01, E02, E03, E04, tous avant février 2027.
 
 ### E01: Fiche par chapitre
 CAP-1, CAP-2 (socle), CAP-3, CAP-7. L'étudiant dépose un cours et révise une fiche sourcée par chapitre dans l'interface commune. Vérifiable : le cours de dynamique des systèmes donne une fiche par chapitre, et au moins 13 affirmations sur 15 tirées au hasard citent une source exacte (OKR-3, Passable). Fait bouger OKR-1, OKR-2, OKR-3, OKR-5. Ne dépend d'aucun épique.
