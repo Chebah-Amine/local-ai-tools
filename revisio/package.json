@@ -12,7 +12,8 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "dev": "vite"
+    "dev": "vite",
+    "generate": "node src/generation/main.ts"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",

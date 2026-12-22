@@ -1,0 +1,213 @@
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  type GenerateContext,
+  generate,
+  slugify,
+} from "../../src/generation/generate.ts";
+import type { SlideRenderer } from "../../src/generation/ports.ts";
+import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
+
+let root: string;
+let errors: string[];
+let context: GenerateContext;
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "revisio-"));
+  errors = [];
+  context = {
+    coursesDir: join(root, "cours"),
+    workDir: join(root, "work"),
+    renderer: fakeRenderer,
+    log: () => {},
+    logError: (message) => errors.push(message),
+  };
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+async function addCourse(name: string, files: Record<string, Uint8Array>) {
+  const folder = join(context.coursesDir, name);
+  await mkdir(folder, { recursive: true });
+  for (const [file, bytes] of Object.entries(files)) {
+    await writeFile(join(folder, file), bytes);
+  }
+}
+
+const deck = buildPptx([
+  { title: "Un", body: ["Texte"], notes: "Note" },
+  { title: "Deux", hidden: true },
+]);
+
+async function snapshot(folder: string) {
+  const entries = await readdir(folder, {
+    recursive: true,
+    withFileTypes: true,
+  });
+  return Promise.all(
+    entries
+      .map((entry) => ({ entry, path: join(entry.parentPath, entry.name) }))
+      .sort((a, b) => a.path.localeCompare(b.path))
+      .map(async ({ entry, path }) => [
+        path,
+        entry.isFile() ? (await readFile(path)).toString("base64") : "folder",
+      ]),
+  );
+}
+
+const readOutput = async () =>
+  JSON.parse(
+    await readFile(join(context.workDir, "mon-cours", "slides.json"), "utf8"),
+  );
+
+const failing = (code: "powerpoint-absent" | "render-failed") => ({
+  render: async () => ({
+    ok: false as const,
+    error: { code, message: "boom" },
+  }),
+});
+
+describe("generate", () => {
+  it("writes every slide with its image and leaves cours/ untouched", async () => {
+    await addCourse("Mon Côurs", { "Livre 1.pptx": deck });
+    const before = await snapshot(context.coursesDir);
+
+    expect(await generate(["mon-cours"], context)).toBe(0);
+
+    const { documents } = await readOutput();
+    expect(documents).toMatchObject([
+      {
+        file: "Livre 1.pptx",
+        slides: [
+          {
+            position: 1,
+            title: "Un",
+            text: "Un\nTexte",
+            notes: "Note",
+            hidden: false,
+            fingerprint: expect.stringMatching(/^[0-9a-f]{64}$/),
+            image: "document-1/1.png",
+          },
+          { position: 2, hidden: true, image: "document-1/2.png" },
+        ],
+      },
+    ]);
+    const output = join(context.workDir, "mon-cours");
+    expect(await readFile(join(output, "document-1/2.png"), "utf8")).toBe(
+      "image 2",
+    );
+    expect((await readdir(output)).sort()).toEqual([
+      "document-1",
+      "slides.json",
+    ]);
+    expect(await readdir(context.workDir)).toEqual(["mon-cours"]);
+    expect(await snapshot(context.coursesDir)).toEqual(before);
+    expect(errors).toEqual([]);
+  });
+
+  it("orders documents naturally and ignores lock files", async () => {
+    await addCourse("mon cours", {
+      "Livre 10.pptx": deck,
+      "Livre 2.pptx": deck,
+      "~$Livre 2.pptx": new Uint8Array([1]),
+      "plan.txt": new Uint8Array([1]),
+    });
+
+    expect(await generate(["Mon cours"], context)).toBe(0);
+
+    const { documents } = await readOutput();
+    expect(documents.map((item: { file: string }) => item.file)).toEqual([
+      "Livre 2.pptx",
+      "Livre 10.pptx",
+    ]);
+  });
+
+  it("replaces the previous preparation", async () => {
+    await addCourse("mon cours", { "a.pptx": deck, "b.pptx": deck });
+    await generate(["mon-cours"], context);
+    await rm(join(context.coursesDir, "mon cours", "b.pptx"));
+
+    expect(await generate(["mon-cours"], context)).toBe(0);
+
+    expect((await readOutput()).documents).toHaveLength(1);
+    expect(await readdir(join(context.workDir, "mon-cours"))).not.toContain(
+      "document-2",
+    );
+    expect(await readdir(context.workDir)).toEqual(["mon-cours"]);
+  });
+
+  const shortRenderer: SlideRenderer = {
+    render: async () => ({ ok: true, value: [] }),
+  };
+
+  it.each<[string, SlideRenderer, RegExp]>([
+    ["PowerPoint is absent", failing("powerpoint-absent"), /en PDF/],
+    ["the export fails", failing("render-failed"), /a\.pptx.*boom/],
+    ["images are missing", shortRenderer, /a\.pptx.*0 images pour 2 diapos/],
+  ])("keeps the previous preparation when %s", async (_, renderer, message) => {
+    await addCourse("mon cours", { "a.pptx": deck });
+    await generate(["mon-cours"], context);
+    const before = await snapshot(context.workDir);
+
+    expect(await generate(["mon-cours"], { ...context, renderer })).toBe(1);
+
+    expect(errors.join()).toMatch(message);
+    expect(await snapshot(context.workDir)).toEqual(before);
+  });
+
+  it("names a corrupt file and keeps the previous preparation", async () => {
+    await addCourse("mon cours", { "a.pptx": deck });
+    await generate(["mon-cours"], context);
+    const before = await snapshot(context.workDir);
+    await addCourse("mon cours", { "b.pptx": new Uint8Array([1, 2, 3]) });
+
+    expect(await generate(["mon-cours"], context)).toBe(1);
+
+    expect(errors.join()).toContain("b.pptx");
+    expect(await snapshot(context.workDir)).toEqual(before);
+  });
+
+  it.each<[string, string[], RegExp]>([
+    ["no argument", [], /Usage/],
+    ["an option not yet supported", ["mon-cours", "--force"], /Usage/],
+    ["an unknown course", ["absent"], /Cours inconnu/],
+    ["a course without .pptx", ["vide"], /aucun fichier \.pptx/],
+  ])("fails without writing on %s", async (_, args, message) => {
+    await addCourse("vide", {});
+
+    expect(await generate(args, context)).toBe(1);
+
+    expect(errors.join()).toMatch(message);
+    expect(await readdir(root)).toEqual(["cours"]);
+  });
+
+  it("names both folders that give the same slug", async () => {
+    await addCourse("Mon cours", { "a.pptx": deck });
+    await addCourse("mon-cours", { "a.pptx": deck });
+
+    expect(await generate(["mon-cours"], context)).toBe(1);
+
+    expect(errors.join()).toMatch(/« Mon cours ».*« mon-cours »/);
+    expect(await readdir(root)).toEqual(["cours"]);
+  });
+});
+
+describe("slugify", () => {
+  it.each([
+    ["dynamique des systemes", "dynamique-des-systemes"],
+    ["  Théorie de l'Œuvre (M2) ", "theorie-de-l-oeuvre-m2"],
+  ])("turns %j into %s", (name, slug) => {
+    expect(slugify(name)).toBe(slug);
+  });
+});

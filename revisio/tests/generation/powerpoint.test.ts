@@ -1,0 +1,64 @@
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { powerPointRenderer } from "../../src/generation/adapters/powerpoint.ts";
+import { generate } from "../../src/generation/generate.ts";
+
+const coursesDir = fileURLToPath(new URL("../../cours", import.meta.url));
+const courseDir = join(coursesDir, "dynamique des systemes");
+const available = process.platform === "win32" && existsSync(courseDir);
+
+async function hashFiles() {
+  const names = (await readdir(courseDir)).sort();
+  return Promise.all(
+    names.map(async (name) => [
+      name,
+      createHash("sha256")
+        .update(await readFile(join(courseDir, name)))
+        .digest("hex"),
+    ]),
+  );
+}
+
+describe.skipIf(!available)(
+  "PowerPoint export of the local test course",
+  () => {
+    it("prepares one PNG per slide without touching cours/", async () => {
+      const workDir = await mkdtemp(join(tmpdir(), "revisio-powerpoint-"));
+      const errors: string[] = [];
+      try {
+        const before = await hashFiles();
+
+        const code = await generate(["dynamique-des-systemes"], {
+          coursesDir,
+          workDir,
+          renderer: powerPointRenderer,
+          log: () => {},
+          logError: (message) => errors.push(message),
+        });
+
+        expect(errors).toEqual([]);
+        expect(code).toBe(0);
+        const output = join(workDir, "dynamique-des-systemes");
+        const { documents } = JSON.parse(
+          await readFile(join(output, "slides.json"), "utf8"),
+        );
+        const slides: { image: string }[] = documents.flatMap(
+          (document: { slides: unknown[] }) => document.slides,
+        );
+        expect(slides).toHaveLength(122);
+        for (const { image } of slides) {
+          const bytes = await readFile(join(output, image));
+          expect(bytes.subarray(1, 4).toString()).toBe("PNG");
+        }
+        expect(await hashFiles()).toEqual(before);
+      } finally {
+        await rm(workDir, { recursive: true, force: true });
+      }
+    }, 300_000);
+  },
+);
