@@ -33,3 +33,8 @@ Generates revision material for master's courses: detailed notes, flashcards, MC
 - Start Claude Code sessions in `revisio/`, not the repository root: the BMAD skills in `.claude/skills/` are not loaded otherwise.
 
 <!-- /bmad:context -->
+
+## Documentation style
+
+- Keep documents concise: rules, decisions and their reasons, without repetition.
+- Never note that a change follows a correction or an earlier request; just write the current version.
