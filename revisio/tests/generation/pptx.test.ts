@@ -1,4 +1,4 @@
-import { strToU8, unzipSync, zipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { readPresentation } from "../../src/generation/adapters/pptx.ts";
 import {
@@ -136,6 +136,29 @@ describe("readPresentation", () => {
     expect(fingerprints(rewritten)).toEqual(
       fingerprints(drawing(1196, "", "", "")),
     );
+  });
+
+  it("leaves the content of a linked slide out of the fingerprint", () => {
+    const link = shape(
+      '<a:p><a:r><a:rPr><a:hlinkClick r:id="rId99"/></a:rPr><a:t>Voir</a:t></a:r></a:p>',
+    );
+    const source = (targetTitle: string) => {
+      const files = unzipSync(
+        buildPptx([{ shapes: link }, { title: targetTitle }]),
+      );
+      // Parts are numbered backwards: slide2.xml is the first slide
+      const rels = "ppt/slides/_rels/slide2.xml.rels";
+      files[rels] = strToU8(
+        strFromU8(files[rels] as Uint8Array).replace(
+          "</Relationships>",
+          '<Relationship Id="rId99" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slide1.xml"/></Relationships>',
+        ),
+      );
+      const result = readPresentation(zipSync(files));
+      return result.ok ? result.value[0]?.fingerprint : result.error.message;
+    };
+
+    expect(source("Cible modifiée")).toBe(source("Cible"));
   });
 
   it("ignores a reference to a part that is not in the file", () => {

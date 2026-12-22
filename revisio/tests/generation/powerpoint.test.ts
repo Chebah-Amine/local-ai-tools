@@ -24,6 +24,20 @@ async function hashFiles() {
   );
 }
 
+describe("powerPointRenderer outside Windows", () => {
+  it("reports PowerPoint as absent", async () => {
+    const platform = Object.getOwnPropertyDescriptor(process, "platform");
+    Object.defineProperty(process, "platform", { value: "linux" });
+    try {
+      expect(
+        await powerPointRenderer.render("deck.pptx", "images"),
+      ).toMatchObject({ ok: false, error: { code: "powerpoint-absent" } });
+    } finally {
+      Object.defineProperty(process, "platform", platform ?? {});
+    }
+  });
+});
+
 describe.skipIf(!available)(
   "PowerPoint export of the local test course",
   () => {

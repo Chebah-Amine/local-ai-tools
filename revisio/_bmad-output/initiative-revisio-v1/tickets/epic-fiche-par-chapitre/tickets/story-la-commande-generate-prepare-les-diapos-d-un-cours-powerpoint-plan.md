@@ -12,7 +12,7 @@ review: quick
 review_source: pinned
 lenses_ran: ['quick']
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context: ['_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md']
 warnings: ['oversized']
 deferred:
@@ -115,6 +115,17 @@ Chemins relatifs à `revisio/`.
   - `[low]` `[reject]` `generate.ts` lève `CourseError` au lieu d'une union discriminée — les exceptions sont attrapées dans la commande et ne sortent pas du module ; ports et adaptateurs rendent des unions ; la correction est une refonte.
   - `[low]` `[defer]` `AGENTS.md` ne liste pas `npm run generate` — fichier de consignes d'agent.
 
+### 2026-12-22 — Review pass
+- verdicts: 7 findings — high 0, medium 0, low 7, false 0, maybe-false 0
+- findings:
+  - `[low]` `[reject]` carried — Export expiré : PowerPoint garde la copie ouverte, message possible « Échec inattendu » — cas rare, `work/` précédent conservé ; la correction demande des gardes.
+  - `[low]` `[reject]` Un échec de `rm(previousDir)` après publication rend le code 1 alors que `work/<slug>/` est remplacé — demande un fichier verrouillé dans l'ancien dossier, rare ; la correction ajoute une garde.
+  - `[low]` `[defer]` carried — `AGENTS.md` ne liste pas `npm run generate` — déjà dans `deferred`.
+  - `[low]` `[reject]` carried — `generate.ts` lève `CourseError` au lieu d'une union discriminée — interne au module ; la correction est une refonte.
+  - `[low]` `[reject]` `pptx.ts` fait 351 lignes pour un seuil « ~300 » — seuil indicatif, un seul appelant, aucun défaut observable ; la correction est un découpage en modules.
+  - `[low]` `[patch]` Branche `powerpoint-absent` de l'adaptateur réel hors Windows non testée — test ajouté dans `powerpoint.test.ts`.
+  - `[low]` `[patch]` Exclusion des liens vers d'autres diapos non testée — test ajouté dans `pptx.test.ts`, vérifié en échec sans l'exclusion.
+
 ## Design Notes
 
 **Slug** (AD-15) : minuscules, sans accents, tirets. `dynamique des systemes` devient `dynamique-des-systemes` ; l'argument passe par la même règle.
@@ -147,15 +158,18 @@ Status: built
 - `src/generation/adapters/powerpoint.ts`, `export-slides.ps1` -- export des images par PowerPoint.
 - `tests/fixtures/pptx.ts`, `tests/generation/*.test.ts` -- cours synthétique, matrice, intégration PowerPoint.
 
-**Review:** quick lens, 7 findings. Patched: 2 medium, 2 low. Deferred: 1 low (`AGENTS.md`). Rejected: 2 low (export expiré : cas rare, correction avec gardes ; `CourseError` : interne au module, correction par refonte). Follow-up review recommended: true (deux corrections medium).
+**Review (follow-up pass, quick lens):** 7 findings, all low.
+- Patched (2 low): tests for the non-Windows `powerpoint-absent` branch and for the slide-link exclusion from the fingerprint. No source change.
+- Deferred: `AGENTS.md` command list (already in `deferred`).
+- Rejected: export timeout (rare, fix needs guards); `rm(previousDir)` failure after publish (rare locked file, fix adds a guard); `CourseError` (internal to the module, fix is a redesign); `pptx.ts` length (indicative threshold, no observable defect, fix is a split).
+- Follow-up review recommended: false.
 
 **Verification:**
-- `typecheck`, `lint`, `test` (45 tests, export PowerPoint réel compris), `build`, `test:e2e` : réussis.
-- `generate dynamique-des-systemes` : 122 diapos, 122 PNG ; `cours/` inchangé ; `git status` sans fichier de cours.
-- Insertion réelle par PowerPoint sur une copie du Livre 1 : 0 empreinte changée sur les 44 autres diapos.
+- `typecheck`, `lint`, `test` (47 tests, real PowerPoint export included), `build`, `test:e2e`: passed.
+- `generate dynamique-des-systemes`: code 0, 122 slides, 122 PNG; `git status` shows no course file.
 
 **Residual risks:**
-- L'empreinte ignore tous les `extLst`, les verrous et les identifiants de forme : un changement limité à ces éléments (par exemple le SVG d'une icône) n'est pas détecté. C'est le point à relire.
-- La CI Linux n'a pas tourné.
-- `npm test` sur ce poste lance PowerPoint.
-- Une commande interrompue de force peut laisser `work/.<slug>-*` (ignoré par git).
+- The fingerprint ignores all `extLst`, locks and shape ids: a change limited to these (for example an icon's SVG) goes undetected.
+- Linux CI has not run.
+- `npm test` on this machine launches PowerPoint.
+- A forcibly interrupted command can leave `work/.<slug>-*` (git-ignored).
