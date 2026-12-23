@@ -80,6 +80,8 @@ export function computeScore(
   const detectionCalls = split?.calls.slice(split.fullSplitStart ?? 0) ?? [];
   const counted = [...detectionCalls];
   const supports = {} as Record<Support, SupportScore>;
+  // Unknown diagram calls leave the score compared to the objective exact
+  let unknownDiagrams = 0;
   for (const support of SUPPORTS) {
     const score = {
       output: 0,
@@ -92,6 +94,9 @@ export function computeScore(
       const calls = countSupport(chapter[support], score);
       score.output += total(calls, "outputTokens");
       counted.push(...calls);
+      if (support === "diagrams") {
+        unknownDiagrams += calls.filter((call) => call.unknown).length;
+      }
     }
     supports[support] = score;
   }
@@ -113,7 +118,7 @@ export function computeScore(
   if (objective.some((item) => item.lost + item.unreadable > 0)) {
     blockers.push("comptes perdus ou illisibles");
   }
-  if (unknownCalls > 0) blockers.push("appels sans compte");
+  if (unknownCalls > unknownDiagrams) blockers.push("appels sans compte");
 
   return {
     detection: split && total(detectionCalls, "outputTokens"),

@@ -218,6 +218,15 @@ describe("the score (E01-REQ-26)", () => {
     },
   );
 
+  it("compares to the objective despite a diagram call without a count", async () => {
+    await complete();
+    await support("un", "diagrams", [call(0, { unknown: true })]);
+
+    await run("mon-cours");
+
+    expect(line("Objectif")).not.toContain("non comparable");
+  });
+
   it("signals the calls without a count", async () => {
     await complete();
     await support("un", "notes", [call(0, { unknown: true }), call(500)]);

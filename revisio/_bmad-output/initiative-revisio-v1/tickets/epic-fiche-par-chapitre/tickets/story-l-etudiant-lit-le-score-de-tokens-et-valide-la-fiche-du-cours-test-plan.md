@@ -12,7 +12,7 @@ review: quick
 review_source: pinned
 lenses_ran: ['quick']
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context: ['_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md']
 warnings: ['oversized']
 deferred: []
@@ -99,6 +99,11 @@ Paths relative to `revisio/`.
 
 The implementing subagent could only be resumed in the background, so the patches were applied in the main session.
 
+### 2026-12-23 — Follow-up review pass
+- verdicts: 1 findings — high 0, medium 1, low 0, false 0, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` An `unknown` diagram call made the score not comparable to the objective, which leaves diagrams out — only unknown calls outside diagrams block it, with a test.
+
 ## Design Notes
 
 - The score follows AD-10's interval: previous `ready` version to current one. Failed calls after the current version belong to the next, so they are shown apart, not added.
@@ -131,11 +136,11 @@ Status: built
 - `tests/`: score and run tests, updated contexts.
 - `package.json`, `README.md`, `AGENTS.md`, architecture spine: script and documentation.
 
-**Review:** quick lens, one pass. Patched 2 medium, 1 low; deferred 0. Rejected 2 low: a rerun that generates nothing can read « interface changée » (each run is to be noted, and the fix adds a field); partial detections between a failed and a successful `--resplit` are counted (rare, only overstates the score).
+**Review:** quick lens, two passes. Patched 3 medium, 1 low; deferred 0. Rejected 2 low: a rerun that generates nothing can read « interface changée » (each run is to be noted, and the fix adds a field); partial detections between a failed and a successful `--resplit` are counted (rare, only overstates the score). Follow-up pass: 1 medium patched (unknown diagram calls no longer block the objective).
 
-**Follow-up review recommended:** true. The unknown-run and early-start patches in `steps/runs.ts` and `generate.ts` were not reviewed independently; a wrong verdict there would claim OKR-1 proven.
+**Follow-up review recommended:** false.
 
-**Verification:** `npm run typecheck`, `npm run lint` clean; `npm test` 387 passed, 1 skipped (real Claude test); `npm run test:e2e` 10 passed; `npm run tokens -- dynamique-des-systemes` prints detection 222, the four supports missing on 4 chapters, objective not comparable, OKR-1 not verifiable. No real Claude call.
+**Verification:** `npm run typecheck`, `npm run lint` clean; `npm test` 388 passed, 1 skipped (real Claude test); `npm run test:e2e` 10 passed; `npm run tokens -- dynamique-des-systemes` prints detection 222, the four supports missing on 4 chapters, objective not comparable, OKR-1 not verifiable. No real Claude call.
 
 **Residual risks:**
 - Manual checks of the student not done: generate the test course, read the score (at most 42 000 without diagrams), check 15 claims per sheet (13 exact), see the notification on a failure.
