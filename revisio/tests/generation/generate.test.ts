@@ -132,6 +132,7 @@ describe("generate", () => {
       "image 2",
     );
     expect((await readdir(output)).sort()).toEqual([
+      "chapters",
       "document-1",
       "slides.json",
     ]);

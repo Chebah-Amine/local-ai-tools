@@ -56,3 +56,4 @@ Verify: Interrompre une génération synthétique puis la relancer termine les c
 
 - Assumption: un verrou laissé par un processus mort est ignoré.
 - Ticket 1.4 : compter failedSupports dans le bilan de generate.ts et notifier aussi une exécution non interrompue qui compte un échec ; le texte dit aujourd'hui « Exécution interrompue ».
+- Ticket 1.7 : steps/notes.ts traite les chapitres un par un, s'arrête au premier échec (failedSupports = 1) et régénère tout ; l'état n'a pas encore d'empreinte.

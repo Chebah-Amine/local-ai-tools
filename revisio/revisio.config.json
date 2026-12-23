@@ -5,6 +5,7 @@
   },
   "maxRepairs": 2,
   "steps": {
-    "chapters": { "model": "opus", "effort": "medium" }
+    "chapters": { "model": "opus", "effort": "medium" },
+    "notes": { "model": "opus", "effort": "medium" }
   }
 }

@@ -55,3 +55,4 @@ Verify: L'étudiant génère le cours test, lit le score et contrôle 15 affirma
 - Decision: (2026-12-22) Si 13/15 est tenu, garder le modèle et l'effort les moins coûteux qui le tiennent.
 - Ticket 1.6 : le score compte la détection à partir de course.status.json fullSplitStart (index dans calls, 0 si absent).
 - Ticket 1.6 : les appels d'un --resplit échoué puis relancé précèdent fullSplitStart ; AD-10 compte les échecs, à trancher dans le score.
+- Ticket 1.7 : un chapitre réel de 20 diapos a coûté 14 671 tokens de sortie (dont 732 de réflexion), au-dessus des 9 000 par chapitre d'AD-10 ; OKR-2 à surveiller.

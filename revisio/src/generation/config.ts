@@ -15,7 +15,7 @@ const configSchema = z.strictObject({
     executable: z.string().min(1).optional(),
   }),
   maxRepairs: z.int().nonnegative(),
-  steps: z.strictObject({ chapters: step }),
+  steps: z.strictObject({ chapters: step, notes: step }),
 });
 
 export type Config = z.infer<typeof configSchema>;

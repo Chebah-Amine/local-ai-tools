@@ -34,3 +34,14 @@ export const courseStatusSchema = z.strictObject({
 
 export type ClaudeCall = z.infer<typeof claudeCallSchema>;
 export type CourseStatus = z.infer<typeof courseStatusSchema>;
+
+/** `<support>.status.json`: the last attempt to generate a support. */
+export const supportStatusSchema = z.strictObject({
+  formatVersion: z.literal(STATUS_FORMAT_VERSION),
+  state: z.enum(["ready", "failed"]),
+  reason: z.string().optional(),
+  /** Calls made since the previous `ready` version. */
+  calls: z.array(claudeCallSchema),
+});
+
+export type SupportStatus = z.infer<typeof supportStatusSchema>;

@@ -5,7 +5,7 @@ import type { Slide } from "./pptx.ts";
 
 export type PdfReadResult =
   | { ok: true; value: { slides: Slide[]; images: Uint8Array[] } }
-  | { ok: false; error: { code: "unreadable-pdf"; message: string } };
+  | UnreadablePdf;
 
 type Pdf = Awaited<ReturnType<typeof getDocumentProxy>>;
 /** Vertical extent of a line of pixels, from the top of the rendered page. */
@@ -141,14 +141,21 @@ async function readPages(pdf: Pdf) {
   return { slides, images };
 }
 
-/** Reads the pages of a `.pdf`: text, PNG image and fingerprint of each. */
-export async function readPdf(bytes: Uint8Array): Promise<PdfReadResult> {
+type UnreadablePdf = {
+  ok: false;
+  error: { code: "unreadable-pdf"; message: string };
+};
+
+async function withPdf<T>(
+  bytes: Uint8Array,
+  read: (pdf: Pdf) => Promise<T>,
+): Promise<{ ok: true; value: T } | UnreadablePdf> {
   try {
     // PDF.js takes ownership of the bytes it reads, hence the copy
     const pdf = await getDocumentProxy(new Uint8Array(bytes), { verbosity: 0 });
     try {
       if (pdf.numPages === 0) throw new Error("no page");
-      return { ok: true, value: await readPages(pdf) };
+      return { ok: true, value: await read(pdf) };
     } finally {
       await pdf.loadingTask.destroy();
     }
@@ -156,4 +163,20 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfReadResult> {
     const message = error instanceof Error ? error.message : String(error);
     return { ok: false, error: { code: "unreadable-pdf", message } };
   }
+}
+
+/** Reads the pages of a `.pdf`: text, PNG image and fingerprint of each. */
+export function readPdf(bytes: Uint8Array): Promise<PdfReadResult> {
+  return withPdf(bytes, readPages);
+}
+
+/** Reads the text of a `.pdf` alone, as for the student's notes. */
+export function readPdfText(bytes: Uint8Array) {
+  return withPdf(bytes, async (pdf) => {
+    const pages: string[] = [];
+    for (let position = 1; position <= pdf.numPages; position++) {
+      pages.push((await readText(pdf, position)).text);
+    }
+    return pages.join("\n");
+  });
 }

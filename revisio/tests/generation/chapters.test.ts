@@ -101,7 +101,8 @@ const run = (...options: string[]) => {
   logs.length = 0;
   errors.length = 0;
   sent.length = 0;
-  return generate(["mon-cours", ...options], context);
+  // The notes that follow the split are tested in notes.test.ts
+  return generate(["mon-cours", "--split-only", ...options], context);
 };
 
 const contentFile = (file: string) =>
@@ -392,20 +393,17 @@ describe("frozen split (E01-REQ-08)", () => {
     expect(after.documents).toEqual(before.documents);
   });
 
-  it.each([[[]], [["--split-only"]]])(
-    "shows the chapters and their ranges with options %j",
-    async (options) => {
-      answerWith(cuts([1, "Intro"], [3, "Suite"]));
+  it("shows the chapters and their ranges", async () => {
+    answerWith(cuts([1, "Intro"], [3, "Suite"]));
 
-      expect(await run(...options)).toBe(0);
+    expect(await run()).toBe(0);
 
-      expect(logs.slice(-3)).toEqual([
-        "Chapitres : 2",
-        "- Intro [intro] : « Livre 1.pptx », diapos 1 à 2",
-        "- Suite [suite] : « Livre 1.pptx », diapos 3 à 6",
-      ]);
-    },
-  );
+    expect(logs.slice(-3)).toEqual([
+      "Chapitres : 2",
+      "- Intro [intro] : « Livre 1.pptx », diapos 1 à 2",
+      "- Suite [suite] : « Livre 1.pptx », diapos 3 à 6",
+    ]);
+  });
 });
 
 describe("presentation without slides", () => {

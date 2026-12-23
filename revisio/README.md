@@ -8,6 +8,26 @@ cours, Claude ne produit que le contenu, dans un format de données fixe que l'i
 
 Statut : cadrage en cours.
 
+## Générer les fiches
+
+```sh
+npm run generate -- <course-slug>
+```
+
+Après le découpage, Claude rédige une fiche par chapitre, l'un après l'autre. Le code vérifie ses
+sources, ses citations et ses formules : un seul élément en défaut fait échouer la fiche, et la
+commande s'arrête au premier échec. **Chaque exécution régénère toutes les fiches**, ce qui consomme
+l'abonnement. `--split-only` s'arrête après le découpage.
+
+Vos notes, facultatives, vont dans `cours/<dossier>/notes/` (`.md`, `.txt`, `.pdf`). Un fichier qui
+porte l'identifiant d'un chapitre sert à ce chapitre, celui qui porte le nom d'un document à ses
+chapitres, tout autre à tout le cours.
+
+Fichiers écrits, par chapitre, dans `content/<course-slug>/<chapter-id>/` :
+
+- `notes.json` : la fiche. Une version valide n'est jamais supprimée par un échec.
+- `notes.status.json` : la dernière tentative (`ready` ou `failed`, raison, appels à Claude).
+
 ## Découper un cours
 
 Placez les fichiers `.pptx` ou `.pdf` du cours dans `cours/<dossier>/`, puis :

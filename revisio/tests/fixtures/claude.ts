@@ -43,7 +43,27 @@ function onePerDocument(input: string): Answer {
   };
 }
 
-/** Gives the answers in order, then one chapter per document. */
+/** Notes that cite nothing, so that they fit any chapter. */
+const complementNotes: Answer = {
+  value: {
+    sections: [
+      {
+        title: "Section",
+        elements: [
+          {
+            nature: "complement",
+            block: { kind: "paragraph", text: "Explication" },
+          },
+        ],
+      },
+    ],
+  },
+};
+
+/**
+ * Gives the answers in order, then one chapter per document and notes made of
+ * one complement.
+ */
 export function fakeClaude(
   ...answers: Answer[]
 ): ClaudeClient & { requests: ClaudeRequest<unknown>[] } {
@@ -51,14 +71,31 @@ export function fakeClaude(
   return {
     requests,
     async ask<T>(request: ClaudeRequest<T>) {
-      const answer = answers[requests.length] ?? onePerDocument(request.input);
+      const answer =
+        answers[requests.length] ??
+        (request.step === "notes"
+          ? complementNotes
+          : onePerDocument(request.input));
       requests.push(request);
-      return "error" in answer
-        ? { ok: false as const, error: answer.error, call: fakeCall }
+      const call = {
+        ...fakeCall,
+        support: request.support,
+        step: request.step,
+      };
+      if ("error" in answer) {
+        return { ok: false as const, error: answer.error, call };
+      }
+      // As the real client does with an answer outside the schema
+      const parsed = request.schema.safeParse(answer.value);
+      return parsed.success
+        ? { ok: true as const, value: parsed.data, call }
         : {
-            ok: true as const,
-            value: request.schema.parse(answer.value),
-            call: fakeCall,
+            ok: false as const,
+            error: {
+              code: "invalid-output" as const,
+              message: `La réponse de Claude ne suit pas le schéma : ${parsed.error.message}`,
+            },
+            call,
           };
     },
   };
