@@ -224,12 +224,19 @@ async function prepare(
 }
 
 function showChapters(course: Course, log: GenerateContext["log"]): void {
-  log(`Chapitres : ${course.chapters.length}`);
-  for (const chapter of course.chapters) {
+  const active = course.chapters.filter((item) => item.slides.length > 0);
+  const retired = course.chapters.filter((item) => item.slides.length === 0);
+  log(`Chapitres : ${active.length}`);
+  for (const chapter of active) {
     const { first, last } = chapterSlides(course, chapter);
     log(
       `- ${chapter.title} [${chapter.id}] : « ${chapter.document} », diapos ${first} à ${last}`,
     );
+  }
+  if (retired.length === 0) return;
+  log(`Chapitres retirés : ${retired.length}`);
+  for (const chapter of retired) {
+    log(`- ${chapter.title} [${chapter.id}] : « ${chapter.document} »`);
   }
 }
 
@@ -275,11 +282,13 @@ export async function generate(
   context: GenerateContext,
 ): Promise<number> {
   // Nothing follows the split yet, so `--split-only` changes nothing for now
-  const [argument, ...extra] = args.filter((arg) => arg !== "--split-only");
+  const [argument, ...extra] = args.filter(
+    (arg) => arg !== "--split-only" && arg !== "--resplit",
+  );
   const slug = slugify(argument ?? "");
   if (!slug || argument?.startsWith("--") || extra.length > 0) {
     context.logError(
-      "Usage : npm run generate -- <course-slug> [--split-only]",
+      "Usage : npm run generate -- <course-slug> [--split-only] [--resplit]",
     );
     return 1;
   }
@@ -294,6 +303,7 @@ export async function generate(
       workDir: join(context.workDir, slug),
       contentDir: join(context.contentDir, slug),
       documents,
+      resplit: args.includes("--resplit"),
       claude: context.claude,
       config: context.config,
       log: context.log,

@@ -417,7 +417,7 @@ describe("presentation without slides", () => {
 
     expect(claude.requests).toEqual([]);
     expect((await readCourse()).documents).toEqual([
-      { file: "Livre 1.pptx", slides: [] },
+      { file: "Livre 1.pptx", slides: [], removed: [] },
     ]);
   });
 });
@@ -468,37 +468,17 @@ describe("split failures (E01-REQ-10)", () => {
     expect((await readStatus()).calls).toHaveLength(3);
   });
 
-  it.each<[string, () => Promise<void>, RegExp, string[]]>([
-    [
-      "slides changed",
-      () => addFile("Livre 1.pptx", deck("A", "B")),
-      /diapos ont changé.*content\/mon-cours/,
-      ["Livre 1.pptx"],
-    ],
-    [
-      "a document was added",
-      () => addFile("Livre 2.pptx", deck("G")),
-      /diapos ont changé/,
-      ["Livre 2.pptx"],
-    ],
-    [
-      "ranges changed",
-      () => settings(ranges(["x", 2, 3])),
-      /plages de revisio\.json ont changé/,
-      ["Livre 1.pptx"],
-    ],
-    ["revisio.json is broken", () => settings("{"), /JSON invalide/, []],
-  ])("keeps the split intact when %s", async (_, change, reason, pending) => {
+  it("keeps the split intact when revisio.json is broken", async () => {
     await run();
     const before = await readFile(contentFile("course.json"), "utf8");
-    await change();
+    await settings("{");
 
     expect(await run()).toBe(1);
 
     expect(claude.requests).toHaveLength(1);
-    await expectSplitFailure(reason);
+    await expectSplitFailure(/JSON invalide/);
     expect(await readStatus()).toMatchObject({
-      pendingDocuments: pending,
+      pendingDocuments: [],
       calls: [{}],
     });
     expect(await readFile(contentFile("course.json"), "utf8")).toBe(before);

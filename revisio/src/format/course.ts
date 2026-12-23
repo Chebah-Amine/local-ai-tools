@@ -11,11 +11,35 @@ const slide = z.strictObject({
   fingerprint: text,
 });
 
-const chapter = z.strictObject({
-  id,
-  title: text,
+/** A slide that left its document, kept for the chapter that may return. */
+const removedSlide = slide.extend({ chapter: id });
+
+const chapter = z
+  .strictObject({
+    id,
+    title: text,
+    document: text,
+    slides: z.array(id),
+    /** Slides it had when it was retired; empty while it has slides. */
+    lastSlides: z.array(id).default([]),
+  })
+  .refine(
+    ({ slides, lastSlides }) => slides.length > 0 || lastSlides.length > 0,
+    "only a retired chapter has no slide",
+  );
+
+const document = z.strictObject({
+  file: text,
+  slides: z.array(slide),
+  removed: z.array(removedSlide).default([]),
+});
+
+/** A range of `revisio.json` already applied to the split. */
+const appliedRange = z.strictObject({
   document: text,
-  slides: z.array(id).min(1),
+  firstSlide: z.int().positive(),
+  lastSlide: z.int().positive(),
+  chapter: id,
 });
 
 /** `content/<course-slug>/course.json`: the frozen split of a course. */
@@ -25,8 +49,9 @@ export const courseSchema = z
     slug: id,
     title: text,
     language: text,
-    documents: z.array(z.strictObject({ file: text, slides: z.array(slide) })),
+    documents: z.array(document),
     chapters: z.array(chapter),
+    ranges: z.array(appliedRange).default([]),
   })
   .refine(
     ({ documents, chapters }) =>

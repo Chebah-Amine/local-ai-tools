@@ -28,6 +28,8 @@ export const courseStatusSchema = z.strictObject({
   reason: z.string().optional(),
   pendingDocuments: z.array(z.string()),
   calls: z.array(claudeCallSchema),
+  /** Index in `calls` where the last full split begins; 0 when absent. */
+  fullSplitStart: count.optional(),
 });
 
 export type ClaudeCall = z.infer<typeof claudeCallSchema>;

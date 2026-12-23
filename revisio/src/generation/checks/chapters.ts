@@ -145,8 +145,8 @@ export function toRanges(
 }
 
 /** Returns a function that suffixes `-2`, `-3`… to an identifier already given. */
-function uniqueIds(): (base: string) => string {
-  const given = new Set<string>();
+function uniqueIds(reserved: Iterable<string>): (base: string) => string {
+  const given = new Set(reserved);
   return (base) => {
     let id = base;
     for (let suffix = 2; given.has(id); suffix++) id = `${base}-${suffix}`;
@@ -156,8 +156,11 @@ function uniqueIds(): (base: string) => string {
 }
 
 /** One identifier per chapter title, independent of its position. */
-export function chapterIds(titles: string[]): string[] {
-  const unique = uniqueIds();
+export function chapterIds(
+  titles: string[],
+  reserved: Iterable<string> = [],
+): string[] {
+  const unique = uniqueIds(reserved);
   return titles.map((title) =>
     unique(
       slugify(title).slice(0, MAX_ID_LENGTH).replace(/-$/, "") || "chapitre",
@@ -166,8 +169,11 @@ export function chapterIds(titles: string[]): string[] {
 }
 
 /** One identifier per slide fingerprint, independent of its position. */
-export function slideIds(fingerprints: string[]): string[] {
-  const unique = uniqueIds();
+export function slideIds(
+  fingerprints: string[],
+  reserved: Iterable<string> = [],
+): string[] {
+  const unique = uniqueIds(reserved);
   return fingerprints.map((fingerprint) =>
     unique(`slide-${fingerprint.slice(0, 12)}`),
   );

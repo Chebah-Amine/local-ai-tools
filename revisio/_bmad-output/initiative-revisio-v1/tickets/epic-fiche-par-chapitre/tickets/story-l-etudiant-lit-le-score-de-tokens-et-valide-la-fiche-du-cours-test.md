@@ -53,3 +53,4 @@ Verify: L'étudiant génère le cours test, lit le score et contrôle 15 affirma
 
 - Risk: c'est la preuve du `Done when` de l'épique. Contrôle en plus : comparer le score aux `usage` des journaux.
 - Decision: (2026-12-22) Si 13/15 est tenu, garder le modèle et l'effort les moins coûteux qui le tiennent.
+- Ticket 1.6 : le score compte la détection à partir de course.status.json fullSplitStart (index dans calls, 0 si absent).
