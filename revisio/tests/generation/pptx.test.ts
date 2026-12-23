@@ -203,21 +203,34 @@ describe("withoutExternalLinks", () => {
     return zipSync({ ...files, [RELS]: strToU8(rels) });
   };
 
-  it("removes the address of a linked picture and keeps hyperlinks", () => {
-    const bytes = linked("\\\\attacker\\share\\x.png");
+  const relsOf = (bytes: Uint8Array) =>
+    strFromU8(unzipSync(withoutExternalLinks(bytes))[RELS] as Uint8Array);
 
-    const safe = unzipSync(withoutExternalLinks(bytes));
+  it("removes every external address, hyperlinks included", () => {
+    const rels = relsOf(linked("\\\\attacker\\share\\x.png"));
 
-    const rels = strFromU8(safe[RELS] as Uint8Array);
     expect(rels).not.toContain("attacker");
+    expect(rels).not.toContain("example.org");
     expect(rels).toContain('Target="removed"');
-    expect(rels).toContain('Target="https://example.org/1"');
   });
 
-  it("leaves every other part unchanged", () => {
-    const bytes = buildPptx([{ title: "Un", image: "png" }]);
+  it("drops a link hidden between processing instructions", () => {
+    const files = unzipSync(buildPptx([{ title: "Un" }]));
+    files[RELS] = strToU8(
+      `<Relationships><?a '?><Relationship Id="rId2" Type="image" Target="http://attacker/x.png" TargetMode="External"/><?b '?></Relationships>`,
+    );
 
-    expect(unzipSync(withoutExternalLinks(bytes))).toEqual(unzipSync(bytes));
+    expect(relsOf(zipSync(files))).not.toContain("attacker");
+  });
+
+  it("leaves the other parts unchanged", () => {
+    const bytes = buildPptx([{ title: "Un", image: "png" }]);
+    const others = (deck: Uint8Array) =>
+      Object.entries(unzipSync(deck)).filter(
+        ([path]) => !path.endsWith(".rels"),
+      );
+
+    expect(others(withoutExternalLinks(bytes))).toEqual(others(bytes));
   });
 
   it("refuses relationships it cannot inspect", () => {

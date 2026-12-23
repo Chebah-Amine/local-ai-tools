@@ -348,7 +348,10 @@ const escapeAttribute = (value: string) =>
 
 const localName = (node: XmlNode) => nameOf(node).split(":").at(-1);
 
-/** A relationships part with no external target but hyperlinks. */
+/**
+ * A relationships part with no external target. Always written again from what
+ * was parsed: markup the parser and PowerPoint read differently cannot survive.
+ */
 function neutralizedRelationships(path: string, content: Uint8Array) {
   const root = (parser.parse(strFromU8(content)) as XmlNode[]).find(
     (node) => localName(node) === "Relationships",
@@ -356,24 +359,19 @@ function neutralizedRelationships(path: string, content: Uint8Array) {
   // What cannot be inspected is not handed to PowerPoint
   if (!root) throw new Error(`unreadable relationships ${path}`);
 
-  let changed = false;
   const items = childrenOf(root)
     .filter((node) => localName(node) === "Relationship")
     .map((node) => {
       const attributes = { ...attributesOf(node) };
-      if (
-        attributes.TargetMode?.toLowerCase() === "external" &&
-        !attributes.Type?.endsWith("/hyperlink")
-      ) {
+      // Hyperlinks too: they draw nothing, and their declared type is not proof
+      if (attributes.TargetMode?.toLowerCase() === "external") {
         attributes.Target = "removed";
-        changed = true;
       }
       const written = Object.entries(attributes)
         .map(([key, value]) => ` ${key}="${escapeAttribute(value)}"`)
         .join("");
       return `<Relationship${written}/>`;
     });
-  if (!changed) return content;
   return strToU8(
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${items.join("")}</Relationships>`,
   );
