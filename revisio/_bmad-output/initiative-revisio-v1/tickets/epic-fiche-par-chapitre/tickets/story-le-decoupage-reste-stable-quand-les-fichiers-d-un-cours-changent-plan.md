@@ -12,7 +12,7 @@ review: quick
 review_source: pinned
 lenses_ran: ['quick']
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context: ['_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md']
 warnings: ['oversized']
 deferred: []
@@ -92,7 +92,7 @@ Chemins relatifs à `revisio/`.
 - `--resplit` échoue sans appel si une plage de `revisio.json` nomme un fichier absent.
 - Les candidats envoyés au placement portent aussi leur place (`previous`, `next`, `empty`).
 - Un document disparu dont le nom est repris est rangé sous `<nom> (retiré)`.
-- Notes ajoutées aux tickets 1.7 (chapitres retirés à ne pas générer) et 1.12 (`fullSplitStart`).
+- Notes ajoutées aux tickets 1.7 (chapitres retirés à ne pas générer, diapos non contiguës) et 1.12 (`fullSplitStart`, `--resplit` relancé).
 
 ## Plan Change Log
 
@@ -106,6 +106,17 @@ Chemins relatifs à `revisio/`.
   - `[low]` `[patch]` Un chapitre retiré par redécoupage reprend des diapos parties d'un autre chapitre — retour seulement si les diapos ont été retirées de ce chapitre, test ajouté.
   - `[low]` `[reject]` `course.json` de 1.5 avec plages, sans `ranges` : traité comme plages modifiées — 1.5 n'est pas fusionné dans `main`, aucun cours sur le poste n'a de `revisio.json` ; la correction ajoute des branches de migration.
   - `[medium]` `[patch]` `revisio.json` renommé après le fichier : redécoupage injustifié — la plage suit le fichier où est son chapitre, test ajouté.
+
+### 2026-12-23 — Review pass
+- verdicts: 7 findings — high 0, medium 2, low 5, false 0, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` Deux fichiers fusionnés sous un nouveau nom : des diapos inchangées perdent identifiant et chapitre — un document disparu s'aligne sur les diapos libres d'un fichier présent (plus de la moitié), test ajouté. La découpe d'un fichier en deux qui coupe un chapitre reste : un chapitre tient dans un seul document.
+  - `[low]` `[reject]` Un chapitre qui revient au milieu d'un autre le rend non contigu — INV-11 impose à une diapo déplacée de garder son chapitre ; seul l'affichage de la plage se chevauche. Note au ticket 1.7.
+  - `[medium]` `[patch]` Entrée `revisio.json` sans plage au nom d'un fichier renommé : « fichier inconnu » au deuxième passage — ignorée une fois le découpage figé, test ajouté.
+  - `[low]` `[reject]` La référence d'un document disparu compte des chapitres retirés avant lui — demande retrait partiel, retrait du fichier puis retour renommé ; la correction ajoute un champ au format.
+  - `[low]` `[reject]` Des plages rangées sous `<nom> (retiré)` ne suivent pas le document revenu sous un autre nom — demande un nom repris, un retour renommé et un titre modifié ; la correction ajoute des branches.
+  - `[low]` `[patch]` `fullSplitStart` écarte des appels ratés — plus posé par un `--resplit` sans `course.json`, test ajouté. Après un `--resplit` échoué puis relancé, l'écart reste (champ de format à ajouter, rejeté) ; note au ticket 1.12.
+  - `[low]` `[patch]` `split-changes.test.ts` dépasse 300 lignes — découpé par thème, aides dans `tests/fixtures/split-course.ts`.
 
 ## Design Notes
 
@@ -140,22 +151,22 @@ Status: built
 - `src/generation/steps/` -- orchestration, appels à Claude, réglages, écriture.
 - `src/generation/generate.ts` -- `--resplit`, chapitres retirés.
 - `prompts/chapters-added.md` -- consigne de placement.
-- `tests/generation/` -- `split-changes.test.ts` ; anciens cas « découpage périmé » remplacés.
-- `README.md` ; tickets 1.7 et 1.12 (une note chacun).
+- `tests/generation/split-*.test.ts`, `tests/fixtures/split-course.ts` -- tests par thème.
+- `README.md` ; tickets 1.7 et 1.12 (notes).
 
-**Review (quick lens):** 5 findings.
-- Patched (4: medium 3, low 1): merged files, reused file name, revived resplit chapter, late rename in `revisio.json`.
+**Review (follow-up, quick lens):** 7 findings.
+- Patched (4: medium 2, low 2): merge under a new name, entry without ranges, `--resplit` of a course never split, oversized test file.
 - Deferred: none.
-- Rejected (1, low): `course.json` written by 1.5 with ranges is split again once; unreleased format, no such course exists, fix needs migration branches.
-- Follow-up review recommended: true. The patches to document pairing and applied ranges (shelved `(retiré)` names) were not reviewed again.
+- Rejected (3, low): non-contiguous chapter after moved slides (required by INV-11); gone-document reference counts earlier retired chapters (rare, needs a format field); shelved ranges do not follow a returning document (rare, adds branches).
+- Follow-up review recommended: false.
 
 **Verification:**
-- `typecheck`, `lint`, `test` (168 passed, 1 real test skipped), `build`, `test:e2e`: code 0.
-- Copy of the test course, fake Claude and renderer: one slide inserted, 122 to 123 slides, same chapters, every slide id kept, no new call.
-- `git status`: nothing under `cours/`, `work/`, `content/`.
+- `typecheck`, `lint`, `test` (171 passed, 1 real test skipped), `build`, `test:e2e`: code 0.
+- Copy of the test course, fake Claude and renderer (first pass, not rerun): one slide inserted, 122 to 123 slides, same chapters, every slide id kept, no new call.
 
 **Residual risks:**
 - The placement prompt has never run against the real Claude.
 - The ticket's manual check with real PowerPoint export (`--split-only` on a re-saved deck) was not run.
 - A retired one-slide chapter with generic content could come back on an identical slide added elsewhere.
-
+- A file split in two that cuts a chapter gives new identifiers to the moved part.
+- Failed calls of a retried `--resplit` are left out of the token count.

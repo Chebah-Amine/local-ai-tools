@@ -106,6 +106,20 @@ function keptSlides(
     if (pairs.length * 2 > total) keep(file, pairs);
     else shelved.set(file, shelvedName(file, names));
   }
+  // A gone document taken in by a file that another one is matched to
+  for (const { file } of course.documents) {
+    if (renames.has(file) || documents.some((item) => item.file === file)) {
+      continue;
+    }
+    for (const target of documents) {
+      const free = target.slides.filter((slide) => !claimed.has(slide));
+      const { pairs, total } = claim(file, free);
+      if (pairs.length * 2 > total) {
+        keep(file, pairs);
+        break;
+      }
+    }
+  }
   return { kept, shelved };
 }
 

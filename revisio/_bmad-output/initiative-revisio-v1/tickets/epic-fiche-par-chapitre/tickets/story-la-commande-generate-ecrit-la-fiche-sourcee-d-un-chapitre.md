@@ -63,3 +63,4 @@ Verify: `generate` sur le cours synthétique écrit une fiche par chapitre, sour
 - Assumption: champs exacts et longueur des citations sont choisis à la construction ; diapos toutes envoyées en image.
 - Ticket 1.5 : --split-only est accepté mais sans effet dans generate.ts ; s'arrêter après le découpage quand il est donné.
 - Ticket 1.6 : course.json garde les chapitres retirés (slides vide) et les diapos disparues (documents[].removed) ; ne pas les générer.
+- Ticket 1.6 : les diapos d'un chapitre ne sont pas toujours contiguës (diapos déplacées dans le fichier) ; lire la liste chapters[].slides, pas une plage.

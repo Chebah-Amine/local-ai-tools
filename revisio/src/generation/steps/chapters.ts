@@ -131,7 +131,8 @@ export async function splitCourse(input: SplitInput): Promise<SplitResult> {
   if (JSON.stringify(updated.value) !== JSON.stringify(course)) {
     await writeJson(coursePath, updated.value);
   }
-  if (resplit) fullSplitStart = firstCall;
+  // A first split counts from the start, with the attempts that failed
+  if (resplit && course) fullSplitStart = firstCall;
   await writeStatus("ready", []);
   return updated;
 }

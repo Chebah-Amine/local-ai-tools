@@ -87,7 +87,10 @@ export function compareRanges(
   );
   for (const [file, ranges] of given) {
     if (present.has(file)) continue;
-    if (!known.has(file) || (changed.has(file) && ranges.length > 0)) {
+    // Once the split is frozen, an entry without ranges may keep a former name
+    const unknown =
+      !known.has(file) && (ranges.length > 0 || course.documents.length === 0);
+    if (unknown || (changed.has(file) && ranges.length > 0)) {
       return { ok: false, unknownFile: file };
     }
   }
