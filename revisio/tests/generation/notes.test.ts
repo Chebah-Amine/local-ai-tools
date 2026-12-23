@@ -207,7 +207,11 @@ describe("notes of a chapter (E01-REQ-13)", () => {
     for (const chapter of ["un", "deux"]) {
       expect(await readStatus(chapter)).toMatchObject({
         state: "ready",
-        calls: [{ support: "notes", step: "notes" }],
+        removals: 0,
+        calls: [
+          { support: "notes", step: "notes" },
+          { support: "notes", step: "review" },
+        ],
       });
     }
     expect(errors).toEqual([]);
@@ -507,14 +511,14 @@ describe("failed attempt (E01-REQ-18, E01-REQ-25)", () => {
   it("adds calls to a failed state and replaces those of a ready one", async () => {
     await start(refused);
     await again(refused);
-    expect((await readStatus("un")).calls).toHaveLength(2);
+    expect((await readStatus("un")).calls).toHaveLength(6);
 
     await again();
     expect(await readStatus("un")).toMatchObject({ state: "ready" });
-    expect((await readStatus("un")).calls).toHaveLength(3);
+    expect((await readStatus("un")).calls).toHaveLength(8);
 
     await again();
-    expect((await readStatus("un")).calls).toHaveLength(1);
+    expect((await readStatus("un")).calls).toHaveLength(2);
   });
 
   it.each(["ready", "failed"])(
@@ -540,7 +544,7 @@ describe("failed attempt (E01-REQ-18, E01-REQ-25)", () => {
         state: "failed",
         reason: expect.stringMatching(/Préparation de la fiche impossible/),
       });
-      expect(status.calls).toHaveLength(state === "failed" ? 1 : 0);
+      expect(status.calls).toHaveLength(state === "failed" ? 3 : 0);
       expect(sent).toHaveLength(1);
     },
   );

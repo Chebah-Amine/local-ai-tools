@@ -26,9 +26,32 @@ const sections = <Element extends z.ZodType>(element: Element) =>
     .array(z.strictObject({ title: text, elements: z.array(element).min(1) }))
     .min(1);
 
+const answerElementSchema = elementSchema(citationSchema, {});
+
 /** What Claude answers for the notes of one chapter. */
 export const notesAnswerSchema = z.strictObject({
-  sections: sections(elementSchema(citationSchema, {})),
+  sections: sections(answerElementSchema),
+});
+
+/** What Claude answers when it proofreads elements: the faulty ones only. */
+export const reviewAnswerSchema = z.strictObject({
+  defects: z.array(
+    z.strictObject({
+      element: text,
+      kind: z.enum([
+        "unsupported",
+        "false-source",
+        "visual-unconfirmed",
+        "unmarked-complement",
+      ]),
+      reason: text,
+    }),
+  ),
+});
+
+/** What Claude answers when it rewrites the faulty elements. */
+export const repairAnswerSchema = z.strictObject({
+  repairs: z.array(z.strictObject({ id: text, element: answerElementSchema })),
 });
 
 /** `content/<course-slug>/<chapter-id>/notes.json`. */

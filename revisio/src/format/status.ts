@@ -40,6 +40,8 @@ export const supportStatusSchema = z.strictObject({
   formatVersion: z.literal(STATUS_FORMAT_VERSION),
   state: z.enum(["ready", "failed"]),
   reason: z.string().optional(),
+  /** Elements the last attempt removed; absent if it never got that far. */
+  removals: count.optional(),
   /** Calls made since the previous `ready` version. */
   calls: z.array(claudeCallSchema),
 });

@@ -60,9 +60,17 @@ const complementNotes: Answer = {
   },
 };
 
+/** What a step gets when no answer is given for it. */
+function defaultAnswer({ step, input }: ClaudeRequest<unknown>): Answer {
+  if (step === "notes") return complementNotes;
+  if (step === "review") return { value: { defects: [] } };
+  if (step === "repair") return { value: { repairs: [] } };
+  return onePerDocument(input);
+}
+
 /**
- * Gives the answers in order, then one chapter per document and notes made of
- * one complement.
+ * Gives the answers in order, then one chapter per document, notes made of one
+ * complement, a review without defect and an empty repair.
  */
 export function fakeClaude(
   ...answers: Answer[]
@@ -71,11 +79,7 @@ export function fakeClaude(
   return {
     requests,
     async ask<T>(request: ClaudeRequest<T>) {
-      const answer =
-        answers[requests.length] ??
-        (request.step === "notes"
-          ? complementNotes
-          : onePerDocument(request.input));
+      const answer = answers[requests.length] ?? defaultAnswer(request);
       requests.push(request);
       const call = {
         ...fakeCall,

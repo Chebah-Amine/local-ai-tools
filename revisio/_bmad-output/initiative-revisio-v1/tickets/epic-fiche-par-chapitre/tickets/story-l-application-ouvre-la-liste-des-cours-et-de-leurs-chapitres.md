@@ -57,3 +57,4 @@ Verify: Double-cliquer sur `revisio.bat`, ouvrir un cours et voir ses chapitres 
 
 - Decision: (2026-12-22) Pas d'épique UX : usage personnel, l'interface suit ces critères.
 - Assumption: `npm run test:e2e` sert le cours synthétique ; `npm run dev` relaie `content/` vers le serveur.
+- Le nombre de retraits est dans notes.status.json (removals), qui décrit la dernière tentative : après un échec, il ne vaut pas pour la fiche encore publiée. Prévoir comment l'interface garde le nombre de la fiche affichée.

@@ -14,10 +14,17 @@ Statut : cadrage en cours.
 npm run generate -- <course-slug>
 ```
 
-Après le découpage, Claude rédige une fiche par chapitre, l'un après l'autre. Le code vérifie ses
-sources, ses citations et ses formules : un seul élément en défaut fait échouer la fiche, et la
-commande s'arrête au premier échec. **Chaque exécution régénère toutes les fiches**, ce qui consomme
-l'abonnement. `--split-only` s'arrête après le découpage.
+Après le découpage, Claude rédige une fiche par chapitre, l'un après l'autre. La commande s'arrête
+au premier échec. **Chaque exécution régénère toutes les fiches**, ce qui consomme l'abonnement.
+`--split-only` s'arrête après le découpage.
+
+Chaque élément d'une fiche est contrôlé avant publication :
+
+1. le code vérifie ses sources, ses citations et sa formule ;
+2. un appel Claude neuf le relit avec les diapos et leurs images : affirmation non soutenue, source
+   fausse, preuve par le dessin non confirmée, Complément non signalé ;
+3. Claude réécrit les seuls éléments en défaut, 2 fois au plus (`maxRepairs`) ;
+4. un élément encore en défaut est retiré. La fiche échoue s'il n'en reste aucun.
 
 Vos notes, facultatives, vont dans `cours/<dossier>/notes/` (`.md`, `.txt`, `.pdf`). Un fichier qui
 porte l'identifiant d'un chapitre sert à ce chapitre, celui qui porte le nom d'un document à ses
@@ -26,7 +33,8 @@ chapitres, tout autre à tout le cours.
 Fichiers écrits, par chapitre, dans `content/<course-slug>/<chapter-id>/` :
 
 - `notes.json` : la fiche. Une version valide n'est jamais supprimée par un échec.
-- `notes.status.json` : la dernière tentative (`ready` ou `failed`, raison, appels à Claude).
+- `notes.status.json` : la dernière tentative (`ready` ou `failed`, raison, éléments retirés,
+  appels à Claude).
 
 ## Découper un cours
 

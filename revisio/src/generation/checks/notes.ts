@@ -18,8 +18,14 @@ export type ChapterSources = {
   studentNotes: StudentNotes[];
 };
 
-export type NotesCheck =
-  { ok: true; value: Notes } | { ok: false; defects: string[] };
+/** An element as Claude writes it: sources cite slide positions. */
+export type AnswerElement = NotesAnswer["sections"][number]["elements"][number];
+
+/** An element as published: numbered, sources cite slide identifiers. */
+export type NotesElement = Notes["sections"][number]["elements"][number];
+
+export type ElementCheck =
+  { ok: true; value: NotesElement } | { ok: false; defects: string[] };
 
 type Checked = { source: Source } | { defect: string };
 
@@ -101,39 +107,43 @@ function formulaDefect(block: Block): string | undefined {
 }
 
 /**
- * Checks sources, quotes and formulas of an answer, then numbers its elements
- * and replaces slide positions with slide identifiers. One faulty element
- * refuses the whole answer.
+ * Checks sources, quotes and formula of one element, then numbers it and
+ * replaces slide positions with slide identifiers.
  */
-export function checkNotes(
-  answer: NotesAnswer,
+export function checkElement(
+  id: string,
+  element: AnswerElement,
   chapter: ChapterSources,
-): NotesCheck {
+): ElementCheck {
   const defects: string[] = [];
-  let count = 0;
-  const sections = answer.sections.map(({ title, elements }) => ({
-    title,
-    elements: elements.map((element) => {
-      const id = `e${++count}`;
-      const report = (defect: string) => defects.push(`${id} : ${defect}`);
-      const formula = formulaDefect(element.block);
-      if (formula) report(formula);
-      if (element.nature === "complement") return { id, ...element };
-      const sources = element.sources.flatMap((citation) => {
-        const checked = checkCitation(citation, chapter);
-        if ("source" in checked) return [checked.source];
-        report(checked.defect);
-        return [];
-      });
-      return { id, ...element, sources };
-    }),
-  }));
-  return defects.length > 0
-    ? { ok: false, defects }
-    : {
-        ok: true,
-        value: { formatVersion: NOTES_FORMAT_VERSION, sections },
-      };
+  const formula = formulaDefect(element.block);
+  if (formula) defects.push(formula);
+  let value: NotesElement;
+  if (element.nature === "complement") {
+    value = { id, ...element };
+  } else {
+    const sources = element.sources.flatMap((citation) => {
+      const checked = checkCitation(citation, chapter);
+      if ("source" in checked) return [checked.source];
+      defects.push(checked.defect);
+      return [];
+    });
+    value = { id, ...element, sources };
+  }
+  return defects.length > 0 ? { ok: false, defects } : { ok: true, value };
+}
+
+/**
+ * The notes made of the elements kept, without the sections left empty;
+ * nothing when no element is left.
+ */
+export function assembleNotes(
+  sections: { title: string; elements: NotesElement[] }[],
+): Notes | undefined {
+  const kept = sections.filter((section) => section.elements.length > 0);
+  return kept.length > 0
+    ? { formatVersion: NOTES_FORMAT_VERSION, sections: kept }
+    : undefined;
 }
 
 /**
