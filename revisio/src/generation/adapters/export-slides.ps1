@@ -17,7 +17,11 @@ catch {
 }
 
 $presentation = $null
+$security = $null
 try {
+    # No macro of a file received from someone else runs (ForceDisable)
+    $security = $application.AutomationSecurity
+    $application.AutomationSecurity = 3
     # ReadOnly, not Untitled, without a window
     $presentation = $application.Presentations.Open($Source, -1, 0, 0)
     foreach ($slide in $presentation.Slides) {
@@ -26,6 +30,8 @@ try {
 }
 finally {
     if ($presentation) { $presentation.Close() }
+    # The instance may be the user's: give it back as it was
+    if ($null -ne $security) { $application.AutomationSecurity = $security }
     if (-not $wasRunning -and $application.Presentations.Count -eq 0) {
         $application.Quit()
     }

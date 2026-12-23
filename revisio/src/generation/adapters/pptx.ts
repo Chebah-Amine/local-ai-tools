@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { posix } from "node:path";
 import { XMLParser } from "fast-xml-parser";
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 export type Slide = {
   position: number;
@@ -338,6 +338,62 @@ function readSlides(bytes: Uint8Array): Slide[] {
       if (!slide) throw new Error("slide list points at a missing slide");
       return readSlide(pack, slide.target, index + 1);
     });
+}
+
+const escapeAttribute = (value: string) =>
+  value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll('"', "&quot;");
+
+const localName = (node: XmlNode) => nameOf(node).split(":").at(-1);
+
+/** A relationships part with no external target but hyperlinks. */
+function neutralizedRelationships(path: string, content: Uint8Array) {
+  const root = (parser.parse(strFromU8(content)) as XmlNode[]).find(
+    (node) => localName(node) === "Relationships",
+  );
+  // What cannot be inspected is not handed to PowerPoint
+  if (!root) throw new Error(`unreadable relationships ${path}`);
+
+  let changed = false;
+  const items = childrenOf(root)
+    .filter((node) => localName(node) === "Relationship")
+    .map((node) => {
+      const attributes = { ...attributesOf(node) };
+      if (
+        attributes.TargetMode?.toLowerCase() === "external" &&
+        !attributes.Type?.endsWith("/hyperlink")
+      ) {
+        attributes.Target = "removed";
+        changed = true;
+      }
+      const written = Object.entries(attributes)
+        .map(([key, value]) => ` ${key}="${escapeAttribute(value)}"`)
+        .join("");
+      return `<Relationship${written}/>`;
+    });
+  if (!changed) return content;
+  return strToU8(
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${items.join("")}</Relationships>`,
+  );
+}
+
+/**
+ * A copy of a `.pptx` that PowerPoint can open without fetching anything: a
+ * linked picture or object of an untrusted file could reach a remote server.
+ * Always packed again, so that PowerPoint reads the very parts inspected here.
+ */
+export function withoutExternalLinks(bytes: Uint8Array): Uint8Array {
+  const files = Object.fromEntries(
+    Object.entries(unzipSync(bytes)).map(([path, content]) => [
+      path,
+      path.toLowerCase().endsWith(".rels")
+        ? neutralizedRelationships(path, content)
+        : content,
+    ]),
+  );
+  return zipSync(files, { level: 0 });
 }
 
 /** Reads the slides of a `.pptx`, in the order of the presentation. */

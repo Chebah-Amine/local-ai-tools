@@ -9,9 +9,13 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { notesSchema } from "../../src/format/notes.ts";
+import { notesAnswerSchema, notesSchema } from "../../src/format/notes.ts";
 import { supportStatusSchema } from "../../src/format/status.ts";
-import { notesFor } from "../../src/generation/checks/notes.ts";
+import {
+  type AnswerElement,
+  checkElement,
+  notesFor,
+} from "../../src/generation/checks/notes.ts";
 import {
   type GenerateContext,
   generate,
@@ -475,17 +479,32 @@ describe("quotes and scope (E01-REQ-15)", () => {
         statement: "Énoncé",
       },
     ],
-    [
-      "a table row of the wrong width",
-      {
-        nature: "complement",
-        block: { kind: "table", headers: ["A", "B"], rows: [["1"]] },
-      },
-    ],
   ])("refuses %s (E01-REQ-14)", async (_, element) => {
     expect(await start(answer(element))).toBe(1);
 
     await expectFailure(/ne suit pas le schéma/);
+  });
+});
+
+describe("table of the wrong width", () => {
+  it("is a defect of its element, not of the whole answer", () => {
+    const { value } = answer({
+      nature: "complement",
+      block: { kind: "table", headers: ["A", "B"], rows: [["1"]] },
+    }) as { value: unknown };
+    const answered = notesAnswerSchema.parse(value);
+    const [element] = answered.sections[0]?.elements ?? [];
+
+    const checked = checkElement("e1", element as AnswerElement, {
+      document: "Livre 1.pptx",
+      slides: [],
+      studentNotes: [],
+    });
+
+    expect(checked).toMatchObject({
+      ok: false,
+      defects: [expect.stringContaining("tableau")],
+    });
   });
 });
 

@@ -70,6 +70,22 @@ test("logs no error when a chapter address is opened", async ({ page }) => {
   await expect(page.getByRole("table")).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(errors).toEqual([]);
+
+  await page.getByRole("link", { name: "Dynamique des systèmes" }).click();
+  await expect(page.getByRole("link", { name: "Introduction" })).toBeVisible();
+});
+
+test("asks to regenerate a course of an unknown format", async ({ page }) => {
+  await page.route("**/content/systemes/course.json", (route) =>
+    route.fulfill({ json: { formatVersion: 999 } }),
+  );
+  await page.goto("/");
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "systemes" }),
+  ).toContainText("à régénérer");
+
+  await page.goto("/#/systemes/introduction");
+  await expect(page.getByText("Ce cours est à régénérer.")).toBeVisible();
 });
 
 test("shows the last valid sheet of a failed update", async ({ page }) => {

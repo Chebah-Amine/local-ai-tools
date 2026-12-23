@@ -139,6 +139,8 @@ describe("claude adapter", () => {
       Anthropic_Auth_Token: "token",
       CLAUDE_CODE_USE_BEDROCK: "1",
       CLAUDE_CODE_USE_VERTEX: "1",
+      ANTHROPIC_BASE_URL: "https://proxy.example",
+      ANTHROPIC_CUSTOM_HEADERS: "x: y",
       HOME: "home",
     };
 

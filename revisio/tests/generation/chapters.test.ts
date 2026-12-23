@@ -444,6 +444,23 @@ describe("split failures (E01-REQ-10)", () => {
     },
   );
 
+  it("keeps each call before the next one is made (E01-REQ-25)", async () => {
+    answerWith(cuts(), cuts([1, "Tout"]));
+    const seen: unknown[] = [];
+    const { ask } = claude;
+    claude.ask = async (request) => {
+      seen.push(await readStatus().catch(() => undefined));
+      return ask(request);
+    };
+
+    await run();
+
+    expect(seen[1]).toMatchObject({
+      state: "failed",
+      calls: [{ outputTokens: 100 }],
+    });
+  });
+
   it("records an absent executable as an unknown count", async () => {
     context = {
       ...context,

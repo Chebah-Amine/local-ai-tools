@@ -15,7 +15,11 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createHandler, startServer } from "../../src/server/server.ts";
+import {
+  answersAsRevisio,
+  createHandler,
+  startServer,
+} from "../../src/server/server.ts";
 
 let sandbox: string;
 let server: Server;
@@ -154,12 +158,37 @@ describe("local server", () => {
     expect((await ask("/", "GET", "127.0.0.1")).status).toBe(403);
   });
 
+  const quiet = { log: () => {}, logError: () => {}, openBrowser: () => {} };
+
+  it("listens on the loopback address only (E01-REQ-21)", async () => {
+    const started = createServer();
+
+    await startServer(started, { ...quiet, port: 0, open: false });
+
+    expect((started.address() as AddressInfo).address).toBe("127.0.0.1");
+    await new Promise((done) => started.close(done));
+  });
+
   it.each([
-    { open: true, code: 0, opened: 1 },
-    { open: false, code: 1, opened: 0 },
+    { answer: '{"courses":[]}', revisio: true },
+    { answer: "<h1>Autre</h1>", revisio: false },
+  ])("recognises a Revisio server: $revisio", async ({ answer, revisio }) => {
+    const other = createServer((_, response) => response.end(answer));
+    await new Promise<void>((done) => other.listen(0, "127.0.0.1", done));
+    const { port: taken } = other.address() as AddressInfo;
+
+    expect(await answersAsRevisio(`http://127.0.0.1:${taken}`)).toBe(revisio);
+
+    await new Promise((done) => other.close(done));
+  });
+
+  it.each([
+    { open: true, running: true, code: 0, opened: 1, says: "déjà ouvert" },
+    { open: false, running: true, code: 1, opened: 0, says: "déjà ouvert" },
+    { open: true, running: false, code: 1, opened: 0, says: "autre programme" },
   ])(
-    "explains a taken port (--open: $open)",
-    async ({ open, code, opened }) => {
+    "explains a taken port (--open: $open, Revisio: $running)",
+    async ({ open, running, code, opened, says }) => {
       const openBrowser = vi.fn();
       const logError = vi.fn();
 
@@ -169,11 +198,12 @@ describe("local server", () => {
         openBrowser,
         log: () => {},
         logError,
+        isRevisio: async () => running,
       });
 
       expect(result).toBe(code);
       expect(openBrowser).toHaveBeenCalledTimes(opened);
-      expect(logError.mock.calls[0]?.[0]).toContain("déjà pris");
+      expect(logError.mock.calls[0]?.[0]).toContain(says);
     },
   );
 });

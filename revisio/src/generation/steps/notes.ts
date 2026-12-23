@@ -144,6 +144,8 @@ async function followRename(notes: Notes, document: string, folder: string) {
   let renamed = false;
   for (const element of notes.sections.flatMap((item) => item.elements)) {
     for (const source of "sources" in element ? element.sources : []) {
+      // A student-notes source names its own file, not the course document
+      if (source.location === "student-notes") continue;
       if (source.document === document) continue;
       source.document = document;
       renamed = true;

@@ -238,13 +238,17 @@ describe("a second run (E01-REQ-19)", () => {
               {
                 nature: "course",
                 block: { kind: "paragraph", text: "Texte" },
-                sources: [{ location: "slide", slide: 1, quote: "Texte 1" }],
+                sources: [
+                  { location: "slide", slide: 1, quote: "Texte 1" },
+                  { location: "student-notes", file: "un.md", quote: "Note" },
+                ],
               },
             ],
           },
         ],
       },
     };
+    await addFile("notes/un.md", "Note");
     await runWith([split, cited], "--chapter", "un");
     await rm(join(context.coursesDir, "Mon cours", "Livre 1.pptx"));
     await addFile("Tome 1.pptx", buildPptx(slides));
@@ -255,6 +259,7 @@ describe("a second run (E01-REQ-19)", () => {
     const notes = await readFile(contentFile("un/notes.json"), "utf8");
     expect(notes).toContain("Tome 1.pptx");
     expect(notes).not.toContain("Livre 1.pptx");
+    expect(notes).toContain("notes/un.md");
   });
 
   it.each(["invalid", "absent", "without fingerprint"])(

@@ -10,7 +10,11 @@ import {
 } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { readPdf } from "../adapters/pdf.ts";
-import { readPresentation, type Slide } from "../adapters/pptx.ts";
+import {
+  readPresentation,
+  type Slide,
+  withoutExternalLinks,
+} from "../adapters/pptx.ts";
 import type { SlideRenderer } from "../ports.ts";
 import { slugify } from "../slug.ts";
 
@@ -42,6 +46,8 @@ export type PrepareInput = {
 /** An expected failure, whose message is meant for the student. */
 export class CourseError extends Error {}
 
+// Course material that would otherwise be left out without a word
+const UNSUPPORTED = /\.(ppt|pps|ppsx|pptm|odp|key|doc|docx)$/i;
 const naturalOrder = new Intl.Collator("fr", { numeric: true });
 
 /** The folder of a course; fails when none or several match the slug. */
@@ -101,17 +107,19 @@ async function readDocument(
   };
 }
 
-async function readDocuments(courseDir: string): Promise<Document[]> {
-  const files = (await readdir(courseDir, { withFileTypes: true }))
-    .filter(
-      (entry) =>
-        entry.isFile() &&
-        /\.(pptx|pdf)$/i.test(entry.name) &&
-        // Lock file that PowerPoint leaves beside an open presentation
-        !entry.name.startsWith("~$"),
-    )
+async function readDocuments(
+  courseDir: string,
+  log: PrepareInput["log"],
+): Promise<Document[]> {
+  const names = (await readdir(courseDir, { withFileTypes: true }))
+    // Lock file that PowerPoint leaves beside an open presentation
+    .filter((entry) => entry.isFile() && !entry.name.startsWith("~$"))
     .map((entry) => entry.name)
     .sort(naturalOrder.compare);
+  for (const name of names.filter((item) => UNSUPPORTED.test(item))) {
+    log(`Fichier ignoré, ni .pptx ni .pdf : « ${name} ».`);
+  }
+  const files = names.filter((name) => /\.(pptx|pdf)$/i.test(name));
   if (files.length === 0) {
     throw new CourseError("Ce cours ne contient aucun fichier .pptx ni .pdf.");
   }
@@ -147,9 +155,18 @@ async function renderDocument(
   // PowerPoint opens a copy, so that nothing is ever written under cours/. The
   // unique name cannot collide with a presentation the student has open.
   const copy = join(stagingDir, `revisio-${randomUUID()}.pptx`);
-  await writeFile(copy, bytes);
+  let safe: Uint8Array;
+  try {
+    safe = withoutExternalLinks(bytes);
+  } catch (error) {
+    throw new CourseError(
+      `Fichier illisible : « ${file} » (${String(error)}).`,
+    );
+  }
+  await writeFile(copy, safe);
   const result = await renderer.render(copy, imageDir);
-  await rm(copy, { force: true });
+  // A PowerPoint stopped by the timeout may still hold the copy
+  await rm(copy, { force: true }).catch(() => {});
 
   if (!result.ok) {
     throw new CourseError(
@@ -191,7 +208,7 @@ export async function prepare(
   { coursesDir, workDir, renderer, log }: PrepareInput,
 ): Promise<{ courseDir: string; documents: PreparedDocument[] }> {
   const courseDir = await findCourse(coursesDir, slug);
-  const documents = await readDocuments(courseDir);
+  const documents = await readDocuments(courseDir, log);
 
   await mkdir(workDir, { recursive: true });
   const stagingDir = await mkdtemp(join(workDir, `.${slug}-`));

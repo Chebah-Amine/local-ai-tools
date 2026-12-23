@@ -1,6 +1,9 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { readPresentation } from "../../src/generation/adapters/pptx.ts";
+import {
+  readPresentation,
+  withoutExternalLinks,
+} from "../../src/generation/adapters/pptx.ts";
 import {
   buildPptx,
   type DeckOptions,
@@ -186,5 +189,41 @@ describe("readPresentation", () => {
       ok: false,
       error: { code: "unreadable-pptx" },
     });
+  });
+});
+
+describe("withoutExternalLinks", () => {
+  const RELS = "ppt/slides/_rels/slide1.xml.rels";
+  const linked = (target: string) => {
+    const files = unzipSync(buildPptx([{ title: "Un", image: "png" }]));
+    const rels = strFromU8(files[RELS] as Uint8Array).replace(
+      'Target="../media/image1.png"',
+      `Target="${target}" TargetMode="External"`,
+    );
+    return zipSync({ ...files, [RELS]: strToU8(rels) });
+  };
+
+  it("removes the address of a linked picture and keeps hyperlinks", () => {
+    const bytes = linked("\\\\attacker\\share\\x.png");
+
+    const safe = unzipSync(withoutExternalLinks(bytes));
+
+    const rels = strFromU8(safe[RELS] as Uint8Array);
+    expect(rels).not.toContain("attacker");
+    expect(rels).toContain('Target="removed"');
+    expect(rels).toContain('Target="https://example.org/1"');
+  });
+
+  it("leaves every other part unchanged", () => {
+    const bytes = buildPptx([{ title: "Un", image: "png" }]);
+
+    expect(unzipSync(withoutExternalLinks(bytes))).toEqual(unzipSync(bytes));
+  });
+
+  it("refuses relationships it cannot inspect", () => {
+    const files = unzipSync(buildPptx([{ title: "Un" }]));
+    files[RELS] = new Uint8Array([0xff, 0xfe, 0x3c, 0x00]);
+
+    expect(() => withoutExternalLinks(zipSync(files))).toThrow();
   });
 });

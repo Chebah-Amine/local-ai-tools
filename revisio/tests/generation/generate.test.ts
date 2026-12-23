@@ -225,6 +225,23 @@ describe("generate", () => {
     expect(await readdir(context.workDir)).toEqual(["mon-cours"]);
   });
 
+  it("names the course files it leaves out", async () => {
+    await addCourse("mon cours", {
+      "a.pptx": deck,
+      "ancien.ppt": new Uint8Array([1]),
+    });
+    const logs: string[] = [];
+
+    await generate(["mon-cours", "--split-only"], {
+      ...context,
+      log: (message) => logs.push(message),
+    });
+
+    expect(logs).toContain(
+      "Fichier ignoré, ni .pptx ni .pdf : « ancien.ppt ».",
+    );
+  });
+
   const shortRenderer: SlideRenderer = {
     render: async () => ({ ok: true, value: [] }),
   };

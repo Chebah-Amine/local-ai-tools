@@ -27,6 +27,7 @@ Run from `revisio/`.
 
 - Install: `npm ci`
 - Build: `npm run build` (`vite build`)
+- Generate a course: `npm run generate -- <course-slug>` (calls the real Claude)
 - Token score of a course: `npm run tokens -- <course-slug>` (only reads `content/`)
 - Open the app: `npm start` (`node src/server/main.ts`), after a build; `-- --content <dir>` serves another data folder. `npm run dev` reads `content/` through it.
 - Typecheck: `npm run typecheck` (`tsc --noEmit`)

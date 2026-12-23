@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { elementSchema, sourceSchema } from "./element.ts";
+import { answerBlockSchema, elementSchema, sourceSchema } from "./element.ts";
 
 export const NOTES_FORMAT_VERSION = 1;
 
@@ -26,7 +26,11 @@ const sections = <Element extends z.ZodType>(element: Element) =>
     .array(z.strictObject({ title: text, elements: z.array(element).min(1) }))
     .min(1);
 
-const answerElementSchema = elementSchema(citationSchema, {});
+const answerElementSchema = elementSchema(
+  citationSchema,
+  {},
+  answerBlockSchema,
+);
 
 /** What Claude answers for the notes of one chapter. */
 export const notesAnswerSchema = z.strictObject({

@@ -168,7 +168,21 @@ type Start = {
   openBrowser: (url: string) => void;
   log: (message: string) => void;
   logError: (message: string) => void;
+  /** Whether what already listens on the port is this application. */
+  isRevisio?: (url: string) => Promise<boolean>;
 };
+
+/** Whether a Revisio server answers at this address. */
+export async function answersAsRevisio(url: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${url}/content/index.json`, {
+      signal: AbortSignal.timeout(2000),
+    });
+    return catalogSchema.safeParse(await response.json()).success;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Listens on the loopback address only. Resolves to the exit code of a start
@@ -176,7 +190,14 @@ type Start = {
  */
 export function startServer(
   server: Server,
-  { port, open, openBrowser, log, logError }: Start,
+  {
+    port,
+    open,
+    openBrowser,
+    log,
+    logError,
+    isRevisio = answersAsRevisio,
+  }: Start,
 ): Promise<number> {
   const url = `http://127.0.0.1:${port}`;
   return new Promise((resolve) => {
@@ -186,11 +207,15 @@ export function startServer(
         resolve(1);
         return;
       }
-      logError(
-        `Le port ${port} est déjà pris : Revisio est sans doute déjà ouvert sur ${url}.`,
-      );
-      if (open) openBrowser(url);
-      resolve(open ? 0 : 1);
+      void isRevisio(url).then((running) => {
+        logError(
+          running
+            ? `Le port ${port} est déjà pris : Revisio est déjà ouvert sur ${url}.`
+            : `Le port ${port} est déjà pris par un autre programme : fermez-le puis relancez Revisio.`,
+        );
+        if (running && open) openBrowser(url);
+        resolve(running && open ? 0 : 1);
+      });
     });
     server.listen(port, "127.0.0.1", () => {
       log(`Revisio est ouvert sur ${url} (Ctrl+C pour l'arrêter).`);

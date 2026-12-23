@@ -55,6 +55,9 @@ Chaque élément d'une fiche est contrôlé avant publication :
 3. Claude réécrit les seuls éléments en défaut, 2 fois au plus (`maxRepairs`) ;
 4. un élément encore en défaut est retiré. La fiche échoue s'il n'en reste aucun.
 
+PowerPoint reçoit une copie sans macro ni lien externe autre qu'un hyperlien : une image liée d'un
+`.pptx` n'apparaît pas sur la diapo, insérez-la dans le fichier.
+
 Vos notes, facultatives, vont dans `cours/<dossier>/notes/` (`.md`, `.txt`, `.pdf`). Un fichier qui
 porte l'identifiant d'un chapitre sert à ce chapitre, celui qui porte le nom d'un document à ses
 chapitres, tout autre à tout le cours.

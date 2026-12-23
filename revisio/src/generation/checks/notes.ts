@@ -1,6 +1,10 @@
 import { parse } from "node:path";
 import katex from "katex";
-import type { Block, Source } from "../../format/element.ts";
+import {
+  type Block,
+  isRectangular,
+  type Source,
+} from "../../format/element.ts";
 import {
   type Citation,
   NOTES_FORMAT_VERSION,
@@ -118,6 +122,9 @@ export function checkElement(
   const defects: string[] = [];
   const formula = formulaDefect(element.block);
   if (formula) defects.push(formula);
+  if (element.block.kind === "table" && !isRectangular(element.block)) {
+    defects.push("tableau : une ligne n'a pas une cellule par en-tête.");
+  }
   let value: NotesElement;
   if (element.nature === "complement") {
     value = { id, ...element };
