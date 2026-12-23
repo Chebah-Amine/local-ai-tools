@@ -12,7 +12,7 @@ review: quick
 review_source: pinned
 lenses_ran: ['quick']
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context: ['_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md']
 warnings: ['oversized']
 deferred: []
@@ -104,6 +104,13 @@ Chemins relatifs à `revisio/`.
   - `[medium]` `[patch]` Consigne contradictoire pour les Corrections, qu'aucune source ne soutient par construction — `review.md` : confronter `statement` aux sources.
   - `[medium]` `[patch]` Appels écrits en fin de chapitre seulement : une interruption perdait leurs tokens (AD-10) — état écrit après chaque appel, test ajouté.
 
+### 2026-12-23 — Review pass (follow-up)
+- verdicts: 3 findings — high 0, medium 2, low 1, false 0, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` Le `block` d'une Correction n'était confronté à rien : une affirmation fausse pouvait y passer — `review.md` : un `block` qui garde l'erreur ou contredit les diapos hors de `reason` est `unsupported` ; `repair.md` : interdit d'y garder une affirmation fausse.
+  - `[medium]` `[patch]` Un Complément relu seul n'ouvrait aucune image, donc la contradiction d'un dessin passait — `review.md` : ouvrir toutes les diapos s'il y a un `complement` à relire.
+  - `[low]` `[reject]` La section Verification du plan raconte une correction — constat sur le plan seul, sans défaut de code ; la section est réécrite à la version courante par cette passe.
+
 ## Design Notes
 
 **Tours.** Tour 1 : le code juge chaque élément ; un appel `review` juge ceux qui passent (la fiche entière si aucun défaut de code). Tours suivants : mêmes contrôles sur les seuls éléments réparés. Un élément validé n'est plus revu ni réécrit. Après `maxRepairs` tours de réparation, les défauts restants sont retirés : chacun a alors eu exactement 2 réparations. Au plus 3 relectures et 2 réparations par chapitre, un appel chacune pour tous les éléments du tour.
@@ -139,17 +146,19 @@ Status: built
 - `tests/generation/review.test.ts`, `notes.test.ts`, `tests/fixtures/claude.ts` -- tests.
 - `README.md` ; tickets 1.10 et 1.12 (notes).
 
-**Review (quick lens):** 3 findings.
-- Patched: 3 (medium).
-- Deferred: none. Rejected: none.
-- Follow-up review recommended: true. Risque non vérifié : aucun essai réel ne montre que la relecture signale un Complément qui contredit les diapos, ou que la réparation n'y déplace pas une affirmation fausse.
+**Review (quick lens, follow-up):** 3 findings.
+- Patched: 2 (medium) : contrôle du `block` des Corrections, images ouvertes pour les Compléments.
+- Deferred: none.
+- Rejected: 1 (low) : formulation de la section Verification du plan, sans défaut de code.
+- Follow-up review recommended: false.
 
 **Verification:**
 - `typecheck`, `lint`, `test` (217 passed, 1 real test skipped), `build`, `test:e2e` : code 0.
 - `git status` : ni `cours/`, ni `work/`, ni `content/`.
-- Appel réel hors tests, après les corrections de revue : Livre 4 (20 diapos), rédaction rejouée avec les sources d'un élément remplacées par celles d'une autre diapo ; la relecture signale `false-source`, la réparation remet une bonne source, `ready`, 0 retrait, 5 Corrections sans défaut.
+- Appel réel hors tests, Livre 4 (20 diapos), réponse de rédaction injectée : la relecture signale `unsupported` sur une Correction au `block` faux et sur un Complément qui contredit la diapo 12 ; la réparation corrige les deux ; la relecture suivante ne signale rien ; `ready`, 0 retrait. Schémas de relecture et de réparation acceptés.
 
 **Residual risks:**
-- Une seule fausse source injectée, et grossière : la détection d'une source subtilement fausse reste à mesurer (OKR-3).
-- OKR-2 : environ 17 700 tokens de sortie pour ce chapitre, contre 9 000 supposés par AD-10.
+- Peu de fautes injectées, et grossières : la détection d'une source subtilement fausse reste à mesurer (OKR-3).
+- Aucun essai réel d'un Complément qui contredit seulement un dessin.
+- OKR-2 : environ 17 700 tokens de sortie pour la rédaction et la relecture de ce chapitre, contre 9 000 supposés par AD-10.
 - Le retrait après 2 réparations n'est prouvé que par des réponses enregistrées.
