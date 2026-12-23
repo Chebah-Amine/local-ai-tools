@@ -8,7 +8,12 @@ import {
   type GenerateContext,
   generate,
 } from "../../src/generation/generate.ts";
-import { type Answer, fakeClaude, testConfig } from "../fixtures/claude.ts";
+import {
+  type Answer,
+  fakeClaude,
+  fakeCodeVersion,
+  testConfig,
+} from "../fixtures/claude.ts";
 import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
 
 let root: string;
@@ -29,6 +34,7 @@ beforeEach(async () => {
     claude,
     config: testConfig,
     renderer: fakeRenderer,
+    codeVersion: fakeCodeVersion,
     notifier: {
       notify: async (_, text) => {
         sent.push(text);

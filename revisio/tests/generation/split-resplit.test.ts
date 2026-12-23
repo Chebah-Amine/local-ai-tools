@@ -70,6 +70,29 @@ describe("--resplit (E01-REQ-09)", () => {
     });
     expect((await readStatus()).fullSplitStart).toBeUndefined();
   });
+
+  it("counts the failed attempts once one succeeds (E01-REQ-26)", async () => {
+    await firstSplit();
+    const failed = {
+      error: { code: "claude-failed" as const, message: "boum" },
+    };
+    answerWith(failed);
+    expect(await run("--resplit")).toBe(1);
+    expect((await readStatus()).resplitStart).toBe(1);
+    // A run without --resplit carries it through
+    expect(await run()).toBe(0);
+    expect((await readStatus()).resplitStart).toBe(1);
+    answerWith(failed);
+    expect(await run("--resplit")).toBe(1);
+    answerWith(cuts([1, "Tout"]));
+
+    expect(await run("--resplit")).toBe(0);
+
+    const status = await readStatus();
+    expect(status.fullSplitStart).toBe(1);
+    expect(status.resplitStart).toBeUndefined();
+    expect(status.calls).toHaveLength(4);
+  });
 });
 
 describe("--resplit of a course never split (E01-REQ-09)", () => {

@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "dev": "vite",
     "start": "node src/server/main.ts",
-    "generate": "node src/generation/main.ts"
+    "generate": "node src/generation/main.ts",
+    "tokens": "node src/generation/tokens.ts"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",

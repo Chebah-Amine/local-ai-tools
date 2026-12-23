@@ -66,3 +66,8 @@ export interface ClaudeClient {
   /** Asks Claude for one structured answer; never throws. */
   ask<T>(request: ClaudeRequest<T>): Promise<ClaudeResult<T>>;
 }
+
+export type CodeVersion = {
+  /** Fingerprint of the interface and data format code; `null` if unknown. */
+  fingerprint(): Promise<string | null>;
+};

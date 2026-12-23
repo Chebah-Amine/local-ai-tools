@@ -69,6 +69,7 @@ export async function splitCourse(input: SplitInput): Promise<SplitResult> {
   const calls = [...(previous.value?.calls ?? [])];
   const firstCall = calls.length;
   let fullSplitStart = previous.value?.fullSplitStart;
+  let resplitStart = previous.value?.resplitStart;
 
   const writeStatus = async (
     state: CourseStatus["state"],
@@ -82,6 +83,7 @@ export async function splitCourse(input: SplitInput): Promise<SplitResult> {
       pendingDocuments,
       calls,
       ...(fullSplitStart !== undefined && { fullSplitStart }),
+      ...(resplitStart !== undefined && { resplitStart }),
     };
     if (JSON.stringify(status) !== JSON.stringify(previous.value)) {
       await writeJson(statusPath, status);
@@ -98,6 +100,8 @@ export async function splitCourse(input: SplitInput): Promise<SplitResult> {
     return fail(`course.json illisible : ${frozen.error.message}`);
   const course = frozen.value;
   if (course && !resplit) pending = changedDocuments(course, documents);
+  // Kept until a full split succeeds, so that its failed attempts count
+  if (course && resplit) resplitStart ??= firstCall;
 
   const settings = await readSettings(input.courseDir, input.folderName);
   if (!settings.ok) return fail(settings.error.message);
@@ -132,7 +136,10 @@ export async function splitCourse(input: SplitInput): Promise<SplitResult> {
     await writeJson(coursePath, updated.value);
   }
   // A first split counts from the start, with the attempts that failed
-  if (resplit && course) fullSplitStart = firstCall;
+  if (resplit && course) {
+    fullSplitStart = resplitStart;
+    resplitStart = undefined;
+  }
   await writeStatus("ready", []);
   return updated;
 }

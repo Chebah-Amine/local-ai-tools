@@ -2,12 +2,18 @@ import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import type { Course } from "../format/course.ts";
 import type { Config } from "./config.ts";
-import type { ClaudeClient, Notifier, SlideRenderer } from "./ports.ts";
+import type {
+  ClaudeClient,
+  CodeVersion,
+  Notifier,
+  SlideRenderer,
+} from "./ports.ts";
 import { slugify } from "./slug.ts";
 import { chapterSlides, splitCourse } from "./steps/chapters.ts";
 import { lockCourse } from "./steps/lock.ts";
 import { writeNotes } from "./steps/notes.ts";
 import { CourseError, findCourse, prepare } from "./steps/prepare.ts";
+import { trackRun } from "./steps/runs.ts";
 import { readStudentNotes } from "./steps/student-notes.ts";
 
 export type GenerateContext = {
@@ -18,6 +24,7 @@ export type GenerateContext = {
   config: Config;
   renderer: SlideRenderer;
   notifier: Notifier;
+  codeVersion: CodeVersion;
   log: (message: string) => void;
   logError: (message: string) => void;
 };
@@ -123,6 +130,7 @@ export async function generate(
   const { slug, chapter } = options;
   let splitting = false;
   let release: (() => Promise<void>) | undefined;
+  let run: Awaited<ReturnType<typeof trackRun>> | undefined;
   try {
     // An unknown course leaves nothing behind, not even a lock
     await findCourse(context.coursesDir, slug);
@@ -135,8 +143,15 @@ export async function generate(
       return 1;
     }
     release = lock.release;
+    run = await trackRun({
+      contentDir: join(context.contentDir, slug),
+      codeVersion: context.codeVersion,
+      logError: context.logError,
+    });
 
     const { courseDir, documents } = await prepare(slug, context);
+    // A run killed during the split must leave its start
+    await run.started();
     splitting = true;
     const split = await splitCourse({
       slug,
@@ -150,6 +165,7 @@ export async function generate(
       config: context.config,
       log: context.log,
     });
+    await run.started();
     if (!split.ok) throw new CourseError(split.error.message);
     splitting = false;
     showChapters(split.value, context.log);
@@ -200,6 +216,7 @@ export async function generate(
     );
     return 1;
   } finally {
+    await run?.ended();
     await release?.();
   }
 }

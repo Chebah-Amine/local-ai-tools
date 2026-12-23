@@ -16,7 +16,7 @@ import {
 } from "../../src/generation/generate.ts";
 import type { Notifier, SlideRenderer } from "../../src/generation/ports.ts";
 import { slugify } from "../../src/generation/slug.ts";
-import { fakeClaude, testConfig } from "../fixtures/claude.ts";
+import { fakeClaude, fakeCodeVersion, testConfig } from "../fixtures/claude.ts";
 import { buildPdf } from "../fixtures/pdf.ts";
 import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
 
@@ -36,6 +36,7 @@ beforeEach(async () => {
     claude: fakeClaude(),
     config: testConfig,
     renderer: fakeRenderer,
+    codeVersion: fakeCodeVersion,
     notifier: {
       notify: async (title, text) => {
         sent.push([title, text]);

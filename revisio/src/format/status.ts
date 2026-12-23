@@ -30,6 +30,8 @@ export const courseStatusSchema = z.strictObject({
   calls: z.array(claudeCallSchema),
   /** Index in `calls` where the last full split begins; 0 when absent. */
   fullSplitStart: count.optional(),
+  /** Where a failed `--resplit` began, until one succeeds. */
+  resplitStart: count.optional(),
 });
 
 export type ClaudeCall = z.infer<typeof claudeCallSchema>;
@@ -46,6 +48,26 @@ export const supportStatusSchema = z.strictObject({
   fingerprint: z.string().optional(),
   /** Calls made since the previous `ready` version. */
   calls: z.array(claudeCallSchema),
+  /** While `failed`: the calls of the last `ready` version. */
+  readyCalls: z.array(claudeCallSchema).optional(),
 });
 
 export type SupportStatus = z.infer<typeof supportStatusSchema>;
+
+/**
+ * `content/<course-slug>/runs.json`: the fingerprint of the interface and data
+ * format code at the start and end of each generation.
+ */
+export const runsSchema = z.strictObject({
+  formatVersion: z.literal(STATUS_FORMAT_VERSION),
+  runs: z.array(
+    z.strictObject({
+      /** `null` when git could not tell. */
+      start: z.string().nullable(),
+      /** Absent when the run did not end. */
+      end: z.string().nullable().optional(),
+    }),
+  ),
+});
+
+export type Runs = z.infer<typeof runsSchema>;

@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { createClaudeClient } from "./adapters/claude.ts";
+import { gitCodeVersion } from "./adapters/git.ts";
 import { powerPointRenderer } from "./adapters/powerpoint.ts";
 import { windowsNotifier } from "./adapters/windows.ts";
 import { loadConfig } from "./config.ts";
@@ -16,6 +17,7 @@ process.exitCode = await generate(process.argv.slice(2), {
   config,
   renderer: powerPointRenderer,
   notifier: windowsNotifier,
+  codeVersion: gitCodeVersion(fileURLToPath(projectDir)),
   log: (message) => process.stdout.write(`${message}\n`),
   logError: (message) => process.stderr.write(`${message}\n`),
 });

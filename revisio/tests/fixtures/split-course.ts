@@ -8,7 +8,12 @@ import {
   type GenerateContext,
   generate,
 } from "../../src/generation/generate.ts";
-import { type Answer, fakeClaude, testConfig } from "./claude.ts";
+import {
+  type Answer,
+  fakeClaude,
+  fakeCodeVersion,
+  testConfig,
+} from "./claude.ts";
 import { buildPptx, type DeckOptions, fakeRenderer } from "./pptx.ts";
 
 let root: string;
@@ -142,6 +147,7 @@ beforeEach(async () => {
     claude,
     config: testConfig,
     renderer: fakeRenderer,
+    codeVersion: fakeCodeVersion,
     notifier: { notify: async () => ({ ok: true }) },
     log: (message) => logs.push(message),
     logError: (message) => errors.push(message),

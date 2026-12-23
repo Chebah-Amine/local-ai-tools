@@ -174,8 +174,10 @@ async function writeChapter(
       },
     };
   }
-  const calls =
-    previous.value?.state === "failed" ? [...previous.value.calls] : [];
+  const last = previous.value;
+  const calls = last?.state === "failed" ? [...last.calls] : [];
+  // What the version still on disk cost, for the token score
+  const readyCalls = last?.state === "ready" ? last.calls : last?.readyCalls;
   let removals: number | undefined;
   let fingerprint: string | undefined;
   const writeStatus = (state: SupportStatus["state"], reason?: string) =>
@@ -186,6 +188,7 @@ async function writeChapter(
       ...(removals !== undefined && { removals }),
       ...(fingerprint !== undefined && { fingerprint }),
       calls,
+      ...(state === "failed" && readyCalls !== undefined && { readyCalls }),
     } satisfies SupportStatus);
   const fail = async (
     code: NotesError["code"],

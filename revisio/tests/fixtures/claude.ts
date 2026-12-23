@@ -108,3 +108,6 @@ export function fakeClaude(
     },
   };
 }
+
+/** A code that does not change between runs. */
+export const fakeCodeVersion = { fingerprint: async () => "code" };

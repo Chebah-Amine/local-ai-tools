@@ -65,6 +65,22 @@ Fichiers écrits, par chapitre, dans `content/<course-slug>/<chapter-id>/` :
 - `notes.status.json` : la dernière tentative (`ready` ou `failed`, raison, éléments retirés,
   appels à Claude).
 
+## Lire le score de tokens
+
+```sh
+npm run tokens -- <course-slug>
+```
+
+La commande lit `content/`, n'écrit rien et n'appelle pas Claude. Elle affiche :
+
+- les tokens de sortie de la détection des chapitres et de chaque support des chapitres actuels,
+  réparations et échecs compris, puis le score avec et sans les schémas ;
+- les tokens d'entrée et de cache, hors objectif ;
+- la comparaison à l'objectif de 42 000 tokens sans les schémas, une fois les fiches, QCM et cartes
+  de tous les chapitres générés et leurs comptes complets ;
+- si l'interface et le format de données (`src/ui`, `src/format`) sont restés identiques pendant les
+  générations du cours, d'après les empreintes git notées dans `content/<course-slug>/runs.json`.
+
 ## Découper un cours
 
 Placez les fichiers `.pptx` ou `.pdf` du cours dans `cours/<dossier>/`, puis :

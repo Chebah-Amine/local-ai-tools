@@ -25,7 +25,12 @@ import type {
   ClaudeError,
   ClaudeRequest,
 } from "../../src/generation/ports.ts";
-import { type Answer, fakeClaude, testConfig } from "../fixtures/claude.ts";
+import {
+  type Answer,
+  fakeClaude,
+  fakeCodeVersion,
+  testConfig,
+} from "../fixtures/claude.ts";
 import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
 
 let root: string;
@@ -52,6 +57,7 @@ beforeEach(async () => {
     claude: fakeClaude(),
     config: testConfig,
     renderer: fakeRenderer,
+    codeVersion: fakeCodeVersion,
     notifier: {
       notify: async (_, text) => {
         sent.push(text);
@@ -426,6 +432,39 @@ describe("failures (E01-REQ-18, E01-REQ-12)", () => {
     await runWith([], ...one, "--force");
 
     expect((await readStatus("un")).calls).toHaveLength(2);
+  });
+});
+
+describe("calls of the version on disk (E01-REQ-26)", () => {
+  const one = ["--chapter", "un"];
+
+  it("keeps them while updates fail, then drops them", async () => {
+    await runWith([split], ...one);
+    const ready = (await readStatus("un")).calls;
+    expect(ready).toHaveLength(2);
+
+    await runWith([failure("claude-failed")], ...one, "--force");
+
+    expect(await readStatus("un")).toMatchObject({
+      state: "failed",
+      readyCalls: ready,
+    });
+    expect((await readStatus("un")).calls).toHaveLength(1);
+
+    await runWith([failure("claude-failed")], ...one);
+
+    expect((await readStatus("un")).readyCalls).toEqual(ready);
+    expect((await readStatus("un")).calls).toHaveLength(2);
+
+    await runWith([], ...one);
+
+    expect((await readStatus("un")).readyCalls).toBeUndefined();
+  });
+
+  it("has none for a support never ready", async () => {
+    await runWith([split, failure("claude-failed")], ...one);
+
+    expect((await readStatus("un")).readyCalls).toBeUndefined();
   });
 });
 

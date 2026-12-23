@@ -428,6 +428,7 @@ local-ai-tools/
         └── <course-slug>/
             ├── course.json         titre, langue, documents, diapos, chapitres
             ├── course.status.json  dernière détection, tokens
+            ├── runs.json           empreintes git de src/ui et src/format par exécution
             └── <chapter-id>/       <support>.json, <support>.status.json
 ```
 

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { powerPointRenderer } from "../../src/generation/adapters/powerpoint.ts";
 import { generate } from "../../src/generation/generate.ts";
-import { fakeClaude, testConfig } from "../fixtures/claude.ts";
+import { fakeClaude, fakeCodeVersion, testConfig } from "../fixtures/claude.ts";
 
 const coursesDir = fileURLToPath(new URL("../../cours", import.meta.url));
 const courseDir = join(coursesDir, "dynamique des systemes");
@@ -55,6 +55,7 @@ describe.skipIf(!available)(
           claude: fakeClaude(),
           config: testConfig,
           renderer: powerPointRenderer,
+          codeVersion: fakeCodeVersion,
           notifier: { notify: async () => ({ ok: true }) },
           log: () => {},
           logError: (message) => errors.push(message),

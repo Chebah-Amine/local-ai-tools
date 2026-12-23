@@ -16,7 +16,12 @@ import {
   type GenerateContext,
   generate,
 } from "../../src/generation/generate.ts";
-import { type Answer, fakeClaude, testConfig } from "../fixtures/claude.ts";
+import {
+  type Answer,
+  fakeClaude,
+  fakeCodeVersion,
+  testConfig,
+} from "../fixtures/claude.ts";
 import { buildPdf } from "../fixtures/pdf.ts";
 import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
 
@@ -38,6 +43,7 @@ beforeEach(async () => {
     claude,
     config: testConfig,
     renderer: fakeRenderer,
+    codeVersion: fakeCodeVersion,
     notifier: {
       notify: async (_, text) => {
         sent.push(text);
@@ -256,6 +262,7 @@ describe("notes of a chapter (E01-REQ-13)", () => {
     expect((await readdir(contentFile(""))).sort()).toEqual([
       "course.json",
       "course.status.json",
+      "runs.json",
     ]);
   });
 
