@@ -7,7 +7,7 @@ okrs: ["OKR-1", "OKR-2", "OKR-3", "OKR-5"]
 invariants: ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6", "INV-7", "INV-8", "INV-9", "INV-10", "INV-11", "INV-12"]
 sources: ["_bmad-output/initiative-revisio-v1/initiative-revisio-v1.md", "_bmad-output/initiative-revisio-v1/prd-revisio-v1/prd-revisio-v1.md"]
 companions: ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
-refined: false
+refined: true
 risk: high
 ---
 
@@ -41,6 +41,59 @@ INV-1 à INV-12 de [l'initiative](../../initiative-revisio-v1.md) s'appliquent.
 - Un support échoué est marqué dans l'interface et notifié par Windows (INV-7, INV-10).
 - `npm run tokens` affiche le score d'un cours, avec et sans schémas ; le score des supports livrés tient le seuil d'OKR-2.
 
+## Requirements
+
+### Socle et CI
+
+- **E01-REQ-01:** WHEN une pull request touche Revisio, la CI shall exécuter typecheck, lint, tests, build, audit et parcours.
+- **E01-REQ-02:** Revisio shall garder `cours/`, `work/` et `content/` hors de git.
+
+### Dépôt et préparation
+
+- **E01-REQ-03:** WHEN l'étudiant lance `generate`, Revisio shall extraire de chaque `.pptx` du cours le texte, les notes et les images.
+- **E01-REQ-04:** WHEN l'étudiant lance `generate`, Revisio shall extraire de chaque `.pdf` du cours le texte et les images.
+- **E01-REQ-05:** IF PowerPoint est absent pour un `.pptx`, THEN Revisio shall arrêter la préparation et demander un PDF.
+
+### Chapitres
+
+- **E01-REQ-06:** WHEN un document n'est pas découpé, Revisio shall faire proposer ses chapitres par Claude et vérifier la proposition par code.
+- **E01-REQ-07:** WHERE `revisio.json` existe, Revisio shall appliquer ses titres, sa langue et ses plages de diapos.
+- **E01-REQ-08:** WHEN le découpage est accepté, Revisio shall le figer dans `course.json` avec des identifiants stables.
+- **E01-REQ-09:** WHEN les fichiers d'un cours changent, Revisio shall garder l'identifiant et le chapitre de chaque diapo inchangée.
+- **E01-REQ-10:** IF le découpage échoue, THEN Revisio shall garder le dernier découpage valide et marquer le cours en échec.
+
+### Claude et échecs
+
+- **E01-REQ-11:** Revisio shall appeler Claude uniquement par `claude -p` sur l'abonnement, sans accès en écriture ni réseau.
+- **E01-REQ-12:** IF une exécution est interrompue ou compte un échec, THEN Revisio shall envoyer une seule notification Windows.
+
+### Fiche
+
+- **E01-REQ-13:** WHEN un chapitre est généré, Revisio shall écrire sa fiche au format fixe, avec la source de chaque élément du cours.
+- **E01-REQ-14:** Revisio shall distinguer les éléments du cours, les Compléments et les Corrections avec leur raison.
+- **E01-REQ-15:** IF une citation est absente de l'emplacement cité, THEN Revisio shall traiter l'élément comme en défaut (OKR-3).
+- **E01-REQ-16:** WHEN une fiche passe les contrôles du code, Revisio shall la faire relire par un appel Claude neuf.
+- **E01-REQ-17:** IF un élément reste en défaut après les réparations, THEN Revisio shall le retirer et compter le retrait.
+
+### État et reprise
+
+- **E01-REQ-18:** Revisio shall tenir un état par support et ne jamais perdre la dernière version valide.
+- **E01-REQ-19:** WHILE l'empreinte d'un support `ready` est inchangée, Revisio shall ne pas le régénérer, sauf avec `--force`.
+- **E01-REQ-20:** IF une seconde exécution vise le même cours, THEN Revisio shall la refuser.
+
+### Interface
+
+- **E01-REQ-21:** Revisio shall servir l'interface et `content/` en lecture seule sur `127.0.0.1:4317`.
+- **E01-REQ-22:** Revisio shall afficher les cours, puis les chapitres de chaque cours, avec l'état de chaque support.
+- **E01-REQ-23:** WHEN l'étudiant ouvre un chapitre, Revisio shall afficher sa fiche avec les sources, les Compléments à part et les Corrections (OKR-5).
+- **E01-REQ-24:** IF un fichier de `content/` a une `formatVersion` inconnue, THEN Revisio shall afficher « à régénérer ».
+
+### Mesure
+
+- **E01-REQ-25:** WHEN Revisio appelle Claude, Revisio shall enregistrer les tokens de l'appel par support et par étape (OKR-2).
+- **E01-REQ-26:** WHEN l'étudiant lance `npm run tokens`, Revisio shall afficher le score du cours avec et sans schémas (OKR-2).
+- **E01-REQ-27:** Revisio shall noter l'empreinte git de `src/ui` et `src/format` au début et à la fin de chaque exécution (OKR-1).
+
 ## Boundaries
 
 - Non-goal : Schémas (E02).
@@ -58,3 +111,10 @@ INV-1 à INV-12 de [l'initiative](../../initiative-revisio-v1.md) s'appliquent.
 - Saved: porte le socle : format fixe, dépôt du cours, interface commune.
 - Saved: détermination des chapitres et découpage stable (INV-11, INV-12).
 - Saved: notification d'échec et marquage du support échoué (INV-7, INV-10).
+- Decision: (2026-12-22) Pas de PRD d'épique : le PRD, l'architecture et les notes sauvegardées fixent le comportement. Les `E01-REQ-xx` en dérivent.
+- Decision: (2026-12-22) Pas d'`arch-epic` ni d'UX d'épique : la spine couvre les contrats ; usage personnel.
+- Decision: (2026-12-22) Douze stories petites et testables seules, au lieu de 1 à 3 grosses : demandé pour la construction autonome.
+- Decision: (2026-12-22) La story 1 ne porte que le squelette et la CI (demande de l'utilisateur) ; les autres la suivent.
+- Decision: (2026-12-22) La notification (4) vient avant le découpage : l'architecture demande de la prouver au début d'E01.
+- Decision: (2026-12-22) Ordre en une seule file (`after` sur la story précédente) : les stories partagent code, `package.json` et configuration.
+- Decision: (2026-12-22) Le contrôle humain du cours test est dans la story 12 (`hitl`), sans story de mise en service.

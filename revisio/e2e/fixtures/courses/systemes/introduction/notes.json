@@ -1,0 +1,133 @@
+{
+  "formatVersion": 1,
+  "sections": [
+    {
+      "title": "Notions",
+      "elements": [
+        {
+          "id": "e1",
+          "nature": "course",
+          "block": {
+            "kind": "paragraph",
+            "text": "Un **système** relie des éléments par des `flux`."
+          },
+          "sources": [
+            {
+              "document": "Livre 1.pptx",
+              "location": "slide",
+              "slide": "a1",
+              "quote": "Un système"
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "nature": "course",
+          "block": {
+            "kind": "list",
+            "items": ["Des éléments", "Des liens"]
+          },
+          "sources": [
+            {
+              "document": "Livre 1.pptx",
+              "location": "slide-notes",
+              "slide": "a1",
+              "quote": "des liens"
+            }
+          ]
+        },
+        {
+          "id": "e3",
+          "nature": "course",
+          "block": {
+            "kind": "definition",
+            "term": "Stock",
+            "text": "Quantité accumulée."
+          },
+          "sources": [
+            {
+              "document": "notes/introduction.md",
+              "location": "student-notes",
+              "quote": "Quantité accumulée"
+            }
+          ]
+        },
+        {
+          "id": "e4",
+          "nature": "course",
+          "block": {
+            "kind": "table",
+            "headers": ["Élément", "Exemple"],
+            "rows": [["Stock", "Eau d'un bassin"]]
+          },
+          "sources": [
+            {
+              "document": "Livre 1.pptx",
+              "location": "slide",
+              "slide": "a1",
+              "quote": "bassin"
+            }
+          ]
+        },
+        {
+          "id": "e5",
+          "nature": "course",
+          "block": {
+            "kind": "formula",
+            "latex": "S(t) = S_0 + \\int_0^t (e - s)\\,dt"
+          },
+          "sources": [
+            {
+              "document": "Livre 1.pptx",
+              "location": "slide",
+              "slide": "a1",
+              "quote": "S(t)"
+            }
+          ]
+        },
+        {
+          "id": "e6",
+          "nature": "course",
+          "block": {
+            "kind": "pitfall",
+            "text": "Un flux n'est pas un stock."
+          },
+          "sources": [
+            {
+              "document": "Livre 1.pptx",
+              "location": "slide",
+              "slide": "a1",
+              "quote": "flux"
+            }
+          ]
+        },
+        {
+          "id": "e7",
+          "nature": "complement",
+          "block": {
+            "kind": "paragraph",
+            "text": "Balise affichée telle quelle : <img src=x onerror=alert(1)>"
+          }
+        },
+        {
+          "id": "e8",
+          "nature": "correction",
+          "statement": "Un stock change instantanément.",
+          "sources": [
+            {
+              "document": "Livre 1.pptx",
+              "location": "slide",
+              "slide": "a1",
+              "quote": "instantanément"
+            }
+          ],
+          "reason": "Un stock ne change que par ses flux, avec le temps.",
+          "block": {
+            "kind": "paragraph",
+            "text": "Un stock change progressivement."
+          }
+        }
+      ]
+    }
+  ]
+}

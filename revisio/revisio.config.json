@@ -1,0 +1,13 @@
+{
+  "claude": {
+    "maxTurns": 20,
+    "timeoutMinutes": 15
+  },
+  "maxRepairs": 2,
+  "concurrency": 2,
+  "steps": {
+    "chapters": { "model": "opus", "effort": "medium" },
+    "notes": { "model": "opus", "effort": "medium" },
+    "review": { "model": "opus", "effort": "medium" }
+  }
+}

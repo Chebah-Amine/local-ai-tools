@@ -23,10 +23,13 @@ Generates revision material for master's courses: detailed notes, flashcards, MC
 
 ## Running and verifying
 
-No `package.json` yet: E01 creates these scripts under exactly these names, then removes this paragraph. Run from `revisio/`.
+Run from `revisio/`.
 
 - Install: `npm ci`
 - Build: `npm run build` (`vite build`)
+- Generate a course: `npm run generate -- <course-slug>` (calls the real Claude)
+- Token score of a course: `npm run tokens -- <course-slug>` (only reads `content/`)
+- Open the app: `npm start` (`node src/server/main.ts`), after a build; `-- --content <dir>` serves another data folder. `npm run dev` reads `content/` through it.
 - Typecheck: `npm run typecheck` (`tsc --noEmit`)
 - Lint: `npm run lint` (`biome ci .`); fix formatting with `npm run format` (`biome check --write .`)
 - Tests: `npm test` (`vitest run`)

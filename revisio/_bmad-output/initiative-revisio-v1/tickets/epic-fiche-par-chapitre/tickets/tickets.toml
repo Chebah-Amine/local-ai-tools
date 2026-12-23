@@ -1,0 +1,188 @@
+# Stories of E01, in build order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "La CI vérifie un squelette Revisio sur chaque pull request"
+description = "Le paquet Revisio existe avec ses commandes et une page d'accueil, et le workflow `revisio` les vérifie sur chaque pull request."
+verify = "Les commandes passent en local ; sur la pull request de l'épique, les jobs `check` et `e2e` sont verts."
+covers = ["E01-REQ-01", "E01-REQ-02"]
+invariants = ["INV-5", "INV-8"]
+context = ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+after = []
+hitl = false
+risk = "medium"
+references = ["parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-3, AD-13, Stack, Structural seed and operations)"]
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "La commande generate prépare les diapos d'un cours PowerPoint"
+description = "`npm run generate -- <course-slug>` lit les `.pptx` du cours et dépose dans `work/` le texte, les notes et l'image de chaque diapo."
+verify = "`npm run generate -- \"<cours test>\"` remplit `work/` avec 122 diapos en texte et image."
+covers = ["E01-REQ-03", "E01-REQ-05"]
+invariants = ["INV-8"]
+context = ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+after = [1]
+hitl = false
+risk = "medium"
+references = ["parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-3, AD-14, AD-15)"]
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "La commande generate prépare les pages d'un cours PDF"
+description = "Un cours fourni en PDF est préparé comme un cours PowerPoint, sans PowerPoint."
+verify = "`generate` sur un cours PDF synthétique produit une image et un texte par page."
+covers = ["E01-REQ-04"]
+invariants = ["INV-8"]
+context = ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+after = [2]
+hitl = false
+risk = "low"
+references = ["parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-14, AD-15)"]
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Une exécution en échec prévient l'étudiant par une notification Windows"
+description = "Quand `generate` échoue, l'étudiant reçoit une notification Windows et le terminal affiche le même bilan."
+verify = "Sur le poste Windows, `generate` sur un cours vide fait apparaître une notification."
+covers = ["E01-REQ-12"]
+invariants = ["INV-7"]
+context = ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+after = [3]
+hitl = false
+risk = "medium"
+references = ["parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-12)"]
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "La commande generate découpe un cours en chapitres figés"
+description = "Claude propose les chapitres, le code les vérifie et les fige dans `course.json` ; `--split-only` les affiche avant de payer les fiches."
+verify = "`generate -- <cours test> --split-only` affiche un chapitre par livre."
+covers = ["E01-REQ-06", "E01-REQ-07", "E01-REQ-08", "E01-REQ-10", "E01-REQ-11", "E01-REQ-25"]
+okrs = ["OKR-2"]
+invariants = ["INV-9", "INV-11"]
+context = ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+after = [4]
+hitl = false
+risk = "high"
+references = ["parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-1, AD-10, AD-14, AD-15)"]
+refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Le découpage reste stable quand les fichiers d'un cours changent"
+description = "Un cours complété, renommé ou redécoupé garde les identifiants et les chapitres des diapos inchangées."
+verify = "Après insertion d'une diapo dans un `.pptx` synthétique, `--split-only` affiche les mêmes chapitres."
+covers = ["E01-REQ-09"]
+invariants = ["INV-11"]
+context = ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+after = [5]
+hitl = false
+risk = "high"
+references = ["parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-15)"]
+refine = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "La commande generate écrit la fiche sourcée d'un chapitre"
+description = "Chaque chapitre reçoit une fiche au format fixe dont chaque élément du cours cite une diapo ou des notes, contrôlées par le code."
+verify = "`generate` sur le cours synthétique écrit une fiche par chapitre, sources en identifiants de diapo."
+covers = ["E01-REQ-13", "E01-REQ-14", "E01-REQ-15", "E01-REQ-18", "E01-REQ-25"]
+okrs = ["OKR-2", "OKR-3"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-6", "INV-11"]
+context = ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+after = [6]
+hitl = false
+risk = "high"
+references = ["parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-4, AD-5, AD-7, AD-11, AD-14)"]
+refine = true
+
+[[entry]]
+id = 8
+type = "story"
+title = "La fiche est relue et réparée avant d'être publiée"
+description = "Un appel neuf relit chaque fiche, Claude répare les éléments en défaut et ce qui reste faux est retiré et compté."
+verify = "Avec des réponses enregistrées contenant une fausse source persistante, la fiche publiée ne la contient pas."
+covers = ["E01-REQ-16", "E01-REQ-17"]
+okrs = ["OKR-2", "OKR-3"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+after = [7]
+hitl = false
+risk = "high"
+references = ["parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-7, AD-10)"]
+refine = true
+
+[[entry]]
+id = 9
+type = "story"
+title = "Une génération relancée ne refait que ce qui manque"
+description = "L'étudiant relance `generate` après un échec ou un quota atteint sans repayer les fiches valides ni perdre une version."
+verify = "Interrompre une génération synthétique puis la relancer termine les chapitres manquants sans repayer les autres."
+covers = ["E01-REQ-18", "E01-REQ-19", "E01-REQ-20", "E01-REQ-12", "E01-REQ-25"]
+okrs = ["OKR-2"]
+invariants = ["INV-7", "INV-10"]
+context = ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+after = [8]
+hitl = false
+risk = "medium"
+references = ["parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-10, AD-11, AD-12)"]
+refine = true
+
+[[entry]]
+id = 10
+type = "story"
+title = "L'application ouvre la liste des cours et de leurs chapitres"
+description = "L'étudiant ouvre Revisio d'un double-clic et parcourt ses cours, leurs chapitres et l'état de chaque support."
+verify = "Double-cliquer sur `revisio.bat`, ouvrir un cours et voir ses chapitres avec leur état."
+covers = ["E01-REQ-21", "E01-REQ-22", "E01-REQ-24"]
+okrs = ["OKR-1", "OKR-5"]
+invariants = ["INV-5", "INV-10", "INV-12"]
+context = ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+after = [9]
+hitl = false
+risk = "medium"
+references = ["parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-2, AD-3, AD-4, AD-11, AD-14)"]
+refine = true
+
+[[entry]]
+id = 11
+type = "story"
+title = "L'étudiant révise la fiche d'un chapitre avec ses sources"
+description = "La fiche d'un chapitre s'affiche avec ses blocs, la source de chaque élément, les Compléments à part et les Corrections."
+verify = "Ouvrir un chapitre synthétique et retrouver pour chaque affirmation sa diapo ou ses notes."
+covers = ["E01-REQ-23"]
+okrs = ["OKR-5"]
+invariants = ["INV-2", "INV-3", "INV-4", "INV-5", "INV-10"]
+context = ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+after = [10]
+hitl = false
+risk = "medium"
+references = ["parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-3, AD-5, AD-11)"]
+refine = true
+
+[[entry]]
+id = 12
+type = "story"
+title = "L'étudiant lit le score de tokens et valide la fiche du cours test"
+description = "`npm run tokens` donne le score du cours, et le cours de dynamique des systèmes passe le contrôle des sources. L'étudiant génère ce cours, tire 15 affirmations par fiche et les vérifie."
+verify = "L'étudiant génère le cours test, lit le score et contrôle 15 affirmations par fiche."
+covers = ["E01-REQ-26", "E01-REQ-27"]
+okrs = ["OKR-1", "OKR-2", "OKR-3", "OKR-5"]
+invariants = ["INV-2", "INV-12"]
+context = ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+after = [11]
+hitl = true
+risk = "high"
+references = ["parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-10)"]
+refine = true

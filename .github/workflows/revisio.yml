@@ -1,0 +1,45 @@
+name: revisio
+on:
+  pull_request:
+    paths: ["revisio/**", ".github/workflows/revisio.yml"]
+  push:
+    branches: [main]
+    paths: ["revisio/**", ".github/workflows/revisio.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: revisio-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: revisio
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: revisio/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: revisio/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

@@ -1,0 +1,41 @@
+{
+  "name": "revisio",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.11"
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome ci .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "dev": "vite",
+    "start": "node src/server/main.ts",
+    "generate": "node src/generation/main.ts",
+    "tokens": "node src/generation/tokens.ts"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "fast-xml-parser": "5.12.1",
+    "fflate": "0.8.4",
+    "katex": "0.19.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "unpdf": "3.1.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  }
+}

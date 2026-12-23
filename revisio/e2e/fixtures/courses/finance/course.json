@@ -1,0 +1,29 @@
+{
+  "formatVersion": 1,
+  "slug": "finance",
+  "title": "Finance d'entreprise",
+  "language": "fr",
+  "documents": [
+    {
+      "file": "Cours.pdf",
+      "slides": [
+        {
+          "id": "c1",
+          "position": 1,
+          "fingerprint": "f-c1"
+        }
+      ],
+      "removed": []
+    }
+  ],
+  "chapters": [
+    {
+      "id": "bilan",
+      "title": "Bilan",
+      "document": "Cours.pdf",
+      "slides": ["c1"],
+      "lastSlides": []
+    }
+  ],
+  "ranges": []
+}
