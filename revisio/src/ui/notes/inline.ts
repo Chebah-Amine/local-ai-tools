@@ -1,9 +1,10 @@
 export type Segment = { kind: "plain" | "bold" | "code"; text: string };
 
-// A bold marker touches its text and no letter or digit outside it, so that the
-// powers of `x**2 + y**2` stay as written. A code span inside bold is skipped.
+// A bold marker touches its text and no letter or digit outside it, and none
+// opens after a closing bracket, so that the powers of `x**2 + y**2` or
+// `(1+r)**-n` stay as written. A code span inside bold is skipped.
 const MARKERS =
-  /`([^`]+)`|(?<![\p{L}\p{N}])\*\*(?=\S)((?:`[^`]*`|[^`]|`(?![^`]*`))+?)(?<=\S)\*\*(?![\p{L}\p{N}])/gsu;
+  /`([^`]+)`|(?<![\p{L}\p{N})\]}])\*\*(?=\S)((?:`[^`]*`|[^`]|`(?![^`]*`))+?)(?<=\S)\*\*(?![\p{L}\p{N}])/gsu;
 
 /**
  * Cuts a text of the data into plain, bold and code segments. Every other

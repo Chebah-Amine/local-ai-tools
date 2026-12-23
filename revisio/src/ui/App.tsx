@@ -209,9 +209,12 @@ export function App() {
   const [slug = "", ...rest] = useHash().replace(/^#\/?/, "").split("/");
   const chapterId = rest.join("/");
 
+  // A chapter page does not load the list: its absent files log console errors
+  const onList = !chapterId;
   useEffect(() => {
+    if (!onList) return;
     loadLibrary(get).then(setLibrary, () => setLibrary("unreachable"));
-  }, []);
+  }, [onList]);
 
   return (
     <main>

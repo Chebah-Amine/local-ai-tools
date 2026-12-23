@@ -12,10 +12,17 @@ review: quick
 review_source: pinned
 lenses_ran: ['quick']
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context: ['_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md']
 warnings: ['oversized']
-deferred: []
+deferred:
+  - summary: >-
+      The app has no favicon, so the browser can log a 404 for `/favicon.ico` in its console.
+    evidence: |-
+      Seen in Chromium when a chapter address is opened; `index.html` predates this change and declares no icon.
+    location: >-
+      index.html
+    severity: low
 ---
 
 <intent-contract>
@@ -101,6 +108,12 @@ Paths relative to `revisio/`.
 
 The implementing subagent could only be resumed in the background, so the patches were applied in the main session.
 
+### 2026-12-23 — Review pass (follow-up)
+- verdicts: 2 findings — high 0, medium 1, low 1, false 0, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` `(1+r)**-n + (1+s)**-m` is read as bold and loses its powers — confirmed by the pattern; no bold marker opens after a closing bracket, with tests.
+  - `[low]` `[patch]` A chapter address opened or reloaded logs console errors — confirmed by a new browser test: the chapter page no longer loads the course list, and Zod runs `jitless` because its `new Function` probe is reported by the CSP. The remaining favicon 404 predates this change and is deferred.
+
 ## Design Notes
 
 The sheet is loaded when its chapter opens, not with the library, so a new generation shows without holding every sheet in memory. Source labels are resolved in the loader, so the components only render. Elements keep their written order; a complement is an `<aside>` in place, which keeps its context. A formula KaTeX refuses is caught and its LaTeX shown: KaTeX's error rendering has a `style` attribute the CSP blocks.
@@ -121,18 +134,20 @@ Status: built
 
 **Files changed:**
 - `src/ui/notes/chapter.ts`, `Notes.tsx`, `inline.ts`: loading, display, bold and code.
-- `src/ui/App.tsx`, `app.css`, `library.ts`: route `#/<slug>/<chapter-id>`, links, styles, shared state reading.
+- `src/ui/App.tsx`, `app.css`, `library.ts`: route `#/<slug>/<chapter-id>`, links, styles, shared state reading; the list loads only outside a chapter page.
+- `src/ui/zod-config.ts`, `main.tsx`: Zod without its `new Function` probe.
 - `tests/ui/`, `e2e/notes.spec.ts`, `e2e/fixtures/courses/systemes/introduction/`: tests and synthetic sheet.
 - `README.md`: what a chapter page shows.
 
-**Review:** quick lens. Patched: 2 medium, 3 low. Deferred: 0. Rejected: 1 low (`\href` and the like render as a red command name; unlikely in course formulas, and the fix adds a `trust` handler).
+**Review:** quick lens, two passes. First pass patched 2 medium, 3 low and rejected 1 low (`\href` and the like render as a red command name; unlikely in course formulas, and the fix adds a `trust` handler). Follow-up pass patched 1 medium, 1 low; deferred 1 (favicon); rejected 0.
 
-**Follow-up review recommended:** true. The new bold pattern has only run on synthetic texts: check `**gras**` and `**` operators on a real generated sheet.
+**Follow-up review recommended:** false.
 
-**Verification:** `npm run typecheck`, `npm run lint` clean; `npm test` 343 passed, 1 skipped (real Claude test); `npm run test:e2e` 9 passed. No real Claude call.
+**Verification:** `npm run typecheck`, `npm run lint` clean; `npm test` 346 passed, 1 skipped (real Claude test); `npm run test:e2e` 10 passed. No real Claude call.
 
 **Residual risks:**
 - Not tried on a real generated course.
+- Bold right after a closing bracket with no space, as in `)**mot**`, shows its asterisks.
 - `\pmb` and `\fcolorbox` lose their visual effect: their `style` attribute is stripped for the CSP.
 - The course list logs a 404 in the console for each absent file of a chapter not yet generated (predates this change).
 - The build warns about a chunk over 500 kB, probably from KaTeX.

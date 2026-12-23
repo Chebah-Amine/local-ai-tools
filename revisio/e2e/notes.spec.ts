@@ -58,6 +58,20 @@ test("revises the sheet of a chapter with its sources", async ({
   await expect(page).toHaveURL(/#\/systemes$/);
 });
 
+test("logs no error when a chapter address is opened", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    // The browser asks for an icon the app does not have
+    const icon = message.location().url.endsWith("/favicon.ico");
+    if (message.type() === "error" && !icon) errors.push(message.text());
+  });
+  await page.goto("/#/systemes/introduction");
+
+  await expect(page.getByRole("table")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(errors).toEqual([]);
+});
+
 test("shows the last valid sheet of a failed update", async ({ page }) => {
   const { errors } = await openCourse(page);
   await page.getByRole("link", { name: "Délais" }).click();
