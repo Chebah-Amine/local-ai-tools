@@ -151,8 +151,36 @@ describe("claude adapter", () => {
     [
       "is_error",
       answer({ ...envelope, is_error: true, result: "quota atteint" }),
-      "claude-failed",
+      "claude-unavailable",
       /quota atteint/,
+      counted,
+    ],
+    [
+      "a rate limit",
+      answer({ ...envelope, is_error: true, api_error_status: 429 }),
+      "claude-unavailable",
+      /Claude a échoué/,
+      counted,
+    ],
+    [
+      "too many turns",
+      answer({ ...envelope, is_error: true, subtype: "error_max_turns" }),
+      "claude-failed",
+      /error_max_turns/,
+      counted,
+    ],
+    [
+      "a malformed request",
+      answer({ ...envelope, is_error: true, api_error_status: 400 }),
+      "claude-failed",
+      /Claude a échoué/,
+      counted,
+    ],
+    [
+      "a request too long",
+      answer({ ...envelope, is_error: true, api_error_status: 413 }),
+      "claude-failed",
+      /Claude a échoué/,
       counted,
     ],
     [
@@ -166,7 +194,7 @@ describe("claude adapter", () => {
     [
       "an unreadable output",
       { stdout: "oops", stderr: "unknown option" },
-      "claude-failed",
+      "claude-unavailable",
       /unknown option/,
       uncounted,
     ],
@@ -195,7 +223,7 @@ describe("claude adapter", () => {
 
     expect(result).toMatchObject({
       ok: false,
-      error: { code: "claude-failed" },
+      error: { code: "claude-unavailable" },
       call: uncounted,
     });
   });

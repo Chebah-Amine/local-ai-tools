@@ -14,9 +14,21 @@ Statut : cadrage en cours.
 npm run generate -- <course-slug>
 ```
 
-Après le découpage, Claude rédige une fiche par chapitre, l'un après l'autre. La commande s'arrête
-au premier échec. **Chaque exécution régénère toutes les fiches**, ce qui consomme l'abonnement.
-`--split-only` s'arrête après le découpage.
+Après le découpage, Claude rédige une fiche par chapitre, 2 chapitres à la fois (`concurrency`).
+Relancer la commande ne refait que ce qui manque : une fiche valide est conservée tant que ses
+diapos, vos notes, la langue et les consignes n'ont pas changé. Un titre de chapitre, une position de
+diapo, un nom de fichier du cours, le modèle ou l'effort ne la périment pas.
+
+| Option | Effet |
+|---|---|
+| `--chapter <id>` | Ce chapitre seulement |
+| `--support notes` | Les fiches seulement, seul support généré pour l'instant |
+| `--force` | Régénère aussi les fiches à jour, sans refaire le découpage |
+| `--split-only` | S'arrête après le découpage |
+
+Un chapitre en échec n'arrête pas les autres. Si Claude est indisponible ou le quota atteint, aucun
+autre chapitre n'est commencé : relancez la commande plus tard. Une exécution en échec envoie une
+notification. Une seule génération d'un cours peut tourner à la fois.
 
 Chaque élément d'une fiche est contrôlé avant publication :
 

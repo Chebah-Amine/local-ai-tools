@@ -15,6 +15,8 @@ const configSchema = z.strictObject({
     executable: z.string().min(1).optional(),
   }),
   maxRepairs: z.int().nonnegative(),
+  /** How many chapters are generated at the same time. */
+  concurrency: z.int().positive(),
   steps: z.strictObject({ chapters: step, notes: step, review: step }),
 });
 

@@ -44,7 +44,11 @@ export class CourseError extends Error {}
 
 const naturalOrder = new Intl.Collator("fr", { numeric: true });
 
-async function findCourse(coursesDir: string, slug: string): Promise<string> {
+/** The folder of a course; fails when none or several match the slug. */
+export async function findCourse(
+  coursesDir: string,
+  slug: string,
+): Promise<string> {
   const entries = await readdir(coursesDir, { withFileTypes: true }).catch(
     (error: NodeJS.ErrnoException) => {
       if (error.code === "ENOENT") return [];

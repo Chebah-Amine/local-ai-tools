@@ -262,14 +262,19 @@ describe("generate", () => {
 
   it.each<[string, string[]]>([
     ["no argument", []],
-    ["an option not yet supported", ["mon-cours", "--force"]],
+    ["an unknown option", ["mon-cours", "--all"]],
+    ["a second course", ["mon-cours", "autre"]],
+    ["a missing value", ["mon-cours", "--chapter"]],
+    ["an option as a value", ["mon-cours", "--chapter", "--force"]],
+    ["an empty value", ["mon-cours", "--chapter="]],
+    ["an unsupported support", ["mon-cours", "--support", "quiz"]],
   ])("shows the usage without notifying on %s", async (_, args) => {
     await addCourse("vide", {});
 
     expect(await generate(args, context)).toBe(1);
 
     expect(errors).toEqual([
-      "Usage : npm run generate -- <course-slug> [--split-only] [--resplit]",
+      "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes] [--force] [--split-only] [--resplit]",
     ]);
     expect(sent).toEqual([]);
     expect(await readdir(root)).toEqual(["cours"]);
@@ -346,10 +351,24 @@ describe("summarizeFailures", () => {
         course: "mon-cours",
         failedSupports: 2,
         splitFailed: true,
+        interrupted: true,
       }),
     ).toBe(
       "Revisio : échec pour « mon-cours ». Exécution interrompue, supports échoués : 2. Découpage échoué.",
     );
+  });
+});
+
+describe("summarizeFailures of a finished run", () => {
+  it("does not say the run was interrupted", () => {
+    expect(
+      summarizeFailures({
+        course: "mon-cours",
+        failedSupports: 1,
+        splitFailed: false,
+        interrupted: false,
+      }),
+    ).toBe("Revisio : échec pour « mon-cours ». Supports échoués : 1.");
   });
 });
 

@@ -15,7 +15,10 @@ describe("loadConfig", () => {
       const path = join(folder, "revisio.config.json");
       await writeFile(path, `\uFEFF${content}`);
 
-      expect(await loadConfig(path)).toMatchObject({ maxRepairs: 2 });
+      expect(await loadConfig(path)).toMatchObject({
+        maxRepairs: 2,
+        concurrency: 2,
+      });
     } finally {
       await rm(folder, { recursive: true, force: true });
     }

@@ -57,3 +57,4 @@ Verify: L'étudiant génère le cours test, lit le score et contrôle 15 affirma
 - Ticket 1.6 : les appels d'un --resplit échoué puis relancé précèdent fullSplitStart ; AD-10 compte les échecs, à trancher dans le score.
 - Ticket 1.7 : un chapitre réel de 20 diapos a coûté 14 671 tokens de sortie (dont 732 de réflexion), au-dessus des 9 000 par chapitre d'AD-10 ; OKR-2 à surveiller.
 - Avec la relecture (1.8), un chapitre réel de 20 diapos coûte environ 17 700 tokens de sortie (rédaction 15 500, relecture 2 200), hors réparation.
+- Ticket 1.9 : notes.status.json ne garde que les appels depuis la dernière version ready. Après une régénération en échec, les tokens de la fiche encore affichée n'y sont plus : en tenir compte dans le score.

@@ -4,6 +4,7 @@
     "timeoutMinutes": 15
   },
   "maxRepairs": 2,
+  "concurrency": 2,
   "steps": {
     "chapters": { "model": "opus", "effort": "medium" },
     "notes": { "model": "opus", "effort": "medium" },

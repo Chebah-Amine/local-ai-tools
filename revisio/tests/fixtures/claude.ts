@@ -7,9 +7,13 @@ import type {
   ClaudeRequest,
 } from "../../src/generation/ports.ts";
 
-export const testConfig = await loadConfig(
-  fileURLToPath(new URL("../../revisio.config.json", import.meta.url)),
-);
+export const testConfig = {
+  ...(await loadConfig(
+    fileURLToPath(new URL("../../revisio.config.json", import.meta.url)),
+  )),
+  // One chapter at a time: the answers below are given in call order
+  concurrency: 1,
+};
 
 export type Answer = { value: unknown } | { error: ClaudeError };
 

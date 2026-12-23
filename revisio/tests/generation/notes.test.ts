@@ -88,7 +88,7 @@ async function start(...answers: Answer[]) {
 async function again(...answers: Answer[]) {
   claude = fakeClaude(...answers);
   context = { ...context, claude };
-  return run();
+  return run("--force");
 }
 
 function run(...options: string[]) {
@@ -159,13 +159,14 @@ const sixBlocks = answer(
   { nature: "complement", block: { kind: "pitfall", text: "Confusion" } },
 );
 
-/** One notification for one failed support, and no `notes.json`. */
+/** One notification for the failed chapter `un`; `deux` is still written. */
 async function expectFailure(reason: RegExp) {
   expect(sent).toEqual([
-    "Revisio : échec pour « mon-cours ». Exécution interrompue, supports échoués : 1.",
+    "Revisio : échec pour « mon-cours ». Supports échoués : 1.",
   ]);
   expect(errors[0]).toMatch(reason);
-  expect(notesRequests()).toHaveLength(1);
+  expect(notesRequests()).toHaveLength(2);
+  expect((await readStatus("deux")).state).toBe("ready");
   const status = await readStatus("un");
   expect(status.state).toBe("failed");
   expect(status.reason).toMatch(reason);
@@ -503,9 +504,9 @@ describe("failed attempt (E01-REQ-18, E01-REQ-25)", () => {
       reason: expect.any(String),
     });
     expect(sent).toEqual([
-      "Revisio : échec pour « mon-cours ». Exécution interrompue, supports échoués : 1.",
+      "Revisio : échec pour « mon-cours ». Supports échoués : 1.",
     ]);
-    expect(notesRequests()).toHaveLength(1);
+    expect(notesRequests()).toHaveLength(2);
   });
 
   it("adds calls to a failed state and replaces those of a ready one", async () => {
@@ -549,13 +550,15 @@ describe("failed attempt (E01-REQ-18, E01-REQ-25)", () => {
     },
   );
 
-  it("calls nothing when the state is unreadable, and keeps the file", async () => {
+  it("calls nothing for a chapter whose state is unreadable, and keeps the file", async () => {
     await start();
     await writeFile(contentFile("un/notes.status.json"), "{");
 
     expect(await again()).toBe(1);
 
-    expect(notesRequests()).toEqual([]);
+    expect(notesRequests().map(({ data }) => data.chapter.title)).toEqual([
+      "Deux",
+    ]);
     expect(errors[0]).toMatch(/notes\.status\.json illisible/);
     expect(await readFile(contentFile("un/notes.status.json"), "utf8")).toBe(
       "{",

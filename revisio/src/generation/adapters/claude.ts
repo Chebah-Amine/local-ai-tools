@@ -146,10 +146,25 @@ const usageSchema = z.object({
 const envelopeSchema = z.object({
   is_error: z.boolean(),
   subtype: z.string().optional(),
+  api_error_status: z.number().optional().catch(undefined),
   result: z.string().optional(),
   structured_output: z.unknown(),
   usage: usageSchema.optional().catch(undefined),
 });
+
+// The request itself is refused: too long or malformed
+const REFUSED_REQUEST_STATUSES = [400, 413];
+
+/** Whether the failure comes from this request, not from Claude or the plan. */
+function isRequestFailure(
+  envelope: z.infer<typeof envelopeSchema> | undefined,
+): boolean {
+  if (!envelope?.is_error) return false;
+  return (
+    envelope.subtype?.startsWith("error_max_") === true ||
+    REFUSED_REQUEST_STATUSES.includes(envelope.api_error_status ?? 0)
+  );
+}
 
 function parseEnvelope(stdout: string) {
   try {
@@ -227,7 +242,10 @@ export function createClaudeClient({
             run.stderr.trim() ||
             run.failure ||
             "réponse illisible";
-          return failed("claude-failed", `Claude a échoué : ${reason}`);
+          return failed(
+            isRequestFailure(envelope) ? "claude-failed" : "claude-unavailable",
+            `Claude a échoué : ${reason}`,
+          );
         }
         const answer = request.schema.safeParse(envelope.structured_output);
         if (!answer.success) {
@@ -238,7 +256,10 @@ export function createClaudeClient({
         }
         return { ok: true, value: answer.data, call: call() };
       } catch (error) {
-        return failed("claude-failed", `Claude a échoué : ${String(error)}`);
+        return failed(
+          "claude-unavailable",
+          `Claude a échoué : ${String(error)}`,
+        );
       }
     },
   };

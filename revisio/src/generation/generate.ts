@@ -1,11 +1,13 @@
 import { basename, join } from "node:path";
+import { parseArgs } from "node:util";
 import type { Course } from "../format/course.ts";
 import type { Config } from "./config.ts";
 import type { ClaudeClient, Notifier, SlideRenderer } from "./ports.ts";
 import { slugify } from "./slug.ts";
 import { chapterSlides, splitCourse } from "./steps/chapters.ts";
+import { lockCourse } from "./steps/lock.ts";
 import { writeNotes } from "./steps/notes.ts";
-import { CourseError, prepare } from "./steps/prepare.ts";
+import { CourseError, findCourse, prepare } from "./steps/prepare.ts";
 import { readStudentNotes } from "./steps/student-notes.ts";
 
 export type GenerateContext = {
@@ -41,6 +43,8 @@ type Failures = {
   course: string;
   failedSupports: number;
   splitFailed: boolean;
+  /** The run stopped before trying everything. */
+  interrupted: boolean;
 };
 
 /**
@@ -51,8 +55,10 @@ export function summarizeFailures({
   course,
   failedSupports,
   splitFailed,
+  interrupted,
 }: Failures): string {
-  const summary = `Revisio : échec pour « ${course} ». Exécution interrompue, supports échoués : ${failedSupports}.`;
+  const supports = interrupted ? "Exécution interrompue, supports" : "Supports";
+  const summary = `Revisio : échec pour « ${course} ». ${supports} échoués : ${failedSupports}.`;
   return splitFailed ? `${summary} Découpage échoué.` : summary;
 }
 
@@ -73,24 +79,63 @@ async function reportFailure(
   }
 }
 
+const USAGE =
+  "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes] [--force] [--split-only] [--resplit]";
+
+/** The arguments of the command; nothing when they are not understood. */
+function readArguments(args: string[]) {
+  try {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        chapter: { type: "string" },
+        support: { type: "string" },
+        force: { type: "boolean", default: false },
+        "split-only": { type: "boolean", default: false },
+        resplit: { type: "boolean", default: false },
+      },
+    });
+    const [argument, ...extra] = positionals;
+    const slug = slugify(argument ?? "");
+    // Only the notes can be generated so far
+    const supported =
+      values.support === undefined || values.support === "notes";
+    if (!slug || extra.length > 0 || !supported || values.chapter === "") {
+      return undefined;
+    }
+    return { slug, ...values };
+  } catch {
+    return undefined;
+  }
+}
+
 /** The `generate` command. Returns its exit code. */
 export async function generate(
   args: string[],
   context: GenerateContext,
 ): Promise<number> {
-  const [argument, ...extra] = args.filter(
-    (arg) => arg !== "--split-only" && arg !== "--resplit",
-  );
-  const slug = slugify(argument ?? "");
-  if (!slug || argument?.startsWith("--") || extra.length > 0) {
-    context.logError(
-      "Usage : npm run generate -- <course-slug> [--split-only] [--resplit]",
-    );
+  const options = readArguments(args);
+  if (!options) {
+    context.logError(USAGE);
     return 1;
   }
+  const { slug, chapter } = options;
   let splitting = false;
-  let failedSupports = 0;
+  let release: (() => Promise<void>) | undefined;
   try {
+    // An unknown course leaves nothing behind, not even a lock
+    await findCourse(context.coursesDir, slug);
+    const lock = await lockCourse(context.workDir, slug);
+    if (!lock.ok) {
+      // Like a usage error: the run never started, nothing to notify
+      context.logError(
+        `Une autre génération de « ${slug} » est en cours. Si ce n'est pas le cas, supprimez le verrou : ${lock.file}`,
+      );
+      return 1;
+    }
+    release = lock.release;
+
     const { courseDir, documents } = await prepare(slug, context);
     splitting = true;
     const split = await splitCourse({
@@ -100,7 +145,7 @@ export async function generate(
       workDir: join(context.workDir, slug),
       contentDir: join(context.contentDir, slug),
       documents,
-      resplit: args.includes("--resplit"),
+      resplit: options.resplit,
       claude: context.claude,
       config: context.config,
       log: context.log,
@@ -108,31 +153,53 @@ export async function generate(
     if (!split.ok) throw new CourseError(split.error.message);
     splitting = false;
     showChapters(split.value, context.log);
-    if (args.includes("--split-only")) return 0;
-
+    const known = split.value.chapters.some(
+      (item) => item.id === chapter && item.slides.length > 0,
+    );
+    if (chapter !== undefined && !known) {
+      throw new CourseError(
+        `Chapitre inconnu : aucun chapitre avec des diapos n'a l'identifiant « ${chapter} ».`,
+      );
+    }
+    if (options["split-only"]) return 0;
     const notes = await readStudentNotes(courseDir, context.log);
     if (!notes.ok) throw new CourseError(notes.error.message);
-    // A support is under way: an unexpected error counts it as failed too
-    failedSupports = 1;
-    const written = await writeNotes({
+    const { written, skipped, failed, interrupted } = await writeNotes({
       course: split.value,
       workDir: join(context.workDir, slug),
       contentDir: join(context.contentDir, slug),
       documents,
       studentNotes: notes.value,
+      chapter,
+      force: options.force,
       claude: context.claude,
       config: context.config,
       log: context.log,
+      logError: context.logError,
     });
-    if (!written.ok) throw new CourseError(written.error.message);
-    return 0;
+    context.log(
+      `Fiches : ${written} écrite(s), ${skipped} déjà à jour, ${failed} en échec.`,
+    );
+    if (failed === 0) return 0;
+    await reportFailure(
+      { course: slug, failedSupports: failed, splitFailed: false, interrupted },
+      context,
+    );
+    return 1;
   } catch (error) {
     if (error instanceof CourseError) context.logError(error.message);
     else context.logError(`Échec inattendu : ${String(error)}`);
     await reportFailure(
-      { course: slug, failedSupports, splitFailed: splitting },
+      {
+        course: slug,
+        failedSupports: 0,
+        splitFailed: splitting,
+        interrupted: true,
+      },
       context,
     );
     return 1;
+  } finally {
+    await release?.();
   }
 }

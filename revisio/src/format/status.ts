@@ -42,6 +42,8 @@ export const supportStatusSchema = z.strictObject({
   reason: z.string().optional(),
   /** Elements the last attempt removed; absent if it never got that far. */
   removals: count.optional(),
+  /** Hash of the inputs of the attempt; absent in older files. */
+  fingerprint: z.string().optional(),
   /** Calls made since the previous `ready` version. */
   calls: z.array(claudeCallSchema),
 });

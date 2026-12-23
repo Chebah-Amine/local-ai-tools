@@ -48,7 +48,10 @@ export type ClaudeError = {
   code:
     | "claude-not-found"
     | "claude-timeout"
+    /** This request failed; another one may still succeed. */
     | "claude-failed"
+    /** Quota, outage or broken install: no further request can succeed. */
+    | "claude-unavailable"
     | "invalid-output";
   message: string;
 };

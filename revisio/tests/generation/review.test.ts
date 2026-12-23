@@ -53,13 +53,16 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-/** Runs the command; the single chapter is split on the first run. */
+/**
+ * Runs the command, which writes the notes again even when up to date; the
+ * single chapter is split on the first run.
+ */
 async function run(...answers: Answer[]) {
   claude = fakeClaude(...answers);
   context = { ...context, claude };
   errors.length = 0;
   sent.length = 0;
-  return generate(["mon-cours"], context);
+  return generate(["mon-cours", "--force"], context);
 }
 
 /** First run: the chapter detection, then the answers for the notes. */
@@ -173,7 +176,7 @@ describe("repair of the notes (E01-REQ-17)", () => {
       },
     };
 
-    expect(await generate(["mon-cours"], context)).toBe(0);
+    expect(await generate(["mon-cours", "--force"], context)).toBe(0);
 
     expect(seen).toEqual([["failed", "notes"]]);
   });
