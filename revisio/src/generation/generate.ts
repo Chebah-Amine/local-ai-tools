@@ -9,6 +9,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
+import { readPdf } from "./adapters/pdf.ts";
 import { readPresentation, type Slide } from "./adapters/pptx.ts";
 import type { SlideRenderer } from "./ports.ts";
 
@@ -20,7 +21,17 @@ export type GenerateContext = {
   logError: (message: string) => void;
 };
 
-type Document = { file: string; bytes: Uint8Array; slides: Slide[] };
+type Presentation = { file: string; bytes: Uint8Array; slides: Slide[] };
+type Document = {
+  file: string;
+  slides: Slide[];
+  /** Writes one image per slide in `imageDir` and returns their paths. */
+  writeImages(
+    renderer: SlideRenderer,
+    stagingDir: string,
+    imageDir: string,
+  ): Promise<string[]>;
+};
 
 /** An expected failure, whose message is meant for the student. */
 class CourseError extends Error {}
@@ -61,38 +72,75 @@ async function findCourse(coursesDir: string, slug: string): Promise<string> {
   return join(coursesDir, match);
 }
 
+async function readDocument(
+  courseDir: string,
+  file: string,
+): Promise<Document> {
+  const bytes = await readFile(join(courseDir, file));
+  const unreadable = (message: string) =>
+    new CourseError(`Fichier illisible : « ${file} » (${message}).`);
+
+  if (file.toLowerCase().endsWith(".pdf")) {
+    const result = await readPdf(bytes);
+    if (!result.ok) throw unreadable(result.error.message);
+    const { slides, images } = result.value;
+    return {
+      file,
+      slides,
+      writeImages: (_, __, imageDir) => writePages(images, imageDir),
+    };
+  }
+
+  const result = readPresentation(bytes);
+  if (!result.ok) throw unreadable(result.error.message);
+  const presentation = { file, bytes, slides: result.value };
+  return {
+    file,
+    slides: result.value,
+    writeImages: (renderer, stagingDir, imageDir) =>
+      renderDocument(renderer, presentation, stagingDir, imageDir),
+  };
+}
+
 async function readDocuments(courseDir: string): Promise<Document[]> {
   const files = (await readdir(courseDir, { withFileTypes: true }))
     .filter(
       (entry) =>
         entry.isFile() &&
-        entry.name.toLowerCase().endsWith(".pptx") &&
+        /\.(pptx|pdf)$/i.test(entry.name) &&
         // Lock file that PowerPoint leaves beside an open presentation
         !entry.name.startsWith("~$"),
     )
     .map((entry) => entry.name)
     .sort(naturalOrder.compare);
   if (files.length === 0) {
-    throw new CourseError("Ce cours ne contient aucun fichier .pptx.");
+    throw new CourseError("Ce cours ne contient aucun fichier .pptx ni .pdf.");
   }
 
   const documents: Document[] = [];
   for (const file of files) {
-    const bytes = await readFile(join(courseDir, file));
-    const result = readPresentation(bytes);
-    if (!result.ok) {
-      throw new CourseError(
-        `Fichier illisible : « ${file} » (${result.error.message}).`,
-      );
-    }
-    documents.push({ file, bytes, slides: result.value });
+    documents.push(await readDocument(courseDir, file));
   }
   return documents;
 }
 
+async function writePages(
+  images: Uint8Array[],
+  imageDir: string,
+): Promise<string[]> {
+  await mkdir(imageDir);
+  return Promise.all(
+    images.map(async (image, index) => {
+      const path = join(imageDir, `${index + 1}.png`);
+      await writeFile(path, image);
+      return path;
+    }),
+  );
+}
+
 async function renderDocument(
   renderer: SlideRenderer,
-  { file, bytes, slides }: Document,
+  { file, bytes, slides }: Presentation,
   stagingDir: string,
   imageDir: string,
 ): Promise<string[]> {
@@ -107,7 +155,7 @@ async function renderDocument(
   if (!result.ok) {
     throw new CourseError(
       result.error.code === "powerpoint-absent"
-        ? `PowerPoint est introuvable : exportez « ${file} » en PDF et placez le PDF dans le dossier du cours.`
+        ? `PowerPoint est introuvable : exportez « ${file} » en PDF et mettez le PDF à la place du .pptx dans le dossier du cours.`
         : `Échec de l'export des images de « ${file} » : ${result.error.message}`,
     );
   }
@@ -151,12 +199,7 @@ async function prepare(
     for (const [index, document] of documents.entries()) {
       log(`Préparation de « ${document.file} »…`);
       const imageDir = join(stagingDir, `document-${index + 1}`);
-      const images = await renderDocument(
-        renderer,
-        document,
-        stagingDir,
-        imageDir,
-      );
+      const images = await document.writeImages(renderer, stagingDir, imageDir);
       prepared.push({
         file: document.file,
         slides: document.slides.map((slide, position) => ({

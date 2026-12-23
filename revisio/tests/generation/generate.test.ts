@@ -15,6 +15,7 @@ import {
   slugify,
 } from "../../src/generation/generate.ts";
 import type { SlideRenderer } from "../../src/generation/ports.ts";
+import { buildPdf } from "../fixtures/pdf.ts";
 import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
 
 let root: string;
@@ -133,6 +134,55 @@ describe("generate", () => {
     ]);
   });
 
+  it("prepares the pages of a PDF without PowerPoint (E01-REQ-04)", async () => {
+    const pdf = buildPdf(
+      ["Un", "Deux", "Trois"].map((line) => ({ lines: [line] })),
+    );
+    await addCourse("mon cours", { "Livre 1.pdf": pdf });
+    const before = await snapshot(context.coursesDir);
+    const renderer = failing("powerpoint-absent");
+
+    expect(await generate(["mon-cours"], { ...context, renderer })).toBe(0);
+
+    const { documents } = await readOutput();
+    expect(documents).toEqual([
+      {
+        file: "Livre 1.pdf",
+        slides: ["Un", "Deux", "Trois"].map((text, index) => ({
+          position: index + 1,
+          title: "",
+          text,
+          notes: "",
+          hidden: false,
+          fingerprint: expect.stringMatching(/^[0-9a-f]{64}$/),
+          image: `document-1/${index + 1}.png`,
+        })),
+      },
+    ]);
+    const images = join(context.workDir, "mon-cours", "document-1");
+    expect((await readdir(images)).sort()).toEqual(["1.png", "2.png", "3.png"]);
+    expect(await snapshot(context.coursesDir)).toEqual(before);
+    expect(errors).toEqual([]);
+  });
+
+  it("orders .pptx and .pdf documents together", async () => {
+    const pdf = buildPdf([{ lines: ["Texte"] }]);
+    await addCourse("mon cours", {
+      "Livre 10.pdf": pdf,
+      "Livre 2.pptx": deck,
+      "Livre 3.PDF": pdf,
+    });
+
+    expect(await generate(["mon-cours"], context)).toBe(0);
+
+    const { documents } = await readOutput();
+    expect(documents.map((item: { file: string }) => item.file)).toEqual([
+      "Livre 2.pptx",
+      "Livre 3.PDF",
+      "Livre 10.pdf",
+    ]);
+  });
+
   it("replaces the previous preparation", async () => {
     await addCourse("mon cours", { "a.pptx": deck, "b.pptx": deck });
     await generate(["mon-cours"], context);
@@ -166,23 +216,26 @@ describe("generate", () => {
     expect(await snapshot(context.workDir)).toEqual(before);
   });
 
-  it("names a corrupt file and keeps the previous preparation", async () => {
-    await addCourse("mon cours", { "a.pptx": deck });
-    await generate(["mon-cours"], context);
-    const before = await snapshot(context.workDir);
-    await addCourse("mon cours", { "b.pptx": new Uint8Array([1, 2, 3]) });
+  it.each(["b.pptx", "b.pdf"])(
+    "names the corrupt %s and keeps the previous preparation",
+    async (file) => {
+      await addCourse("mon cours", { "a.pptx": deck });
+      await generate(["mon-cours"], context);
+      const before = await snapshot(context.workDir);
+      await addCourse("mon cours", { [file]: new Uint8Array([1, 2, 3]) });
 
-    expect(await generate(["mon-cours"], context)).toBe(1);
+      expect(await generate(["mon-cours"], context)).toBe(1);
 
-    expect(errors.join()).toContain("b.pptx");
-    expect(await snapshot(context.workDir)).toEqual(before);
-  });
+      expect(errors.join()).toContain(file);
+      expect(await snapshot(context.workDir)).toEqual(before);
+    },
+  );
 
   it.each<[string, string[], RegExp]>([
     ["no argument", [], /Usage/],
     ["an option not yet supported", ["mon-cours", "--force"], /Usage/],
     ["an unknown course", ["absent"], /Cours inconnu/],
-    ["a course without .pptx", ["vide"], /aucun fichier \.pptx/],
+    ["a course without document", ["vide"], /aucun fichier \.pptx ni \.pdf/],
   ])("fails without writing on %s", async (_, args, message) => {
     await addCourse("vide", {});
 
