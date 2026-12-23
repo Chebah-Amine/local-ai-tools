@@ -2,26 +2,27 @@ import { z } from "zod";
 
 export const COURSE_FORMAT_VERSION = 1;
 
-const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+/** Form of the course, chapter and slide identifiers, also used in paths. */
+export const idSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 const text = z.string().min(1);
 
 const slide = z.strictObject({
-  id,
+  id: idSchema,
   position: z.int().positive(),
   fingerprint: text,
 });
 
 /** A slide that left its document, kept for the chapter that may return. */
-const removedSlide = slide.extend({ chapter: id });
+const removedSlide = slide.extend({ chapter: idSchema });
 
 const chapter = z
   .strictObject({
-    id,
+    id: idSchema,
     title: text,
     document: text,
-    slides: z.array(id),
+    slides: z.array(idSchema),
     /** Slides it had when it was retired; empty while it has slides. */
-    lastSlides: z.array(id).default([]),
+    lastSlides: z.array(idSchema).default([]),
   })
   .refine(
     ({ slides, lastSlides }) => slides.length > 0 || lastSlides.length > 0,
@@ -39,14 +40,14 @@ const appliedRange = z.strictObject({
   document: text,
   firstSlide: z.int().positive(),
   lastSlide: z.int().positive(),
-  chapter: id,
+  chapter: idSchema,
 });
 
 /** `content/<course-slug>/course.json`: the frozen split of a course. */
 export const courseSchema = z
   .strictObject({
     formatVersion: z.literal(COURSE_FORMAT_VERSION),
-    slug: id,
+    slug: idSchema,
     title: text,
     language: text,
     documents: z.array(document),

@@ -50,3 +50,7 @@ Verify: Ouvrir un chapitre synthétique et retrouver pour chaque affirmation sa 
 
 - parent — _bmad-output/initiative-revisio-v1/tickets/epic-fiche-par-chapitre/epic-fiche-par-chapitre.md, section Requirements
 - architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-3, AD-5, AD-11)
+
+## Notes
+
+- removals de notes.status.json ne vaut pour la fiche affichee que si l'etat est ready ; apres un echec, le nombre est inconnu (le format ecrit ne le garde pas).

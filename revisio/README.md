@@ -8,6 +8,21 @@ cours, Claude ne produit que le contenu, dans un format de données fixe que l'i
 
 Statut : cadrage en cours.
 
+## Ouvrir l'application
+
+Double-cliquez sur `revisio.bat`, après un premier `npm ci` : il compile l'interface, démarre le serveur
+et ouvre le navigateur sur `http://127.0.0.1:4317`. Fermez la fenêtre pour arrêter l'application.
+Autrement :
+
+```sh
+npm run build
+npm start
+```
+
+L'application liste les cours, puis les chapitres de chaque cours avec l'état de leur fiche. Elle ne
+fait que lire `content/`, n'est joignable que depuis ce poste et ne demande rien à Internet. Rechargez
+la page après une génération.
+
 ## Générer les fiches
 
 ```sh

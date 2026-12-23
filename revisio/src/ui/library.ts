@@ -1,0 +1,135 @@
+import type { z } from "zod";
+import { catalogSchema } from "../format/catalog.ts";
+import { type Chapter, type Course, courseSchema } from "../format/course.ts";
+import { notesSchema } from "../format/notes.ts";
+import { courseStatusSchema, supportStatusSchema } from "../format/status.ts";
+import type { Support } from "../format/supports.ts";
+
+export type Fetch = (url: string) => Promise<Response>;
+
+export type SupportState =
+  "to-generate" | "ready" | "failed" | "update-failed" | "to-regenerate";
+
+export type ChapterView = {
+  id: string;
+  title: string;
+  supports: { support: Support; state: SupportState }[];
+};
+
+export type CourseView = {
+  slug: string;
+  title: string;
+  splitFailed: boolean;
+  /** A file of the course itself cannot be read. */
+  toRegenerate: boolean;
+  chapters: ChapterView[];
+};
+
+/** The supports the interface can read, each with the schema of its file. */
+const READABLE: { support: Support; schema: z.ZodType }[] = [
+  { support: "notes", schema: notesSchema },
+];
+
+type Read<T> =
+  { kind: "absent" } | { kind: "invalid" } | { kind: "valid"; value: T };
+
+async function read<T>(
+  fetch: Fetch,
+  path: string,
+  schema: z.ZodType<T>,
+): Promise<Read<T>> {
+  const response = await fetch(`/content/${path}`);
+  // An unread body keeps the request open; `text` also drops the byte order
+  // mark that Windows editors may write
+  const body = await response.text();
+  if (response.status === 404) return { kind: "absent" };
+  if (!response.ok) return { kind: "invalid" };
+  let data: unknown;
+  try {
+    data = JSON.parse(body);
+  } catch {
+    return { kind: "invalid" };
+  }
+  const result = schema.safeParse(data);
+  return result.success
+    ? { kind: "valid", value: result.data }
+    : { kind: "invalid" };
+}
+
+async function supportState(
+  fetch: Fetch,
+  folder: string,
+  { support, schema }: (typeof READABLE)[number],
+): Promise<SupportState> {
+  const [status, data] = await Promise.all([
+    read(fetch, `${folder}/${support}.status.json`, supportStatusSchema),
+    read(fetch, `${folder}/${support}.json`, schema),
+  ]);
+  if (status.kind === "invalid" || data.kind === "invalid") {
+    return "to-regenerate";
+  }
+  if (status.kind === "absent") return "to-generate";
+  const hasData = data.kind === "valid";
+  if (status.value.state === "ready") {
+    return hasData ? "ready" : "to-generate";
+  }
+  return hasData ? "update-failed" : "failed";
+}
+
+/** Chapters that have slides, in the order of the documents then of the slides. */
+function orderedChapters(course: Course): Chapter[] {
+  const rank = ({ document, slides }: Chapter): [number, number] => {
+    const index = course.documents.findIndex((item) => item.file === document);
+    const positions = course.documents[index]?.slides
+      .filter((slide) => slides.includes(slide.id))
+      .map((slide) => slide.position);
+    return [index, Math.min(...(positions ?? []))];
+  };
+  return course.chapters
+    .filter((chapter) => chapter.slides.length > 0)
+    .sort((left, right) => {
+      const [leftDocument, leftSlide] = rank(left);
+      const [rightDocument, rightSlide] = rank(right);
+      return leftDocument - rightDocument || leftSlide - rightSlide;
+    });
+}
+
+async function loadCourse(fetch: Fetch, slug: string): Promise<CourseView> {
+  const [course, status] = await Promise.all([
+    read(fetch, `${slug}/course.json`, courseSchema),
+    read(fetch, `${slug}/course.status.json`, courseStatusSchema),
+  ]);
+  const chapters = course.kind === "valid" ? orderedChapters(course.value) : [];
+  return {
+    slug,
+    title: course.kind === "valid" ? course.value.title : slug,
+    splitFailed: status.kind === "valid" && status.value.state === "failed",
+    toRegenerate: course.kind === "invalid" || status.kind === "invalid",
+    chapters: await Promise.all(
+      chapters.map(async ({ id, title }) => ({
+        id,
+        title,
+        supports: await Promise.all(
+          READABLE.map(async (readable) => ({
+            support: readable.support,
+            state: await supportState(fetch, `${slug}/${id}`, readable),
+          })),
+        ),
+      })),
+    ),
+  };
+}
+
+/** Every course of `content/`, by title. Throws if the server cannot answer. */
+export async function loadLibrary(fetch: Fetch): Promise<CourseView[]> {
+  const catalog = await read(fetch, "index.json", catalogSchema);
+  if (catalog.kind !== "valid") {
+    throw new Error("The server gave no course list");
+  }
+  const courses = await Promise.all(
+    catalog.value.courses.map((slug) => loadCourse(fetch, slug)),
+  );
+  return courses.sort((left, right) =>
+    left.title.localeCompare(right.title, "fr", { numeric: true }),
+  );
+}

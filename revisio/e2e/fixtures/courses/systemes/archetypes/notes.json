@@ -1,0 +1,18 @@
+{
+  "formatVersion": 999,
+  "sections": [
+    {
+      "title": "Section",
+      "elements": [
+        {
+          "id": "e1",
+          "nature": "complement",
+          "block": {
+            "kind": "paragraph",
+            "text": "Texte synthétique."
+          }
+        }
+      ]
+    }
+  ]
+}

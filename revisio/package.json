@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "dev": "vite",
+    "start": "node src/server/main.ts",
     "generate": "node src/generation/main.ts"
   },
   "dependencies": {

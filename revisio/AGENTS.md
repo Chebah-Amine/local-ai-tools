@@ -27,6 +27,7 @@ Run from `revisio/`.
 
 - Install: `npm ci`
 - Build: `npm run build` (`vite build`)
+- Open the app: `npm start` (`node src/server/main.ts`), after a build; `-- --content <dir>` serves another data folder. `npm run dev` reads `content/` through it.
 - Typecheck: `npm run typecheck` (`tsc --noEmit`)
 - Lint: `npm run lint` (`biome ci .`); fix formatting with `npm run format` (`biome check --write .`)
 - Tests: `npm test` (`vitest run`)

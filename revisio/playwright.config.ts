@@ -12,7 +12,7 @@ export default defineConfig({
   },
   webServer: {
     command:
-      "npm run build && npx vite preview --host 127.0.0.1 --port 4317 --strictPort",
+      "npm run build && node src/server/main.ts --content e2e/fixtures/courses",
     url,
     reuseExistingServer: false,
   },
