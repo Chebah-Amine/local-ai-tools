@@ -2,7 +2,11 @@ import type { z } from "zod";
 import { catalogSchema } from "../format/catalog.ts";
 import { type Chapter, type Course, courseSchema } from "../format/course.ts";
 import { notesSchema } from "../format/notes.ts";
-import { courseStatusSchema, supportStatusSchema } from "../format/status.ts";
+import {
+  courseStatusSchema,
+  type SupportStatus,
+  supportStatusSchema,
+} from "../format/status.ts";
 import type { Support } from "../format/supports.ts";
 
 export type Fetch = (url: string) => Promise<Response>;
@@ -33,7 +37,7 @@ const READABLE: { support: Support; schema: z.ZodType }[] = [
 type Read<T> =
   { kind: "absent" } | { kind: "invalid" } | { kind: "valid"; value: T };
 
-async function read<T>(
+export async function read<T>(
   fetch: Fetch,
   path: string,
   schema: z.ZodType<T>,
@@ -56,15 +60,10 @@ async function read<T>(
     : { kind: "invalid" };
 }
 
-async function supportState(
-  fetch: Fetch,
-  folder: string,
-  { support, schema }: (typeof READABLE)[number],
-): Promise<SupportState> {
-  const [status, data] = await Promise.all([
-    read(fetch, `${folder}/${support}.status.json`, supportStatusSchema),
-    read(fetch, `${folder}/${support}.json`, schema),
-  ]);
+function stateOf(
+  status: Read<SupportStatus>,
+  data: Read<unknown>,
+): SupportState {
   if (status.kind === "invalid" || data.kind === "invalid") {
     return "to-regenerate";
   }
@@ -74,6 +73,24 @@ async function supportState(
     return hasData ? "ready" : "to-generate";
   }
   return hasData ? "update-failed" : "failed";
+}
+
+/** The state of one support of a chapter, with the files that could be read. */
+export async function readSupport<T>(
+  fetch: Fetch,
+  folder: string,
+  support: Support,
+  schema: z.ZodType<T>,
+): Promise<{ state: SupportState; status?: SupportStatus; data?: T }> {
+  const [status, data] = await Promise.all([
+    read(fetch, `${folder}/${support}.status.json`, supportStatusSchema),
+    read(fetch, `${folder}/${support}.json`, schema),
+  ]);
+  return {
+    state: stateOf(status, data),
+    ...(status.kind === "valid" && { status: status.value }),
+    ...(data.kind === "valid" && { data: data.value }),
+  };
 }
 
 /** Chapters that have slides, in the order of the documents then of the slides. */
@@ -110,9 +127,10 @@ async function loadCourse(fetch: Fetch, slug: string): Promise<CourseView> {
         id,
         title,
         supports: await Promise.all(
-          READABLE.map(async (readable) => ({
-            support: readable.support,
-            state: await supportState(fetch, `${slug}/${id}`, readable),
+          READABLE.map(async ({ support, schema }) => ({
+            support,
+            state: (await readSupport(fetch, `${slug}/${id}`, support, schema))
+              .state,
           })),
         ),
       })),

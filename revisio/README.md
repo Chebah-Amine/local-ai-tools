@@ -19,7 +19,9 @@ npm run build
 npm start
 ```
 
-L'application liste les cours, puis les chapitres de chaque cours avec l'état de leur fiche. Elle ne
+L'application liste les cours, puis les chapitres de chaque cours avec l'état de leur fiche. Ouvrir
+un chapitre affiche sa fiche : la source de chaque élément avec la position actuelle de la diapo, les
+Compléments à part, les Corrections avec leur raison et le nombre d'éléments retirés. Elle ne
 fait que lire `content/`, n'est joignable que depuis ce poste et ne demande rien à Internet. Rechargez
 la page après une génération.
 

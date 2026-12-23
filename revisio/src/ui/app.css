@@ -44,3 +44,61 @@ h3 {
 .to-regenerate {
   color: light-dark(#b42318, #ff9b8f);
 }
+
+.element {
+  margin-block: 1rem;
+}
+
+.element p {
+  margin-block: 0.25rem;
+}
+
+.sources,
+.removals {
+  font-size: 0.875rem;
+  color: light-dark(#555, #aaa);
+}
+
+.label {
+  font-weight: 600;
+}
+
+.complement,
+.correction {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid;
+  border-radius: 0.25rem;
+}
+
+.complement {
+  border-color: light-dark(#175cd3, #84adff);
+  border-style: dashed;
+}
+
+.correction {
+  border-color: light-dark(#b54708, #fdb022);
+}
+
+.fix {
+  margin-top: 0.75rem;
+}
+
+.table,
+.formula {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid light-dark(#ccc, #555);
+  text-align: left;
+}
+
+dt {
+  font-weight: 600;
+}

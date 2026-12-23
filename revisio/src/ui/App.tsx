@@ -1,6 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Support } from "../format/supports.ts";
-import { type CourseView, loadLibrary, type SupportState } from "./library.ts";
+import {
+  type CourseView,
+  type Fetch,
+  loadLibrary,
+  type SupportState,
+} from "./library.ts";
+import { type ChapterView, loadChapter } from "./notes/chapter.ts";
+import { Notes } from "./notes/Notes.tsx";
 
 const SUPPORT_NAMES: Record<Support, string> = {
   notes: "Fiche",
@@ -20,6 +27,9 @@ const STATE_NAMES: Record<SupportState, string> = {
 const FETCH_TIMEOUT_MS = 10_000;
 
 type Library = CourseView[] | "loading" | "unreachable";
+
+const get: Fetch = (url) =>
+  fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
 
 function useHash(): string {
   return useSyncExternalStore(
@@ -62,6 +72,37 @@ function CourseList({ courses }: { courses: CourseView[] }) {
   );
 }
 
+function Unreachable() {
+  return (
+    <p role="alert">
+      Impossible de lire les cours. Vérifiez que Revisio est toujours ouvert,
+      puis rechargez la page.
+    </p>
+  );
+}
+
+function SupportLine({
+  support,
+  state,
+}: {
+  support: Support;
+  state: SupportState;
+}) {
+  return (
+    <>
+      {SUPPORT_NAMES[support]} :{" "}
+      <span className={`state ${state}`}>{STATE_NAMES[state]}</span>
+    </>
+  );
+}
+
+function hasSheet({ supports }: CourseView["chapters"][number]): boolean {
+  return supports.some(
+    ({ support, state }) =>
+      support === "notes" && (state === "ready" || state === "update-failed"),
+  );
+}
+
 function CourseChapters({ course }: { course: CourseView }) {
   return (
     <>
@@ -75,14 +116,17 @@ function CourseChapters({ course }: { course: CourseView }) {
         <ol>
           {course.chapters.map((chapter) => (
             <li key={chapter.id}>
-              <h3>{chapter.title}</h3>
+              <h3>
+                {hasSheet(chapter) ? (
+                  <a href={`#/${course.slug}/${chapter.id}`}>{chapter.title}</a>
+                ) : (
+                  chapter.title
+                )}
+              </h3>
               <ul className="supports">
                 {chapter.supports.map(({ support, state }) => (
                   <li key={support}>
-                    {SUPPORT_NAMES[support]} :{" "}
-                    <span className={`state ${state}`}>
-                      {STATE_NAMES[state]}
-                    </span>
+                    <SupportLine support={support} state={state} />
                   </li>
                 ))}
               </ul>
@@ -96,14 +140,7 @@ function CourseChapters({ course }: { course: CourseView }) {
 
 function Page({ library, slug }: { library: Library; slug: string }) {
   if (library === "loading") return <p>Chargement…</p>;
-  if (library === "unreachable") {
-    return (
-      <p role="alert">
-        Impossible de lire les cours. Vérifiez que Revisio est toujours ouvert,
-        puis rechargez la page.
-      </p>
-    );
-  }
+  if (library === "unreachable") return <Unreachable />;
   if (!slug) return <CourseList courses={library} />;
   const course = library.find((item) => item.slug === slug);
   return (
@@ -120,20 +157,74 @@ function Page({ library, slug }: { library: Library; slug: string }) {
   );
 }
 
-export function App() {
-  const [library, setLibrary] = useState<Library>("loading");
-  const slug = useHash().replace(/^#\/?/, "");
+type Chapter =
+  ChapterView | "loading" | "unreachable" | "unreadable" | "unknown";
+
+/** Loaded when it opens, so that a new generation shows. */
+function ChapterPage({ slug, chapterId }: { slug: string; chapterId: string }) {
+  const [chapter, setChapter] = useState<Chapter>("loading");
 
   useEffect(() => {
-    loadLibrary((url) =>
-      fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }),
-    ).then(setLibrary, () => setLibrary("unreachable"));
+    // The list may have been scrolled far down
+    window.scrollTo(0, 0);
+    loadChapter(get, slug, chapterId).then(
+      (view) => setChapter(view ?? "unknown"),
+      () => setChapter("unreachable"),
+    );
+  }, [slug, chapterId]);
+
+  if (chapter === "loading") return <p>Chargement…</p>;
+  if (chapter === "unreachable") return <Unreachable />;
+  if (chapter === "unknown" || chapter === "unreadable") {
+    return (
+      <>
+        <nav>
+          <a href="#/">Tous les cours</a>
+        </nav>
+        <p>
+          {chapter === "unknown"
+            ? "Ce chapitre n'existe pas."
+            : "Ce cours est à régénérer."}
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      <nav>
+        <a href={`#/${slug}`}>{chapter.courseTitle}</a>
+      </nav>
+      <h2>{chapter.title}</h2>
+      <p>Document : {chapter.document}</p>
+      <p>
+        <SupportLine support="notes" state={chapter.state} />
+      </p>
+      {chapter.sheet && <Notes sheet={chapter.sheet} />}
+    </>
+  );
+}
+
+export function App() {
+  const [library, setLibrary] = useState<Library>("loading");
+  const [slug = "", ...rest] = useHash().replace(/^#\/?/, "").split("/");
+  const chapterId = rest.join("/");
+
+  useEffect(() => {
+    loadLibrary(get).then(setLibrary, () => setLibrary("unreachable"));
   }, []);
 
   return (
     <main>
       <h1>Revisio</h1>
-      <Page library={library} slug={slug} />
+      {chapterId ? (
+        <ChapterPage
+          key={`${slug}/${chapterId}`}
+          slug={slug}
+          chapterId={chapterId}
+        />
+      ) : (
+        <Page library={library} slug={slug} />
+      )}
     </main>
   );
 }
