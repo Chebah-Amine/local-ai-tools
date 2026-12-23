@@ -51,6 +51,7 @@ describe.skipIf(!available)(
           coursesDir,
           workDir,
           renderer: powerPointRenderer,
+          notifier: { notify: async () => ({ ok: true }) },
           log: () => {},
           logError: (message) => errors.push(message),
         });

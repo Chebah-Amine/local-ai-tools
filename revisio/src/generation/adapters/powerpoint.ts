@@ -3,6 +3,7 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { RenderError, SlideRenderer } from "../ports.ts";
+import { powerShellScript } from "./windows.ts";
 
 const script = fileURLToPath(new URL("export-slides.ps1", import.meta.url));
 const ABSENT_EXIT_CODE = 3;
@@ -13,29 +14,22 @@ function runExport(
   source: string,
   output: string,
 ): Promise<RenderError | undefined> {
-  const powershell = join(
-    process.env.SystemRoot ?? "C:\\Windows",
-    "System32/WindowsPowerShell/v1.0/powershell.exe",
-  );
-  const args = [
-    "-NoProfile",
-    "-NonInteractive",
-    "-ExecutionPolicy",
-    "Bypass",
-    "-File",
-    script,
-    "-Source",
-    source,
-    "-Output",
-    output,
-  ];
+  const { file, args } = powerShellScript(script);
+  const parameters = ["-Source", source, "-Output", output];
   return new Promise((resolve) => {
-    execFile(powershell, args, { timeout: TIMEOUT_MS }, (error, _, stderr) => {
-      if (!error) return resolve(undefined);
-      const code =
-        error.code === ABSENT_EXIT_CODE ? "powerpoint-absent" : "render-failed";
-      resolve({ code, message: stderr.trim() || error.message });
-    });
+    execFile(
+      file,
+      [...args, ...parameters],
+      { timeout: TIMEOUT_MS },
+      (error, _, stderr) => {
+        if (!error) return resolve(undefined);
+        const code =
+          error.code === ABSENT_EXIT_CODE
+            ? "powerpoint-absent"
+            : "render-failed";
+        resolve({ code, message: stderr.trim() || error.message });
+      },
+    );
   });
 }
 

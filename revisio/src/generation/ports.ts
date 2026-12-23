@@ -13,3 +13,12 @@ export interface SlideRenderer {
    */
   render(pptxPath: string, outputDir: string): Promise<RenderResult>;
 }
+
+export type NotifyResult =
+  | { ok: true }
+  | { ok: false; error: { code: "notify-failed"; message: string } };
+
+export interface Notifier {
+  /** Shows one notification to the student. */
+  notify(title: string, text: string): Promise<NotifyResult>;
+}

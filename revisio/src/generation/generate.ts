@@ -11,12 +11,13 @@ import {
 import { join, relative, sep } from "node:path";
 import { readPdf } from "./adapters/pdf.ts";
 import { readPresentation, type Slide } from "./adapters/pptx.ts";
-import type { SlideRenderer } from "./ports.ts";
+import type { Notifier, SlideRenderer } from "./ports.ts";
 
 export type GenerateContext = {
   coursesDir: string;
   workDir: string;
   renderer: SlideRenderer;
+  notifier: Notifier;
   log: (message: string) => void;
   logError: (message: string) => void;
 };
@@ -223,6 +224,42 @@ async function prepare(
   log(`${count} diapos préparées dans work/${slug}/.`);
 }
 
+type Failures = {
+  course: string;
+  failedSupports: number;
+  splitFailed: boolean;
+};
+
+/**
+ * What a failed run tells the student, on the terminal and in the notification.
+ * It never carries an error message, a file name or course content.
+ */
+export function summarizeFailures({
+  course,
+  failedSupports,
+  splitFailed,
+}: Failures): string {
+  const summary = `Revisio : échec pour « ${course} ». Exécution interrompue, supports échoués : ${failedSupports}.`;
+  return splitFailed ? `${summary} Découpage échoué.` : summary;
+}
+
+/** Sends the one notification of a failed run; never throws. */
+async function reportFailure(
+  failures: Failures,
+  { notifier, logError }: GenerateContext,
+): Promise<void> {
+  const summary = summarizeFailures(failures);
+  logError(summary);
+  const unsent = (reason: string) =>
+    logError(`La notification Windows n'a pas pu être envoyée : ${reason}`);
+  try {
+    const result = await notifier.notify("Revisio", summary);
+    if (!result.ok) unsent(result.error.message);
+  } catch (error) {
+    unsent(String(error));
+  }
+}
+
 /** The `generate` command. Returns its exit code. */
 export async function generate(
   args: string[],
@@ -240,6 +277,11 @@ export async function generate(
   } catch (error) {
     if (error instanceof CourseError) context.logError(error.message);
     else context.logError(`Échec inattendu : ${String(error)}`);
+    // Only the preparation exists so far: no support nor split can fail yet
+    await reportFailure(
+      { course: slug, failedSupports: 0, splitFailed: false },
+      context,
+    );
     return 1;
   }
 }

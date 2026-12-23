@@ -61,3 +61,4 @@ Verify: `generate -- <cours test> --split-only` affiche un chapitre par livre.
 
 - Risk: un mauvais découpage resterait figé et le client porte tous les appels. Contrôle en plus : un test local à la demande relance un appel court réel et vérifie `structured_output`, `usage` et le refus de lecture hors dossier.
 - Assumption: la longueur de l'extrait envoyé à la détection est choisie à la construction.
+- Ticket 1.4 : en cas d'échec du découpage, passer splitFailed à vrai dans le bilan de generate.ts (aujourd'hui toujours faux).

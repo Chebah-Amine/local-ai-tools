@@ -13,22 +13,31 @@ import {
   type GenerateContext,
   generate,
   slugify,
+  summarizeFailures,
 } from "../../src/generation/generate.ts";
-import type { SlideRenderer } from "../../src/generation/ports.ts";
+import type { Notifier, SlideRenderer } from "../../src/generation/ports.ts";
 import { buildPdf } from "../fixtures/pdf.ts";
 import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
 
 let root: string;
 let errors: string[];
+let sent: [title: string, text: string][];
 let context: GenerateContext;
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "revisio-"));
   errors = [];
+  sent = [];
   context = {
     coursesDir: join(root, "cours"),
     workDir: join(root, "work"),
     renderer: fakeRenderer,
+    notifier: {
+      notify: async (title, text) => {
+        sent.push([title, text]);
+        return { ok: true };
+      },
+    },
     log: () => {},
     logError: (message) => errors.push(message),
   };
@@ -71,6 +80,16 @@ const readOutput = async () =>
   JSON.parse(
     await readFile(join(context.workDir, "mon-cours", "slides.json"), "utf8"),
   );
+
+const summary = (course: string) =>
+  `Revisio : échec pour « ${course} ». Exécution interrompue, supports échoués : 0.`;
+
+/** One notification, with the summary that ends the terminal output. */
+function expectOneNotification(course = "mon-cours") {
+  expect(sent).toEqual([["Revisio", summary(course)]]);
+  expect(errors).toHaveLength(2);
+  expect(errors[1]).toBe(summary(course));
+}
 
 const failing = (code: "powerpoint-absent" | "render-failed") => ({
   render: async () => ({
@@ -115,6 +134,7 @@ describe("generate", () => {
     expect(await readdir(context.workDir)).toEqual(["mon-cours"]);
     expect(await snapshot(context.coursesDir)).toEqual(before);
     expect(errors).toEqual([]);
+    expect(sent).toEqual([]);
   });
 
   it("orders documents naturally and ignores lock files", async () => {
@@ -212,7 +232,8 @@ describe("generate", () => {
 
     expect(await generate(["mon-cours"], { ...context, renderer })).toBe(1);
 
-    expect(errors.join()).toMatch(message);
+    expect(errors[0]).toMatch(message);
+    expectOneNotification();
     expect(await snapshot(context.workDir)).toEqual(before);
   });
 
@@ -226,23 +247,75 @@ describe("generate", () => {
 
       expect(await generate(["mon-cours"], context)).toBe(1);
 
-      expect(errors.join()).toContain(file);
+      expect(errors[0]).toContain(file);
+      expectOneNotification();
       expect(await snapshot(context.workDir)).toEqual(before);
     },
   );
 
-  it.each<[string, string[], RegExp]>([
-    ["no argument", [], /Usage/],
-    ["an option not yet supported", ["mon-cours", "--force"], /Usage/],
-    ["an unknown course", ["absent"], /Cours inconnu/],
-    ["a course without document", ["vide"], /aucun fichier \.pptx ni \.pdf/],
-  ])("fails without writing on %s", async (_, args, message) => {
+  it.each<[string, string[]]>([
+    ["no argument", []],
+    ["an option not yet supported", ["mon-cours", "--force"]],
+  ])("shows the usage without notifying on %s", async (_, args) => {
     await addCourse("vide", {});
 
     expect(await generate(args, context)).toBe(1);
 
-    expect(errors.join()).toMatch(message);
+    expect(errors).toEqual(["Usage : npm run generate -- <course-slug>"]);
+    expect(sent).toEqual([]);
     expect(await readdir(root)).toEqual(["cours"]);
+  });
+
+  it.each<[string, string, RegExp]>([
+    ["an unknown course", "absent", /Cours inconnu/],
+    ["a course without document", "vide", /aucun fichier \.pptx ni \.pdf/],
+  ])("fails without writing on %s (E01-REQ-12)", async (_, slug, message) => {
+    await addCourse("vide", {});
+
+    expect(await generate([slug], context)).toBe(1);
+
+    expect(errors[0]).toMatch(message);
+    expectOneNotification(slug);
+    expect(await readdir(root)).toEqual(["cours"]);
+  });
+
+  it("notifies once on an unexpected error (E01-REQ-12)", async () => {
+    await addCourse("mon cours", { "a.pptx": deck });
+    const renderer: SlideRenderer = {
+      render: async () => {
+        throw new Error("crash");
+      },
+    };
+
+    expect(await generate(["mon-cours"], { ...context, renderer })).toBe(1);
+
+    expect(errors[0]).toBe("Échec inattendu : Error: crash");
+    expectOneNotification();
+  });
+
+  it.each<[string, Notifier["notify"]]>([
+    [
+      "returns an error",
+      async () => ({
+        ok: false,
+        error: { code: "notify-failed", message: "panne" },
+      }),
+    ],
+    [
+      "throws",
+      async () => {
+        throw "panne";
+      },
+    ],
+  ])("reports a notifier that %s after the summary", async (_, notify) => {
+    const notifier = { notify };
+
+    expect(await generate(["absent"], { ...context, notifier })).toBe(1);
+
+    expect(errors.slice(1)).toEqual([
+      summary("absent"),
+      "La notification Windows n'a pas pu être envoyée : panne",
+    ]);
   });
 
   it("names both folders that give the same slug", async () => {
@@ -251,8 +324,23 @@ describe("generate", () => {
 
     expect(await generate(["mon-cours"], context)).toBe(1);
 
-    expect(errors.join()).toMatch(/« Mon cours ».*« mon-cours »/);
+    expect(errors[0]).toMatch(/« Mon cours ».*« mon-cours »/);
+    expectOneNotification();
     expect(await readdir(root)).toEqual(["cours"]);
+  });
+});
+
+describe("summarizeFailures", () => {
+  it("names the course, the failed supports and the failed split", () => {
+    expect(
+      summarizeFailures({
+        course: "mon-cours",
+        failedSupports: 2,
+        splitFailed: true,
+      }),
+    ).toBe(
+      "Revisio : échec pour « mon-cours ». Exécution interrompue, supports échoués : 2. Découpage échoué.",
+    );
   });
 });
 
