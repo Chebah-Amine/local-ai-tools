@@ -56,3 +56,4 @@ Verify: Après insertion d'une diapo dans un `.pptx` synthétique, `--split-only
 ## Notes
 
 - Risk: une erreur déplace des chapitres déjà révisés. Contrôle en plus : rejouer l'insertion sur une copie d'un `.pptx` du cours test.
+- Ticket 1.5 : le découpage périmé échoue (changedDocuments, applySettings dans steps/chapters.ts) ; une plage retirée de revisio.json n'est pas détectée et son titre reste.

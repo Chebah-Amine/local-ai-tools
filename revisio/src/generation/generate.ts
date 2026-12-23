@@ -8,14 +8,21 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { basename, join, relative, sep } from "node:path";
+import type { Course } from "../format/course.ts";
 import { readPdf } from "./adapters/pdf.ts";
 import { readPresentation, type Slide } from "./adapters/pptx.ts";
-import type { Notifier, SlideRenderer } from "./ports.ts";
+import type { Config } from "./config.ts";
+import type { ClaudeClient, Notifier, SlideRenderer } from "./ports.ts";
+import { slugify } from "./slug.ts";
+import { chapterSlides, splitCourse } from "./steps/chapters.ts";
 
 export type GenerateContext = {
   coursesDir: string;
   workDir: string;
+  contentDir: string;
+  claude: ClaudeClient;
+  config: Config;
   renderer: SlideRenderer;
   notifier: Notifier;
   log: (message: string) => void;
@@ -38,17 +45,6 @@ type Document = {
 class CourseError extends Error {}
 
 const naturalOrder = new Intl.Collator("fr", { numeric: true });
-
-export function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .replaceAll("œ", "oe")
-    .replaceAll("æ", "ae")
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
 
 async function findCourse(coursesDir: string, slug: string): Promise<string> {
   const entries = await readdir(coursesDir, { withFileTypes: true }).catch(
@@ -187,11 +183,13 @@ async function publish(stagingDir: string, targetDir: string): Promise<void> {
   await rm(previousDir, { recursive: true, force: true });
 }
 
+/** Publishes the slides and their images in `work/<course-slug>/`. */
 async function prepare(
   slug: string,
   { coursesDir, workDir, renderer, log }: GenerateContext,
-): Promise<void> {
-  const documents = await readDocuments(await findCourse(coursesDir, slug));
+): Promise<{ courseDir: string; documents: Document[] }> {
+  const courseDir = await findCourse(coursesDir, slug);
+  const documents = await readDocuments(courseDir);
 
   await mkdir(workDir, { recursive: true });
   const stagingDir = await mkdtemp(join(workDir, `.${slug}-`));
@@ -222,6 +220,17 @@ async function prepare(
 
   const count = documents.reduce((sum, item) => sum + item.slides.length, 0);
   log(`${count} diapos préparées dans work/${slug}/.`);
+  return { courseDir, documents };
+}
+
+function showChapters(course: Course, log: GenerateContext["log"]): void {
+  log(`Chapitres : ${course.chapters.length}`);
+  for (const chapter of course.chapters) {
+    const { first, last } = chapterSlides(course, chapter);
+    log(
+      `- ${chapter.title} [${chapter.id}] : « ${chapter.document} », diapos ${first} à ${last}`,
+    );
+  }
 }
 
 type Failures = {
@@ -265,21 +274,39 @@ export async function generate(
   args: string[],
   context: GenerateContext,
 ): Promise<number> {
-  const [argument, ...extra] = args;
+  // Nothing follows the split yet, so `--split-only` changes nothing for now
+  const [argument, ...extra] = args.filter((arg) => arg !== "--split-only");
   const slug = slugify(argument ?? "");
-  if (!slug || extra.length > 0) {
-    context.logError("Usage : npm run generate -- <course-slug>");
+  if (!slug || argument?.startsWith("--") || extra.length > 0) {
+    context.logError(
+      "Usage : npm run generate -- <course-slug> [--split-only]",
+    );
     return 1;
   }
+  let splitting = false;
   try {
-    await prepare(slug, context);
+    const { courseDir, documents } = await prepare(slug, context);
+    splitting = true;
+    const split = await splitCourse({
+      slug,
+      courseDir,
+      folderName: basename(courseDir),
+      workDir: join(context.workDir, slug),
+      contentDir: join(context.contentDir, slug),
+      documents,
+      claude: context.claude,
+      config: context.config,
+      log: context.log,
+    });
+    if (!split.ok) throw new CourseError(split.error.message);
+    showChapters(split.value, context.log);
     return 0;
   } catch (error) {
     if (error instanceof CourseError) context.logError(error.message);
     else context.logError(`Échec inattendu : ${String(error)}`);
-    // Only the preparation exists so far: no support nor split can fail yet
+    // No support is generated yet: only the split can fail
     await reportFailure(
-      { course: slug, failedSupports: 0, splitFailed: false },
+      { course: slug, failedSupports: 0, splitFailed: splitting },
       context,
     );
     return 1;

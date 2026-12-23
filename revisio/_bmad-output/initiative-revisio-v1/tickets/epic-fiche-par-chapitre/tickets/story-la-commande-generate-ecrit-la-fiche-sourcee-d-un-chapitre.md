@@ -61,3 +61,4 @@ Verify: `generate` sur le cours synthétique écrit une fiche par chapitre, sour
 - Risk: une source fausse trompe l'étudiant. Contrôle en plus : lire 5 sources d'une fiche réelle d'un chapitre.
 - Assumption: jusqu'à la story de relecture, tout élément en défaut fait échouer le support.
 - Assumption: champs exacts et longueur des citations sont choisis à la construction ; diapos toutes envoyées en image.
+- Ticket 1.5 : --split-only est accepté mais sans effet dans generate.ts ; s'arrêter après le découpage quand il est donné.

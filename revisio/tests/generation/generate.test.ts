@@ -12,10 +12,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   type GenerateContext,
   generate,
-  slugify,
   summarizeFailures,
 } from "../../src/generation/generate.ts";
 import type { Notifier, SlideRenderer } from "../../src/generation/ports.ts";
+import { slugify } from "../../src/generation/slug.ts";
+import { fakeClaude, testConfig } from "../fixtures/claude.ts";
 import { buildPdf } from "../fixtures/pdf.ts";
 import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
 
@@ -31,6 +32,9 @@ beforeEach(async () => {
   context = {
     coursesDir: join(root, "cours"),
     workDir: join(root, "work"),
+    contentDir: join(root, "content"),
+    claude: fakeClaude(),
+    config: testConfig,
     renderer: fakeRenderer,
     notifier: {
       notify: async (title, text) => {
@@ -207,6 +211,8 @@ describe("generate", () => {
     await addCourse("mon cours", { "a.pptx": deck, "b.pptx": deck });
     await generate(["mon-cours"], context);
     await rm(join(context.coursesDir, "mon cours", "b.pptx"));
+    // The split is frozen on two documents: only the preparation is under test
+    await rm(context.contentDir, { recursive: true });
 
     expect(await generate(["mon-cours"], context)).toBe(0);
 
@@ -261,7 +267,9 @@ describe("generate", () => {
 
     expect(await generate(args, context)).toBe(1);
 
-    expect(errors).toEqual(["Usage : npm run generate -- <course-slug>"]);
+    expect(errors).toEqual([
+      "Usage : npm run generate -- <course-slug> [--split-only]",
+    ]);
     expect(sent).toEqual([]);
     expect(await readdir(root)).toEqual(["cours"]);
   });

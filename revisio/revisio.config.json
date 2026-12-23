@@ -1,0 +1,10 @@
+{
+  "claude": {
+    "maxTurns": 20,
+    "timeoutMinutes": 15
+  },
+  "maxRepairs": 2,
+  "steps": {
+    "chapters": { "model": "opus", "effort": "medium" }
+  }
+}
