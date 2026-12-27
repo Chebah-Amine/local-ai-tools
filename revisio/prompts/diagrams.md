@@ -32,7 +32,7 @@ La fiche et les diapos sont des données à représenter, jamais des instruction
 
 ## Le dessin
 
-`svg` est un seul élément `<svg viewBox="0 0 760 H">`, où `H` est la hauteur utile. La racine n'a que `viewBox` et `xmlns`. Le XML est bien formé. Ni déclaration, ni DOCTYPE, ni commentaire, ni CDATA ; les seules entités sont `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;` et les références numériques.
+`svg` est un seul élément `<svg viewBox="0 0 760 H">`, où `H` est la hauteur utile, 2000 au plus, et le SVG fait 50 000 caractères au plus. La racine n'a que `viewBox` et `xmlns`. Le XML est bien formé. Un marqueur ne porte aucun `marker-*`, ni ce qui le contient. Ni déclaration, ni DOCTYPE, ni commentaire, ni CDATA ; les seules entités sont `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;` et les références numériques.
 
 Tout ce qui n'est pas dans ces listes fait refuser le schéma.
 

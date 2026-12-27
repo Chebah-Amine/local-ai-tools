@@ -1,10 +1,13 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium } from "playwright-core";
+import { type BrowserServer, chromium } from "playwright-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { wrapDiagram } from "../../src/format/diagrams.ts";
-import { edgeRenderer } from "../../src/generation/adapters/edge.ts";
+import {
+  createEdgeRenderer,
+  edgeRenderer,
+} from "../../src/generation/adapters/edge.ts";
 import { findLayoutDefects } from "../../src/generation/checks/diagrams.ts";
 
 let folder: string;
@@ -32,12 +35,31 @@ async function rendered(body: string) {
 
 describe("edgeRenderer", () => {
   it("says that Edge is absent when it cannot be launched", async () => {
-    vi.spyOn(chromium, "launch").mockRejectedValue(new Error("no msedge"));
+    vi.spyOn(chromium, "launchServer").mockRejectedValue(
+      new Error("no msedge"),
+    );
 
     expect(await render("")).toMatchObject({
       ok: false,
       error: { code: "edge-absent" },
     });
+  });
+
+  it("gives up on a render that never ends and kills Edge", async () => {
+    const kill = vi.fn(async () => {});
+    vi.spyOn(chromium, "launchServer").mockResolvedValue({
+      wsEndpoint: () => "ws://unused",
+      kill,
+    } as unknown as BrowserServer);
+    vi.spyOn(chromium, "connect").mockReturnValue(new Promise(() => {}));
+
+    const result = await createEdgeRenderer(20).render("<svg/>", "unused.png");
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "render-failed" },
+    });
+    expect(kill).toHaveBeenCalledOnce();
   });
 });
 

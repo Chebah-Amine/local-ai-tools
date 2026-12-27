@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { SupportLine } from "../screens/CourseChapters.tsx";
 import { hue, morphName } from "../screens/hue.ts";
 import { Icon } from "../screens/Icon.tsx";
@@ -14,7 +14,8 @@ const OWN_ARROWS =
 
 /** Left and Right go to the previous and next section, within the chapter. */
 function useArrowKeys(at: number, total: number, address: string) {
-  useEffect(() => {
+  // Listening as soon as the section shows: no key press is lost or stale
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const step = STEPS[event.key];
       if (!step || event.altKey || event.ctrlKey || event.metaKey) return;

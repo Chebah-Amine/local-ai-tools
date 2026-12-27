@@ -82,8 +82,8 @@ Fichiers écrits, par chapitre, dans `content/<course-slug>/<chapter-id>/` :
 - `notes.status.json` : la dernière tentative (`ready` ou `failed`, raison, éléments retirés,
   appels à Claude).
 - `diagrams.json` et `diagrams.status.json` : les schémas et leur dernière tentative. Un chapitre sans
-  fiche prête, ou dont la fiche ne contient que des Compléments, n'en a pas. L'application ne les
-  affiche pas encore.
+  fiche prête, ou dont la fiche ne contient que des Compléments, n'en a pas. La fiche affiche chaque
+  schéma après le dernier élément qu'il cite.
 
 ## Lire le score de tokens
 

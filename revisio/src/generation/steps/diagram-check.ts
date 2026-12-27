@@ -92,7 +92,13 @@ async function inspect(
     wrapDiagram(diagram.svg, 1, "light"),
     join(context.cwd, `${id}.png`),
   );
-  if (!rendered.ok) return rendered;
+  if (!rendered.ok) {
+    const { code, message } = rendered.error;
+    // Without Edge nothing can be checked; else only this diagram is at fault
+    return code === "edge-absent"
+      ? rendered
+      : { ok: true, defects: [`${id} : rendu impossible : ${message}.`] };
+  }
   return {
     ok: true,
     defects: findLayoutDefects(rendered.value).map(

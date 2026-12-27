@@ -296,14 +296,24 @@ describe("a second run (E01-REQ-19)", () => {
 
 describe("diagramsFingerprint (AD-11)", () => {
   const prompts = { draw: "Dessine.", review: "Juge.", repair: "Répare." };
+  const inputs = {
+    slides: ["1"],
+    studentNotes: [],
+    language: "fr",
+    notes: "hash",
+    prompts,
+  };
   const of = (change: Partial<typeof prompts> = {}) =>
-    diagramsFingerprint({
-      slides: ["1"],
-      studentNotes: [],
-      language: "fr",
-      notes: "hash",
-      prompts: { ...prompts, ...change },
-    });
+    diagramsFingerprint({ ...inputs, prompts: { ...prompts, ...change } });
+
+  it.each<[string, Partial<Parameters<typeof diagramsFingerprint>[0]>]>([
+    ["slides", { slides: ["2"] }],
+    ["student notes", { studentNotes: [{ file: "un.md", text: "Note" }] }],
+    ["language", { language: "en" }],
+    ["sheet", { notes: "autre" }],
+  ])("changes with the %s", (_, change) => {
+    expect(diagramsFingerprint({ ...inputs, ...change })).not.toBe(of());
+  });
 
   it.each(["draw", "review", "repair"] as const)(
     "changes with the %s prompt",

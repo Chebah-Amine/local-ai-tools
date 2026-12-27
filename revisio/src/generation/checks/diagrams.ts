@@ -69,6 +69,10 @@ const TAGS = new Set([
 ]);
 const TEXT_TAGS = new Set(["text", "tspan"]);
 
+// Far above a real diagram: beyond, the render fails or never ends
+const MAX_HEIGHT = 2000;
+const MAX_SOURCE_LENGTH = 50_000;
+
 const viewBox = new RegExp(`^0 0 ${DIAGRAM_WIDTH} [1-9]\\d*(?:\\.\\d+)?$`);
 const ROOT = new Map<string, RegExp>([
   ["viewBox", viewBox],
@@ -157,6 +161,13 @@ function nodeDefects(nodes: XmlNode[], parent: string): string[] {
     if (isRoot ? tag !== "svg" : !TAGS.has(tag)) {
       return [`balise <${tag}> interdite`];
     }
+    // Written there, the characters are never drawn
+    if (
+      (tag === "tspan" && !TEXT_TAGS.has(parent)) ||
+      (tag === "text" && TEXT_TAGS.has(parent))
+    ) {
+      return [`balise <${tag}> mal placée dans <${parent}>`];
+    }
     const allowed = isRoot
       ? ROOT
       : tag === "marker"
@@ -210,9 +221,39 @@ function markerDefects(nodes: XmlNode[]): string[] {
   ];
 }
 
+/**
+ * Arrow heads that carry arrow heads make the render time grow without bound.
+ * Markers inherit, so no `marker-*` is allowed on, in or around a `marker`.
+ */
+function nestsMarkers(
+  nodes: XmlNode[],
+  inMarker = false,
+  underReference = false,
+): boolean {
+  return nodes.some((node) => {
+    const tag = Object.keys(node).find((key) => key !== ":@") ?? "";
+    if (tag === "#text") return false;
+    const marker = tag === "marker";
+    const refers = Object.keys(node[":@"] ?? {}).some((key) =>
+      key.startsWith("marker-"),
+    );
+    if (((inMarker || marker) && refers) || (marker && underReference)) {
+      return true;
+    }
+    return nestsMarkers(
+      node[tag] as XmlNode[],
+      inMarker || marker,
+      underReference || refers,
+    );
+  });
+}
+
 /** Why a diagram body is outside the closed list; empty when it is inside. */
 export function svgDefects(svg: string): string[] {
   const source = svg.trim();
+  if (source.length > MAX_SOURCE_LENGTH) {
+    return [`SVG de plus de ${MAX_SOURCE_LENGTH} caractères`];
+  }
   const defect = sourceDefect(source);
   if (defect) return [defect];
   let nodes: XmlNode[];
@@ -222,7 +263,15 @@ export function svgDefects(svg: string): string[] {
     // The parser refuses some names, such as `__proto__`
     return [`XML refusé : ${String(error)}`];
   }
-  return [...nodeDefects(nodes, ""), ...markerDefects(nodes)];
+  const height = Number(
+    /viewBox\s*=\s*["']0 0 \d+ ([\d.]+)["']/.exec(source)?.[1],
+  );
+  return [
+    ...nodeDefects(nodes, ""),
+    ...(height > MAX_HEIGHT ? [`hauteur de plus de ${MAX_HEIGHT}`] : []),
+    ...markerDefects(nodes),
+    ...(nestsMarkers(nodes) ? ["pointe de flèche sur un marqueur"] : []),
+  ];
 }
 
 /**

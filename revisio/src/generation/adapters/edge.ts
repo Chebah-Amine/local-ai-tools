@@ -1,4 +1,4 @@
-import { type Browser, chromium } from "playwright-core";
+import { type BrowserServer, chromium } from "playwright-core";
 import type { DiagramRenderer, TextBox } from "../ports.ts";
 
 /**
@@ -45,43 +45,80 @@ function measureLines(): TextBox[] {
     });
 }
 
+const RENDER_TIMEOUT_MS = 30_000;
+// A failure message may quote the whole diagram
+const MAX_MESSAGE_LENGTH = 300;
+
+async function draw(endpoint: string, svg: string, pngPath: string) {
+  const browser = await chromium.connect(endpoint);
+  // The diagram comes from the model: it runs no script and reaches nothing
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    offline: true,
+  });
+  const page = await context.newPage();
+  // As a document of its own, like the `<img>` of the interface
+  await page.goto(
+    `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+  );
+  const { width, height } = await page.evaluate(() => {
+    const root = document.documentElement as unknown as SVGSVGElement;
+    const frame = root.viewBox.baseVal;
+    return { width: frame.width, height: frame.height };
+  });
+  await page.setViewportSize({
+    width: Math.ceil(width),
+    height: Math.ceil(height),
+  });
+  const boxes = await page.evaluate(measureLines);
+  await page.screenshot({ path: pngPath });
+  return { width, height, boxes };
+}
+
 /** Renders diagrams with the installed Edge, without any download. */
-export const edgeRenderer: DiagramRenderer = {
+export const createEdgeRenderer = (
+  timeoutMs = RENDER_TIMEOUT_MS,
+): DiagramRenderer => ({
   async render(svg, pngPath) {
-    let browser: Browser;
+    let server: BrowserServer;
     try {
-      browser = await chromium.launch({ channel: "msedge" });
+      server = await chromium.launchServer({
+        channel: "msedge",
+        chromiumSandbox: true,
+      });
     } catch (error) {
       return {
         ok: false,
         error: { code: "edge-absent", message: String(error) },
       };
     }
-    try {
-      const page = await browser.newPage();
-      // As a document of its own, like the `<img>` of the interface
-      await page.goto(
-        `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+    let timer: NodeJS.Timeout | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error(`rendu de plus de ${timeoutMs} ms`)),
+        timeoutMs,
       );
-      const { width, height } = await page.evaluate(() => {
-        const root = document.documentElement as unknown as SVGSVGElement;
-        const frame = root.viewBox.baseVal;
-        return { width: frame.width, height: frame.height };
-      });
-      await page.setViewportSize({
-        width: Math.ceil(width),
-        height: Math.ceil(height),
-      });
-      const boxes = await page.evaluate(measureLines);
-      await page.screenshot({ path: pngPath });
-      return { ok: true, value: { width, height, boxes } };
+    });
+    try {
+      const value = await Promise.race([
+        draw(server.wsEndpoint(), svg, pngPath),
+        deadline,
+      ]);
+      return { ok: true, value };
     } catch (error) {
       return {
         ok: false,
-        error: { code: "render-failed", message: String(error) },
+        error: {
+          code: "render-failed",
+          message: String(error).slice(0, MAX_MESSAGE_LENGTH),
+        },
       };
     } finally {
-      await browser.close().catch(() => {});
+      clearTimeout(timer);
+      // Killed, not closed: a stuck page would never let it close
+      await server.kill().catch(() => {});
     }
   },
-};
+});
+
+export const edgeRenderer = createEdgeRenderer();

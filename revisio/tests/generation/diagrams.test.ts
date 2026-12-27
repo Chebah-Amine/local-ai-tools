@@ -335,6 +335,48 @@ describe("diagrams of a chapter", () => {
     expect(steps()).toEqual(drawAndReview);
   });
 
+  it("draws nothing from a sheet whose last update failed", async () => {
+    await withNotes();
+    await runWith(
+      [{ error: { code: "claude-failed", message: "x" } }],
+      "--support",
+      "notes",
+      "--force",
+    );
+
+    expect(await draw()).toBe(0);
+
+    expect(claude.requests).toEqual([]);
+    expect(logs).toContain("Schémas ignorés : [un], pas de fiche prête.");
+  });
+
+  it("draws the chapter of --chapter only", async () => {
+    await runWith(
+      [split("Un", "Deux"), sheet(), clean, sheetOfSlide5(), clean],
+      "--support",
+      "notes",
+    );
+
+    expect(await draw([], "--chapter", "un")).toBe(0);
+
+    expect(steps()).toEqual(drawAndReview);
+    expect(await chapterFiles("deux")).not.toContain("diagrams.json");
+  });
+
+  it.each<[string, (file: string) => Promise<void>]>([
+    ["missing", (file) => rm(file)],
+    ["invalid", (file) => writeFile(file, "{")],
+  ])("redraws when the file is %s", async (_, damage) => {
+    await withNotes();
+    await draw();
+    await damage(contentFile("un/diagrams.json"));
+
+    expect(await draw()).toBe(0);
+
+    expect(steps()).toEqual(drawAndReview);
+    expect((await readDiagrams()).diagrams).toHaveLength(1);
+  });
+
   it.each<[string, Answer, RegExp]>([
     ["no diagram", drawn(), /schéma/],
     ["no title", drawn(diagram({ title: undefined })), /schéma/],
@@ -763,16 +805,28 @@ describe("diagrams checked on their render", () => {
     ]);
   });
 
-  it("fails the chapter when a render fails", async () => {
-    rendering({
+  it("repairs only the diagram whose render fails", async () => {
+    rendering(cleanRender, {
       ok: false,
       error: { code: "render-failed", message: "page fermée" },
     });
 
-    expect(await draw([drawn(diagram())])).toBe(1);
+    expect(
+      await draw([
+        drawn(diagram(), diagram()),
+        reviewed(verdict("d1")),
+        repaired(redrawn("d2")),
+      ]),
+    ).toBe(0);
 
-    expect(await chapterFiles()).not.toContain("diagrams.json");
-    expect(await readStatus()).toMatchObject({ reason: "page fermée" });
+    expect(given("diagrams-repair")).toEqual([["d2"]]);
+    expect(claude.requests.at(-2)?.input).toContain(
+      "d2 : rendu impossible : page fermée.",
+    );
+    expect(await titles()).toEqual([
+      ["d1", "Titre"],
+      ["d2", "Refait"],
+    ]);
   });
 
   it.each<[string, Answer[]]>([

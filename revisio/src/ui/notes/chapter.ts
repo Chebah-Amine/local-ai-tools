@@ -20,6 +20,7 @@ import {
   readSupport,
   type SupportState,
 } from "../library.ts";
+import { hueNumber } from "../screens/hue.ts";
 
 /** A diagram ready to display, its two themes as image addresses. */
 export type SheetDiagram = {
@@ -212,12 +213,7 @@ export async function loadChapter(
   };
   if (!readable) return view;
   const sections = sheetSections(readable, course.value);
-  placeDiagrams(
-    sections,
-    diagrams?.diagrams ?? [],
-    // The colour of the chapter, as the class of `hue` gives the page
-    ((rank % 6) + 1) as DiagramHue,
-  );
+  placeDiagrams(sections, diagrams?.diagrams ?? [], hueNumber(rank));
   const next = await nextWithSheet(fetch, slug, chapters[rank + 1], rank + 1);
   return {
     ...view,
