@@ -3,7 +3,7 @@ title: "L'étudiant révise une fiche section par section dans le nouveau design
 type: feature
 ticket: '2'
 created: '2026-12-27'
-status: built
+status: done
 baseline_revision: 'c8efb2a3870887e5351f43205d5e0e9c81fa3d54'
 route: full
 route_source: auto

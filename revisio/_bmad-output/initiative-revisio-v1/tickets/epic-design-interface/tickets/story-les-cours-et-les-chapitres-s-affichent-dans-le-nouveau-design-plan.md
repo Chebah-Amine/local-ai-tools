@@ -3,7 +3,7 @@ title: "Les cours et les chapitres s'affichent dans le nouveau design"
 type: feature
 ticket: '1'
 created: '2026-12-27'
-status: built
+status: done
 baseline_revision: 'e651c91e94a3b4de3f1498d58e3d5cfea3ba0e19'
 route: full
 route_source: auto
