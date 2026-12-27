@@ -24,6 +24,7 @@ const configSchema = z.strictObject({
     notes: step,
     review: step,
     diagrams: step,
+    diagramsReview: step,
   }),
 });
 

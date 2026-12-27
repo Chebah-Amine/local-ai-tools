@@ -39,7 +39,7 @@ export type DiagramsFingerprintInput = {
   slides: string[];
   studentNotes: StudentNotes[];
   language: string;
-  prompt: string;
+  prompts: { draw: string; review: string; repair: string };
   /** `notesHash` of the notes of the chapter. */
   notes: string;
 };
@@ -49,14 +49,14 @@ export function diagramsFingerprint({
   slides,
   studentNotes,
   language,
-  prompt,
+  prompts,
   notes,
 }: DiagramsFingerprintInput): string {
   return hashOf([
     slides,
     studentNotes.map(({ file, text }) => [file, text]),
     language,
-    lines(prompt),
+    [prompts.draw, prompts.review, prompts.repair].map(lines),
     DIAGRAMS_FORMAT_VERSION,
     notes,
   ]);

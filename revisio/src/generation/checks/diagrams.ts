@@ -5,6 +5,7 @@ import {
   type Diagram,
 } from "../../format/diagrams.ts";
 import type { Notes } from "../../format/notes.ts";
+import type { TextBox } from "../ports.ts";
 
 const NUMBER = String.raw`[+-]?(?:\d+(?:\.\d+)?|\.\d+)`;
 const number = new RegExp(`^${NUMBER}$`);
@@ -249,4 +250,50 @@ export function findDiagramDefects(
       (defect) => `${id} : ${defect}.`,
     );
   });
+}
+
+/** Rounding of the measures, in units of the frame. */
+const SLACK = 1;
+/**
+ * The box of a line is taller than its letters: this share of its height may go
+ * past the frame or cover another line.
+ */
+const VERTICAL_SHARE = 0.25;
+
+/** The texts of a render that leave the frame or cover one another. */
+export function findLayoutDefects({
+  width,
+  height,
+  boxes,
+}: {
+  width: number;
+  height: number;
+  boxes: TextBox[];
+}): string[] {
+  const outside = boxes.flatMap((box) => {
+    const vertical = box.height * VERTICAL_SHARE;
+    const inside =
+      box.x >= -SLACK &&
+      box.x + box.width <= width + SLACK &&
+      box.y >= -vertical &&
+      box.y + box.height <= height + vertical;
+    return inside ? [] : [`texte « ${box.text} » hors du cadre`];
+  });
+  const overlapping = boxes.flatMap((box, index) =>
+    boxes.slice(index + 1).flatMap((other) => {
+      const across =
+        Math.min(box.x + box.width, other.x + other.width) -
+        Math.max(box.x, other.x);
+      const down =
+        Math.min(box.y + box.height, other.y + other.height) -
+        Math.max(box.y, other.y);
+      const covered =
+        across > SLACK &&
+        down > Math.min(box.height, other.height) * VERTICAL_SHARE;
+      return covered
+        ? [`textes « ${box.text} » et « ${other.text} » qui se chevauchent`]
+        : [];
+    }),
+  );
+  return [...outside, ...overlapping];
 }

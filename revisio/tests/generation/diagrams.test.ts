@@ -8,7 +8,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diagramsSchema, notesHash } from "../../src/format/diagrams.ts";
 import { notesSchema } from "../../src/format/notes.ts";
 import { supportStatusSchema } from "../../src/format/status.ts";
@@ -16,15 +16,33 @@ import {
   type GenerateContext,
   generate,
 } from "../../src/generation/generate.ts";
-import type { ClaudeError } from "../../src/generation/ports.ts";
+import type {
+  ClaudeError,
+  DiagramRenderResult,
+} from "../../src/generation/ports.ts";
+import { writeJson } from "../../src/generation/steps/files.ts";
 import { tokens } from "../../src/generation/steps/score.ts";
 import {
   type Answer,
   fakeClaude,
   fakeCodeVersion,
   testConfig,
+  verdict,
 } from "../fixtures/claude.ts";
+import {
+  cleanRender,
+  fakeDiagramRenderer,
+} from "../fixtures/diagram-renderer.ts";
 import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
+
+// Passes through, so that one test can make a single write fail
+vi.mock("../../src/generation/steps/files.ts", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../src/generation/steps/files.ts")
+    >();
+  return { ...actual, writeJson: vi.fn(actual.writeJson) };
+});
 
 let root: string;
 let errors: string[];
@@ -50,6 +68,7 @@ beforeEach(async () => {
     claude: fakeClaude(),
     config: testConfig,
     renderer: fakeRenderer,
+    diagramRenderer: fakeDiagramRenderer(),
     codeVersion: fakeCodeVersion,
     notifier: {
       notify: async (_, text) => {
@@ -149,6 +168,7 @@ const withNotes = () =>
   runWith([split("Un"), sheet(), clean], "--support", "notes");
 const draw = (answers: Answer[] = [], ...options: string[]) =>
   runWith(answers, "--support", "diagrams", ...options);
+const drawAndReview = ["diagrams", "diagrams-review"];
 
 const contentFile = (file: string) =>
   join(context.contentDir, "mon-cours", file);
@@ -174,6 +194,7 @@ describe("diagrams of a chapter", () => {
       "notes",
       "review",
       "diagrams",
+      "diagrams-review",
     ]);
     expect(logs).toContain(
       "Schémas : 1 chapitre(s) écrit(s), 0 déjà à jour, 0 en échec.",
@@ -186,7 +207,7 @@ describe("diagrams of a chapter", () => {
 
     expect(await runWith([])).toBe(0);
 
-    expect(steps()).toEqual(["diagrams"]);
+    expect(steps()).toEqual(drawAndReview);
     expect(await readFile(contentFile("un/notes.json"))).toEqual(before);
   });
 
@@ -196,7 +217,7 @@ describe("diagrams of a chapter", () => {
 
     expect(await draw([drawn(diagram(), diagram({ title: "Deux" }))])).toBe(0);
 
-    expect(steps()).toEqual(["diagrams"]);
+    expect(steps()).toEqual(drawAndReview);
     const written = await readDiagrams();
     expect(written.diagrams.map(({ id }) => id)).toEqual(["d1", "d2"]);
     expect(written.diagrams[0]).toEqual({ id: "d1", ...diagram() });
@@ -206,7 +227,10 @@ describe("diagrams of a chapter", () => {
     expect(await readStatus()).toMatchObject({
       state: "ready",
       fingerprint: expect.any(String),
-      calls: [{ support: "diagrams", step: "diagrams" }],
+      calls: [
+        { support: "diagrams", step: "diagrams" },
+        { support: "diagrams", step: "diagrams-review" },
+      ],
     });
     expect(await readFile(contentFile("un/notes.json"))).toEqual(before);
   });
@@ -225,6 +249,7 @@ describe("diagrams of a chapter", () => {
 
     const [request] = claude.requests;
     expect((await readdir(request?.cwd ?? "")).sort()).toEqual([
+      "d1.png",
       "slide-2.png",
       "slide-4.png",
     ]);
@@ -257,6 +282,7 @@ describe("diagrams of a chapter", () => {
     expect(await draw()).toBe(0);
 
     expect(await readdir(claude.requests[0]?.cwd ?? "")).toEqual([
+      "d1.png",
       "slide-2.png",
     ]);
   });
@@ -271,7 +297,7 @@ describe("diagrams of a chapter", () => {
 
     expect(await draw()).toBe(0);
 
-    expect(steps()).toEqual(["diagrams"]);
+    expect(steps()).toEqual(drawAndReview);
     expect(logs).toContain("Schémas ignorés : [deux], pas de fiche prête.");
     expect(await chapterFiles("deux")).toEqual(["notes.status.json"]);
     expect(sent).toEqual([]);
@@ -303,10 +329,10 @@ describe("diagrams of a chapter", () => {
       "--force",
     );
     expect(await draw()).toBe(0);
-    expect(steps()).toEqual(["diagrams"]);
+    expect(steps()).toEqual(drawAndReview);
 
     expect(await draw([], "--force")).toBe(0);
-    expect(steps()).toEqual(["diagrams"]);
+    expect(steps()).toEqual(drawAndReview);
   });
 
   it.each<[string, Answer, RegExp]>([
@@ -323,11 +349,6 @@ describe("diagrams of a chapter", () => {
       /élément inconnu/,
     ],
     ["a complement", drawn(diagram({ elements: ["e2"] })), /Complément/],
-    [
-      "one forbidden SVG among two",
-      drawn(diagram(), diagram({ svg: "<svg><script/></svg>" })),
-      /d2 : .*<script>/,
-    ],
   ])("publishes nothing on %s", async (_, answer, reason) => {
     await withNotes();
 
@@ -359,7 +380,7 @@ describe("diagrams of a chapter", () => {
     const status = await readStatus();
     expect(status.state).toBe("failed");
     expect(status.calls).toHaveLength(1);
-    expect(status.readyCalls).toHaveLength(1);
+    expect(status.readyCalls).toHaveLength(2);
     expect(sent).toHaveLength(1);
   });
 
@@ -423,10 +444,10 @@ describe("diagrams of a chapter", () => {
       logError: (line) => lines.push(line),
     });
 
-    // 100 output tokens per call: one detection, notes, review and diagrams
-    expect(lines).toContain("- Schémas : 100");
+    // 100 output tokens per call: detection, notes, review, drawing and review
+    expect(lines).toContain("- Schémas : 200");
     expect(lines).toContain("Score sans les schémas : 300");
-    expect(lines).toContain("Score avec les schémas : 400");
+    expect(lines).toContain("Score avec les schémas : 500");
   });
 });
 
@@ -449,3 +470,325 @@ function sheetOfSlide5(): Answer {
     },
   };
 }
+
+const reviewed = (...verdicts: object[]): Answer => ({ value: { verdicts } });
+const repaired = (...repairs: object[]): Answer => ({ value: { repairs } });
+/** The drawing that `diagram()` gives, told apart by its title. */
+const redrawn = (id: string, title = "Refait") => ({
+  id,
+  diagram: diagram({ title }),
+});
+const badSvg = diagram({ title: "Deux", svg: "<svg><script/></svg>" });
+const overflow: DiagramRenderResult = {
+  ok: true,
+  value: {
+    width: 760,
+    height: 100,
+    boxes: [
+      { text: "Trop loin", x: 700, y: 10, width: 100, height: 20 },
+      { text: "Stock", x: 10, y: 40, width: 60, height: 20 },
+      { text: "Flux", x: 40, y: 40, width: 60, height: 20 },
+    ],
+  },
+};
+/** The diagrams each call of a step was given. */
+const given = (step: string) =>
+  claude.requests
+    .filter((request) => request.step === step)
+    .map(({ input }) =>
+      (JSON.parse(input).diagrams as { id: string }[]).map(({ id }) => id),
+    );
+const titles = async () =>
+  (await readDiagrams()).diagrams.map(({ id, title }) => [id, title]);
+const partial = () =>
+  draw([
+    drawn(diagram(), badSvg),
+    reviewed(verdict("d1")),
+    repaired(),
+    repaired(),
+  ]);
+
+describe("diagrams checked on their render", () => {
+  beforeEach(async () => {
+    await withNotes();
+  });
+
+  const rendering = (...renders: DiagramRenderResult[]) => {
+    const renderer = fakeDiagramRenderer(...renders);
+    context = { ...context, diagramRenderer: renderer };
+    return renderer;
+  };
+
+  it("repairs a layout defect before any review (E02-REQ-10)", async () => {
+    const renderer = rendering(overflow);
+
+    expect(
+      await draw([drawn(diagram()), repaired(redrawn("d1", "Refait"))]),
+    ).toBe(0);
+
+    expect(steps()).toEqual(["diagrams", "diagrams-repair", "diagrams-review"]);
+    const [{ defects }] = JSON.parse(claude.requests[1]?.input ?? "").diagrams;
+    expect(defects).toEqual([
+      "d1 : texte « Trop loin » hors du cadre.",
+      "d1 : textes « Stock » et « Flux » qui se chevauchent.",
+    ]);
+    // What the interface shows: the wrapped diagram
+    expect(renderer.svgs[0]).toContain("<style>");
+    expect(await titles()).toEqual([["d1", "Refait"]]);
+  });
+
+  it("has a new call judge the renders (E02-REQ-11)", async () => {
+    expect(await draw([drawn(diagram())])).toBe(0);
+
+    const request = claude.requests[1];
+    expect(request).toMatchObject({
+      step: "diagrams-review",
+      support: "diagrams",
+      settings: {
+        model: "opus",
+        effort: "medium",
+        maxTurns: testConfig.claude.maxTurns + 3,
+      },
+    });
+    expect((await readdir(request?.cwd ?? "")).sort()).toEqual([
+      "d1.png",
+      "slide-2.png",
+      "slide-4.png",
+    ]);
+    const material = JSON.parse(request?.input ?? "");
+    expect(material.notes[0].elements).toHaveLength(2);
+    expect(material.slides).toHaveLength(2);
+    expect(material.diagrams).toEqual([
+      {
+        id: "d1",
+        title: "Titre",
+        idea: "Idée",
+        alt: "Alternative",
+        elements: ["e1"],
+        image: "d1.png",
+      },
+    ]);
+  });
+
+  it.each<[string, object[]]>([
+    ["missing", [verdict("d1")]],
+    ["unknown", [verdict("d1"), verdict("d9")]],
+    ["repeated", [verdict("d1"), verdict("d1")]],
+    ["repeated beside all", [verdict("d1"), verdict("d2"), verdict("d2")]],
+  ])("publishes nothing on a %s verdict (E02-REQ-11)", async (_, verdicts) => {
+    expect(
+      await draw([drawn(diagram(), diagram()), reviewed(...verdicts)]),
+    ).toBe(1);
+
+    expect(await chapterFiles()).not.toContain("diagrams.json");
+    expect(await readStatus()).toMatchObject({ state: "failed" });
+  });
+
+  it.each<[string, object, DiagramRenderResult[], Answer[]]>([
+    ["code", badSvg, [], [reviewed(verdict("d1"))]],
+    ["layout", diagram(), [cleanRender, overflow], [reviewed(verdict("d1"))]],
+    [
+      "review",
+      diagram(),
+      [],
+      [
+        reviewed(
+          verdict("d1"),
+          verdict("d2", { exact: false, reason: "signe inversé" }),
+        ),
+      ],
+    ],
+  ])(
+    "rewrites and rechecks only the diagram refused by the %s (E02-REQ-12)",
+    async (_, second, renders, reviews) => {
+      rendering(...renders);
+
+      expect(
+        await draw([
+          drawn(diagram(), second),
+          ...reviews,
+          repaired(redrawn("d2"), redrawn("d1", "Non demandé")),
+        ]),
+      ).toBe(0);
+
+      expect(given("diagrams-repair")).toEqual([["d2"]]);
+      expect(given("diagrams-review").at(-1)).toEqual(["d2"]);
+      expect(claude.requests.at(-2)?.systemPrompt).toContain("# Réparation");
+      expect(await titles()).toEqual([
+        ["d1", "Titre"],
+        ["d2", "Refait"],
+      ]);
+      expect(await readStatus()).toMatchObject({ state: "ready" });
+    },
+  );
+
+  it("writes the accepted ones after two repairs (E02-REQ-13)", async () => {
+    expect(await partial()).toBe(1);
+
+    expect(steps()).toEqual([
+      "diagrams",
+      "diagrams-review",
+      "diagrams-repair",
+      "diagrams-repair",
+    ]);
+    expect(await titles()).toEqual([["d1", "Titre"]]);
+    const status = await readStatus();
+    expect(status).toMatchObject({
+      state: "failed",
+      reason: expect.stringMatching(/d2 : .*<script>/),
+    });
+    expect(status.calls.map((call) => call.support)).toEqual(
+      Array(4).fill("diagrams"),
+    );
+    expect(status.readyCalls).toBeUndefined();
+    expect(sent).toEqual([
+      "Revisio : échec pour « mon-cours ». Supports échoués : 1.",
+    ]);
+  });
+
+  it("draws a partial version again, then over it", async () => {
+    await partial();
+
+    expect(
+      await draw([
+        drawn(diagram({ title: "Neuf" }), badSvg),
+        reviewed(verdict("d1")),
+      ]),
+    ).toBe(1);
+
+    expect(await titles()).toEqual([["d1", "Neuf"]]);
+    expect((await readStatus()).calls).toHaveLength(8);
+  });
+
+  it.each([
+    ["after a ready status", []],
+    ["after a failed update", [{ error: { code: "claude-failed" } }]],
+  ])("keeps a ready version %s (E02-REQ-13)", async (_, failures) => {
+    await draw();
+    for (const failure of failures) {
+      await draw([failure as Answer], "--force");
+    }
+    const before = await readFile(contentFile("un/diagrams.json"));
+
+    expect(
+      await draw(
+        [drawn(diagram({ title: "Neuf" }), badSvg), reviewed(verdict("d1"))],
+        "--force",
+      ),
+    ).toBe(1);
+
+    expect(await readFile(contentFile("un/diagrams.json"))).toEqual(before);
+    expect((await readStatus()).readyCalls).toHaveLength(2);
+  });
+
+  it("replaces the ready version of an older sheet", async () => {
+    await draw();
+    await runWith(
+      [sheet("Autre fiche"), clean],
+      "--support",
+      "notes",
+      "--force",
+    );
+
+    expect(await partial()).toBe(1);
+
+    expect((await readDiagrams()).notes).toBe(
+      await notesHash(notesSchema.parse(await json("un/notes.json"))),
+    );
+    expect((await readStatus()).readyCalls).toBeUndefined();
+  });
+
+  it("keeps the ready calls when a partial write fails", async () => {
+    await draw();
+    await runWith(
+      [sheet("Autre fiche"), clean],
+      "--support",
+      "notes",
+      "--force",
+    );
+    const before = await readFile(contentFile("un/diagrams.json"));
+    const actual = await vi.importActual<
+      typeof import("../../src/generation/steps/files.ts")
+    >("../../src/generation/steps/files.ts");
+    vi.mocked(writeJson).mockImplementation(async (path, data) => {
+      if (path.endsWith("diagrams.json")) throw new Error("disque plein");
+      return actual.writeJson(path, data);
+    });
+
+    try {
+      expect(await partial()).toBe(1);
+    } finally {
+      vi.mocked(writeJson).mockImplementation(actual.writeJson);
+    }
+
+    expect(await readFile(contentFile("un/diagrams.json"))).toEqual(before);
+    const status = await readStatus();
+    expect(status.reason).toContain("disque plein");
+    expect(status.readyCalls).toHaveLength(2);
+  });
+
+  it("writes nothing when all are refused (E02-REQ-13)", async () => {
+    const no = reviewed(verdict("d1", { readable: false }));
+    const again = repaired(redrawn("d1"));
+
+    expect(await draw([drawn(diagram()), no, again, no, again, no])).toBe(1);
+
+    expect(given("diagrams-repair")).toEqual([["d1"], ["d1"]]);
+    expect(given("diagrams-review")).toHaveLength(3);
+    expect(errors[0]).toContain("d1 : tout n'est pas lisible.");
+    expect(await chapterFiles()).not.toContain("diagrams.json");
+  });
+
+  it("stops the run without Edge (E02-REQ-13)", async () => {
+    await runWith(
+      [split("Un", "Deux"), sheet(), clean, sheetOfSlide5(), clean],
+      "--support",
+      "notes",
+      "--resplit",
+      "--force",
+    );
+    rendering({
+      ok: false,
+      error: { code: "edge-absent", message: "introuvable" },
+    });
+
+    expect(await draw([drawn(diagram())])).toBe(1);
+
+    expect(steps()).toEqual(["diagrams"]);
+    expect(errors[0]).toContain("Microsoft Edge est requis");
+    expect(await chapterFiles()).not.toContain("diagrams.json");
+    expect(await readStatus()).toMatchObject({ state: "failed" });
+    expect(sent).toEqual([
+      "Revisio : échec pour « mon-cours ». Exécution interrompue, supports échoués : 1.",
+    ]);
+  });
+
+  it("fails the chapter when a render fails", async () => {
+    rendering({
+      ok: false,
+      error: { code: "render-failed", message: "page fermée" },
+    });
+
+    expect(await draw([drawn(diagram())])).toBe(1);
+
+    expect(await chapterFiles()).not.toContain("diagrams.json");
+    expect(await readStatus()).toMatchObject({ reason: "page fermée" });
+  });
+
+  it.each<[string, Answer[]]>([
+    ["review", [drawn(diagram())]],
+    ["repair", [drawn(diagram(), badSvg), reviewed(verdict("d1"))]],
+  ])("keeps the previous file when the %s fails (INV-7)", async (_, calls) => {
+    await draw();
+    const before = await readFile(contentFile("un/diagrams.json"));
+    const down: Answer = {
+      error: { code: "claude-unavailable", message: "panne" },
+    };
+
+    expect(await draw([...calls, down], "--force")).toBe(1);
+
+    expect(await readFile(contentFile("un/diagrams.json"))).toEqual(before);
+    expect((await readStatus()).calls).toHaveLength(calls.length + 1);
+    expect(sent[0]).toContain("Exécution interrompue");
+  });
+});

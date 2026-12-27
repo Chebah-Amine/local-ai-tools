@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Chapter } from "../../format/course.ts";
 import {
   DIAGRAMS_FORMAT_VERSION,
+  type Diagram,
   diagramsAnswerSchema,
   diagramsSchema,
   notesHash,
@@ -14,16 +15,22 @@ import {
   type SupportStatus,
   supportStatusSchema,
 } from "../../format/status.ts";
-import { findDiagramDefects } from "../checks/diagrams.ts";
 import { diagramsFingerprint } from "../checks/fingerprint.ts";
 import { notesFor } from "../checks/notes.ts";
-import type { ClaudeError } from "../ports.ts";
+import type { ClaudeError, DiagramRenderer } from "../ports.ts";
+import { type CheckedDiagrams, checkDiagrams } from "./diagram-check.ts";
 import { readJson, writeJson } from "./files.ts";
 import type { NotesInput, NotesTally } from "./notes.ts";
+
+/** What the diagrams need: the inputs of the sheets and a browser. */
+export type DiagramsInput = NotesInput & { diagramRenderer: DiagramRenderer };
+
+type Prompts = { draw: string; review: string; repair: string };
 
 type DiagramsError = {
   code:
     | ClaudeError["code"]
+    | Extract<CheckedDiagrams, { ok: false }>["error"]["code"]
     | "invalid-state"
     | "preparation-failed"
     | "refused-diagrams"
@@ -142,8 +149,8 @@ function slideFingerprints(chapter: Chapter, { course }: NotesInput) {
  */
 async function writeChapter(
   chapter: Chapter,
-  prompt: string,
-  input: NotesInput,
+  prompts: Prompts,
+  input: DiagramsInput,
 ): Promise<Written | Failed> {
   const folder = join(input.contentDir, chapter.id);
   const current = await readyNotes(folder);
@@ -178,6 +185,8 @@ async function writeChapter(
   // What the version still on disk cost, for the token score
   const readyCalls = last?.state === "ready" ? last.calls : last?.readyCalls;
   let fingerprint: string | undefined;
+  // False once a partial version replaces the file: it is not a `ready` one
+  let keepsReady = true;
   const writeStatus = (state: SupportStatus["state"], reason?: string) =>
     writeJson(statusPath, {
       formatVersion: STATUS_FORMAT_VERSION,
@@ -185,7 +194,9 @@ async function writeChapter(
       ...(reason !== undefined && { reason }),
       ...(fingerprint !== undefined && { fingerprint }),
       calls,
-      ...(state === "failed" && readyCalls !== undefined && { readyCalls }),
+      ...(state === "failed" &&
+        keepsReady &&
+        readyCalls !== undefined && { readyCalls }),
     } satisfies SupportStatus);
   const fail = async (
     code: DiagramsError["code"],
@@ -207,7 +218,7 @@ async function writeChapter(
       slides: slideFingerprints(chapter, input),
       studentNotes: notesFor(chapter, input.course, input.studentNotes),
       language: input.course.language,
-      prompt,
+      prompts,
       notes,
     });
     if (
@@ -239,7 +250,7 @@ async function writeChapter(
       step: "diagrams",
       support: "diagrams",
       cwd,
-      systemPrompt: prompt,
+      systemPrompt: prompts.draw,
       input: JSON.stringify(material),
       schema: diagramsAnswerSchema(input.config.maxDiagrams),
       settings: { ...input.config.steps.diagrams, ...limits },
@@ -247,26 +258,83 @@ async function writeChapter(
     await record(result.call);
     if (!result.ok) return fail(result.error.code, result.error.message);
 
-    const diagrams = result.value.diagrams.map((diagram, index) => ({
-      id: `d${index + 1}`,
-      ...diagram,
-    }));
-    const defects = findDiagramDefects(diagrams, current);
-    if (defects.length > 0) {
-      return fail("refused-diagrams", `Schémas refusés : ${defects.join(" ")}`);
-    }
-
-    try {
-      await writeJson(join(folder, "diagrams.json"), {
-        formatVersion: DIAGRAMS_FORMAT_VERSION,
-        notes,
-        diagrams,
-      });
-    } catch (error) {
+    const checked = await checkDiagrams(
+      result.value.diagrams.map((diagram, index) => ({
+        id: `d${index + 1}`,
+        ...diagram,
+      })),
+      {
+        claude: input.claude,
+        renderer: input.diagramRenderer,
+        config: input.config,
+        cwd,
+        sheet: current,
+        material,
+        prompts,
+        limits,
+        onCall: record,
+        log: input.log,
+      },
+    );
+    if (!checked.ok) {
+      const { code, message } = checked.error;
       return fail(
-        "write-failed",
-        `Écriture de diagrams.json impossible : ${String(error)}`,
+        code,
+        code === "edge-absent"
+          ? `Microsoft Edge est requis pour vérifier les schémas : ${message}`
+          : message,
       );
+    }
+    return publish(notes, checked);
+  };
+
+  const write = (notes: string, diagrams: (Diagram & { id: string })[]) =>
+    writeJson(join(folder, "diagrams.json"), {
+      formatVersion: DIAGRAMS_FORMAT_VERSION,
+      notes,
+      diagrams,
+    });
+
+  /** Whether the file on disk is a `ready` version for the current sheet. */
+  const hasReadyVersion = async (notes: string) => {
+    if (readyCalls === undefined) return false;
+    const written = await readJson(
+      join(folder, "diagrams.json"),
+      diagramsSchema,
+    );
+    return written.ok && written.value?.notes === notes;
+  };
+
+  /**
+   * Refused diagrams are never written; the accepted ones are written without
+   * them only when no `ready` version would be lost (AD-9).
+   */
+  const publish = async (
+    notes: string,
+    { accepted, defects }: Extract<CheckedDiagrams, { ok: true }>,
+  ): Promise<Written | Failed> => {
+    const refused = defects.length > 0;
+    const writes =
+      !refused || (accepted.length > 0 && !(await hasReadyVersion(notes)));
+    if (writes) {
+      if (refused) {
+        // Before the file: a run stopped in between must not call it `ready`
+        keepsReady = false;
+        await writeStatus("failed", "Génération interrompue.");
+      }
+      try {
+        await write(notes, accepted);
+      } catch (error) {
+        // The file on disk is still the previous one
+        keepsReady = true;
+        return fail(
+          "write-failed",
+          `Écriture de diagrams.json impossible : ${String(error)}`,
+        );
+      }
+    }
+    if (refused) {
+      return fail("refused-diagrams", `Schémas refusés : ${defects.join(" ")}`);
     }
     await writeStatus("ready");
     return { ok: true, outcome: "written" };
@@ -284,12 +352,16 @@ async function writeChapter(
  * Draws the diagrams of the chapters from their verified notes, a few at a time.
  * A failed chapter does not stop the others, unless Claude is unavailable.
  */
-export async function writeDiagrams(input: NotesInput): Promise<NotesTally> {
+export async function writeDiagrams(input: DiagramsInput): Promise<NotesTally> {
   const { course, config, log, logError } = input;
-  const prompt = await readFile(
-    new URL("../../../prompts/diagrams.md", import.meta.url),
-    "utf8",
-  );
+  const read = (name: string) =>
+    readFile(new URL(`../../../prompts/${name}.md`, import.meta.url), "utf8");
+  const [draw, review, repair] = await Promise.all([
+    read("diagrams"),
+    read("diagrams-review"),
+    read("diagrams-repair"),
+  ]);
+  const prompts = { draw, review, repair: `${draw}\n\n${repair}` };
   const queue = course.chapters.filter(
     (chapter) =>
       chapter.slides.length > 0 &&
@@ -298,12 +370,14 @@ export async function writeDiagrams(input: NotesInput): Promise<NotesTally> {
   const tally = { written: 0, skipped: 0, failed: 0, interrupted: false };
 
   const write = async (chapter: Chapter) => {
-    const result = await writeChapter(chapter, prompt, input);
+    const result = await writeChapter(chapter, prompts, input);
     if (!result.ok) {
       const { code, message } = result.error;
       tally.failed++;
       tally.interrupted ||=
-        code === "claude-unavailable" || code === "claude-not-found";
+        code === "claude-unavailable" ||
+        code === "claude-not-found" ||
+        code === "edge-absent";
       logError(`[${chapter.id}] ${message}`);
     } else if (result.outcome === "ignored") {
       log(`Schémas ignorés : [${chapter.id}], ${result.reason}.`);

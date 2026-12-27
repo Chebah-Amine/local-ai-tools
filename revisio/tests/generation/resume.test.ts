@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { supportStatusSchema } from "../../src/format/status.ts";
 import {
+  diagramsFingerprint,
   type NotesFingerprintInput,
   notesFingerprint,
 } from "../../src/generation/checks/fingerprint.ts";
@@ -31,6 +32,7 @@ import {
   fakeCodeVersion,
   testConfig,
 } from "../fixtures/claude.ts";
+import { fakeDiagramRenderer } from "../fixtures/diagram-renderer.ts";
 import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
 
 let root: string;
@@ -57,6 +59,7 @@ beforeEach(async () => {
     claude: fakeClaude(),
     config: testConfig,
     renderer: fakeRenderer,
+    diagramRenderer: fakeDiagramRenderer(),
     codeVersion: fakeCodeVersion,
     notifier: {
       notify: async (_, text) => {
@@ -224,6 +227,7 @@ describe("a second run (E01-REQ-19)", () => {
           notes: other,
           review: other,
           diagrams: other,
+          diagramsReview: other,
         },
       },
     };
@@ -286,6 +290,25 @@ describe("a second run (E01-REQ-19)", () => {
       expect(await runWith([])).toBe(0);
 
       expect(asked()).toEqual(["Un"]);
+    },
+  );
+});
+
+describe("diagramsFingerprint (AD-11)", () => {
+  const prompts = { draw: "Dessine.", review: "Juge.", repair: "Répare." };
+  const of = (change: Partial<typeof prompts> = {}) =>
+    diagramsFingerprint({
+      slides: ["1"],
+      studentNotes: [],
+      language: "fr",
+      notes: "hash",
+      prompts: { ...prompts, ...change },
+    });
+
+  it.each(["draw", "review", "repair"] as const)(
+    "changes with the %s prompt",
+    (name) => {
+      expect(of({ [name]: "Autre consigne." })).not.toBe(of());
     },
   );
 });

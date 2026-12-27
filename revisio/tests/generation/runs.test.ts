@@ -10,6 +10,7 @@ import {
   generate,
 } from "../../src/generation/generate.ts";
 import { type Answer, fakeClaude, testConfig } from "../fixtures/claude.ts";
+import { fakeDiagramRenderer } from "../fixtures/diagram-renderer.ts";
 import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
 
 let root: string;
@@ -56,6 +57,7 @@ describe("runs of a generation (E01-REQ-27)", () => {
       claude: fakeClaude(),
       config: testConfig,
       renderer: fakeRenderer,
+      diagramRenderer: fakeDiagramRenderer(),
       notifier: { notify: async () => ({ ok: true }) },
       codeVersion: versions("a", "b", "c", "d"),
       log: () => {},

@@ -60,3 +60,4 @@ Verify: Sur le cours synthétique, la fiche montre le schéma stylé sous son é
 - Faire relire l'accessibilité dans la revue de la story (action A4 de la rétrospective E05).
 - Après un changement d'adresse, les assertions Playwright réessaient (transition de vue).
 - Schémas périmés : comparer notesHash (src/format/diagrams.ts) à la fiche affichée ; diagrams.json reste sur le disque quand la fiche n'est plus prête ou citable.
+- diagrams.json peut ne contenir que les schémas acceptés, avec un statut failed (2.3) : afficher ceux-ci avec l'état.

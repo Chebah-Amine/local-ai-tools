@@ -37,6 +37,31 @@ const diagram = z.strictObject({
 export const diagramsAnswerSchema = (maxDiagrams: number) =>
   z.strictObject({ diagrams: z.array(diagram).min(1).max(maxDiagrams) });
 
+const verdict = z.strictObject({
+  id: text,
+  /** The diagram shows its idea. */
+  idea: z.boolean(),
+  /** Its links, signs and values are those of the course. */
+  exact: z.boolean(),
+  readable: z.boolean(),
+  /** It is more than a network of linked words. */
+  beyondWords: z.boolean(),
+  /** Why, when a criterion is not met. */
+  reason: text.optional(),
+});
+
+/** What Claude answers when it judges rendered diagrams: one verdict each. */
+export const diagramsReviewAnswerSchema = z.strictObject({
+  verdicts: z.array(verdict),
+});
+
+/** What Claude answers when it rewrites the refused diagrams. */
+export const diagramsRepairAnswerSchema = z.strictObject({
+  repairs: z.array(z.strictObject({ id: text, diagram })),
+});
+
+export type DiagramVerdict = z.infer<typeof verdict>;
+
 /** `content/<course-slug>/<chapter-id>/diagrams.json`. */
 export const diagramsSchema = z.strictObject({
   formatVersion: z.literal(DIAGRAMS_FORMAT_VERSION),

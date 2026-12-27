@@ -243,6 +243,16 @@ describe("the score (E01-REQ-26)", () => {
     expect(line("Objectif")).not.toContain("non comparable");
   });
 
+  it("counts the calls of diagrams published in part", async () => {
+    await complete();
+    await support("un", "diagrams", [call(700)], "failed");
+
+    await run("mon-cours");
+
+    expect(line("- Schémas")).toBe("- Schémas : 1 700");
+    expect(logs.join("\n")).not.toContain("perdu");
+  });
+
   it("signals the calls without a count", async () => {
     await complete();
     await support("un", "notes", [call(0, { unknown: true }), call(500)]);

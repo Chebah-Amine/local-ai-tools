@@ -10,6 +10,7 @@
     "chapters": { "model": "opus", "effort": "medium" },
     "notes": { "model": "opus", "effort": "medium" },
     "review": { "model": "opus", "effort": "medium" },
-    "diagrams": { "model": "opus", "effort": "medium" }
+    "diagrams": { "model": "opus", "effort": "medium" },
+    "diagramsReview": { "model": "opus", "effort": "medium" }
   }
 }

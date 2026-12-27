@@ -17,6 +17,31 @@ export interface SlideRenderer {
   render(pptxPath: string, outputDir: string): Promise<RenderResult>;
 }
 
+/** One written line of a diagram, in the units of its frame. */
+export type TextBox = {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type DiagramRenderResult =
+  | {
+      ok: true;
+      /** The size of the frame and one box per written line. */
+      value: { width: number; height: number; boxes: TextBox[] };
+    }
+  | {
+      ok: false;
+      error: { code: "edge-absent" | "render-failed"; message: string };
+    };
+
+export interface DiagramRenderer {
+  /** Renders a standalone SVG to a PNG file and measures its texts. */
+  render(svg: string, pngPath: string): Promise<DiagramRenderResult>;
+}
+
 export type NotifyResult =
   | { ok: true }
   | { ok: false; error: { code: "notify-failed"; message: string } };

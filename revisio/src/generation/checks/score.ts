@@ -51,6 +51,7 @@ const total = (calls: ClaudeCall[], key: "outputTokens" | "inputTokens") =>
 function countSupport(
   { status, hasFile }: SupportState,
   score: SupportScore,
+  support: Support,
 ): ClaudeCall[] {
   if (status === "invalid") {
     score.unreadable++;
@@ -67,6 +68,8 @@ function countSupport(
     return [...(status.readyCalls ?? []), ...status.calls];
   }
   if (status.state === "ready") return status.calls;
+  // Diagrams published in part (AD-9): their calls are their cost
+  if (support === "diagrams" && !status.readyCalls) return status.calls;
   score.pending += total(status.calls, "outputTokens");
   if (!status.readyCalls) score.lost++;
   return status.readyCalls ?? [];
@@ -91,7 +94,7 @@ export function computeScore(
       pending: 0,
     };
     for (const chapter of chapters) {
-      const calls = countSupport(chapter[support], score);
+      const calls = countSupport(chapter[support], score, support);
       score.output += total(calls, "outputTokens");
       counted.push(...calls);
       if (support === "diagrams") {

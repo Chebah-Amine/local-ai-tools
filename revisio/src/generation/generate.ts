@@ -5,6 +5,7 @@ import type { Config } from "./config.ts";
 import type {
   ClaudeClient,
   CodeVersion,
+  DiagramRenderer,
   Notifier,
   SlideRenderer,
 } from "./ports.ts";
@@ -24,6 +25,7 @@ export type GenerateContext = {
   claude: ClaudeClient;
   config: Config;
   renderer: SlideRenderer;
+  diagramRenderer: DiagramRenderer;
   notifier: Notifier;
   codeVersion: CodeVersion;
   log: (message: string) => void;
@@ -207,7 +209,10 @@ export async function generate(
     }
     // Diagrams are drawn from the notes: an interrupted run starts no other call
     if (options.support !== "notes" && !interrupted) {
-      const tally = await writeDiagrams(input);
+      const tally = await writeDiagrams({
+        ...input,
+        diagramRenderer: context.diagramRenderer,
+      });
       context.log(
         `Schémas : ${tally.written} chapitre(s) écrit(s), ${tally.skipped} déjà à jour, ${tally.failed} en échec.`,
       );
