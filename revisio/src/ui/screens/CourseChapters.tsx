@@ -6,7 +6,7 @@ import {
   type SupportState,
 } from "../library.ts";
 import { CourseMarks } from "./CourseList.tsx";
-import { hue } from "./hue.ts";
+import { hue, morphName } from "./hue.ts";
 import { Icon } from "./Icon.tsx";
 import { BackToCourses } from "./Message.tsx";
 
@@ -74,11 +74,17 @@ function Tile({
     </>
   );
   return open ? (
-    <a className={`tile ${hue(rank)}`} href={`#/${slug}/${chapter.id}`}>
+    <a
+      className={`tile ${hue(rank)}`}
+      style={morphName(rank)}
+      href={`#/${slug}/${chapter.id}`}
+    >
       {content}
     </a>
   ) : (
-    <div className={`tile off ${hue(rank)}`}>{content}</div>
+    <div className={`tile off ${hue(rank)}`} style={morphName(rank)}>
+      {content}
+    </div>
   );
 }
 

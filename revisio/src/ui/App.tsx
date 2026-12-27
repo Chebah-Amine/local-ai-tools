@@ -1,10 +1,11 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { type CourseView, type Fetch, loadLibrary } from "./library.ts";
 import { type ChapterView, loadChapter } from "./notes/chapter.ts";
 import { SheetScreen } from "./notes/SheetScreen.tsx";
 import { CourseChapters } from "./screens/CourseChapters.tsx";
 import { CourseList } from "./screens/CourseList.tsx";
 import { Loading, Message, Unreachable } from "./screens/Message.tsx";
+import { parseAddress, useHash } from "./transition.ts";
 
 const FETCH_TIMEOUT_MS = 10_000;
 
@@ -12,22 +13,6 @@ type Library = CourseView[] | "loading" | "unreachable";
 
 const get: Fetch = (url) =>
   fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-
-function useHash(): string {
-  return useSyncExternalStore(
-    (notify) => {
-      // Every address opens at the top, "Back" included
-      window.history.scrollRestoration = "manual";
-      const change = () => {
-        window.scrollTo(0, 0);
-        notify();
-      };
-      window.addEventListener("hashchange", change);
-      return () => window.removeEventListener("hashchange", change);
-    },
-    () => window.location.hash,
-  );
-}
 
 function Page({ library, slug }: { library: Library; slug: string }) {
   if (library === "loading") return <Loading />;
@@ -87,16 +72,9 @@ function ChapterPage({ slug, chapterId, section }: ChapterPageProps) {
   );
 }
 
-/** The section of an address, from 1: anything but a number is the first. */
-function sectionNumber(text: string): number {
-  return /^\d+$/.test(text) ? Math.max(1, Number(text)) : 1;
-}
-
 export function App() {
   const [library, setLibrary] = useState<Library>("loading");
-  const [slug = "", chapterId = "", ...rest] = useHash()
-    .replace(/^#\/?/, "")
-    .split("/");
+  const { slug, chapterId, section } = parseAddress(useHash());
 
   // A chapter page does not load the list: its absent files log console errors
   const onList = !chapterId;
@@ -110,7 +88,7 @@ export function App() {
       key={`${slug}/${chapterId}`}
       slug={slug}
       chapterId={chapterId}
-      section={sectionNumber(rest.join("/"))}
+      section={section}
     />
   ) : (
     <main className="page">

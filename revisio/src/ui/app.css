@@ -563,7 +563,15 @@ a.tile:hover .big {
   font-weight: 680;
 }
 
-:is(.element dl, .element th, .pitfall, .complement, .correction) strong {
+:is(
+    .element dl,
+    .element th,
+    .element .head,
+    .pitfall,
+    .complement,
+    .correction
+  )
+  strong {
   margin: 0;
   padding: 0;
   background: none;
@@ -626,6 +634,7 @@ dt {
 /* Code on a chapter colour keeps the dark text readable in both themes */
 th code,
 .rail code,
+.drawer code,
 .next code {
   background: color-mix(in srgb, var(--color-white) 45%, transparent);
 }
@@ -779,6 +788,11 @@ td:first-child {
   font-weight: 620;
 }
 
+/* The header repeated in each cell, for the blocks of a phone */
+.head {
+  display: none;
+}
+
 tbody tr:nth-child(even) td {
   background: var(--color-soft);
 }
@@ -828,8 +842,234 @@ tbody tr:nth-child(even) td {
   transform: translateX(6px);
 }
 
-/* One column: the rail heads the page, its list kept to choose a section */
+/* The phone bar and its drawer of sections, on a narrow window only */
+.bar,
+.drawer {
+  display: none;
+}
+
+.bar {
+  position: fixed;
+  right: 0;
+  bottom: 14px;
+  left: 0;
+  z-index: 10;
+  width: max-content;
+  margin: 0 auto;
+  padding: 5px;
+  align-items: center;
+  border-radius: 29px;
+  background: var(--color-bar-bg);
+  color: var(--color-white);
+  box-shadow: 0 8px 26px
+    color-mix(in srgb, var(--color-field-ink) 33%, transparent);
+}
+
+.bar :focus-visible {
+  outline-color: var(--color-white);
+}
+
+.bar button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bar .arrow {
+  display: grid;
+  width: 52px;
+  height: 48px;
+  padding: 0;
+  place-items: center;
+  border-radius: 24px;
+}
+
+.bar a.arrow:active {
+  background: var(--c);
+  color: var(--color-field-ink);
+}
+
+.bar .arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.bar .count-button {
+  display: flex;
+  height: 48px;
+  padding: 0 16px;
+  align-items: center;
+  gap: var(--space-3);
+  border-radius: 24px;
+  font-size: var(--type-table-font-size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.drawer {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 560px;
+  max-height: 78vh;
+  margin: 0 auto;
+  padding: var(--space-5) 14px var(--space-7);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: var(--round-2xl) var(--round-2xl) 0 0;
+  background: var(--c);
+  color: var(--color-field-ink);
+  translate: 0 100%;
+  transition:
+    translate var(--motion-drawer) var(--motion-ease),
+    display var(--motion-drawer) allow-discrete,
+    overlay var(--motion-drawer) allow-discrete;
+}
+
+.drawer::backdrop {
+  background: color-mix(in srgb, var(--color-field-ink) 53%, transparent);
+}
+
+.drawer :focus-visible {
+  outline-color: var(--color-field-ink);
+}
+
+.drawer ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drawer li a[href] {
+  display: block;
+  min-height: 46px;
+  padding: var(--space-4) 14px;
+  border-radius: 14px;
+  line-height: var(--type-nav-line-height);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.drawer li a[aria-current] {
+  background: var(--color-field-ink);
+  color: var(--color-white);
+  font-weight: 650;
+}
+
+/*
+ * View transitions (transition.ts): `data-step` says which way, `data-phase`
+ * that the new screen is in place. The old and the new section have their own
+ * names: each stays where it is seen, whatever was scrolled.
+ */
+.rail,
+.tile {
+  view-transition-name: var(--morph, none);
+}
+
+:root:is([data-step="next"], [data-step="prev"]) {
+  .rail {
+    view-transition-name: none;
+  }
+
+  .sheet article {
+    view-transition-name: section-out;
+  }
+
+  &[data-phase="new"] .sheet article {
+    view-transition-name: section-in;
+  }
+
+  /* Named to stay above the sliding sections */
+  .steps {
+    view-transition-name: steps;
+  }
+
+  .bar {
+    view-transition-name: bar;
+  }
+}
+
+/* A drawer closed by the change of address is not part of the new screen */
+:root:active-view-transition .drawer:not(:popover-open) {
+  display: none;
+  transition: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--motion-morph);
+  animation-timing-function: var(--motion-ease);
+}
+
+::view-transition-group(steps),
+::view-transition-group(bar) {
+  z-index: 1;
+}
+
+/* The steps take their new place at once: no travel from the scrolled one */
+::view-transition-group(steps) {
+  animation: none;
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--motion-fade);
+}
+
+::view-transition-old(section-out) {
+  animation: var(--motion-slide-out) ease both leave-left;
+}
+
+::view-transition-new(section-in) {
+  animation: var(--motion-slide-in) var(--motion-ease) both enter-right;
+}
+
+:root[data-step="prev"]::view-transition-old(section-out) {
+  animation-name: leave-right;
+}
+
+:root[data-step="prev"]::view-transition-new(section-in) {
+  animation-name: enter-left;
+}
+
+@keyframes leave-left {
+  to {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+
+@keyframes enter-right {
+  from {
+    opacity: 0;
+    transform: translateX(60px);
+  }
+}
+
+@keyframes leave-right {
+  to {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+@keyframes enter-left {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+
+/* One column: the rail heads the page, the bar and drawer choose a section */
 @media (max-width: 899px) {
+  /* A focused element is not left under the steps or the bar */
+  :root {
+    scroll-padding: 40px 0 90px;
+  }
+
   .sheet {
     display: block;
   }
@@ -841,11 +1081,34 @@ tbody tr:nth-child(even) td {
   }
 
   .rail nav {
-    min-height: 0;
+    display: none;
   }
 
   .sheet main {
-    padding: var(--space-5) var(--space-sheet-x-phone) var(--space-page-bottom);
+    padding: 0 var(--space-sheet-x-phone) var(--space-page-bottom);
+  }
+
+  .steps {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: var(--space-4) 0;
+    background: var(--color-bg);
+  }
+
+  .bar {
+    display: flex;
+  }
+
+  .drawer:popover-open {
+    display: block;
+    translate: 0 0;
+  }
+
+  @starting-style {
+    .drawer:popover-open {
+      translate: 0 100%;
+    }
   }
 
   .count {
@@ -887,6 +1150,78 @@ tbody tr:nth-child(even) td {
 
   .big {
     font-size: 220px;
+  }
+
+  .element {
+    font-size: var(--type-reading-phone-font-size);
+    line-height: var(--type-reading-phone-line-height);
+  }
+
+  .element:not(.complement, .correction) dl,
+  .element .pitfall,
+  .formula {
+    padding: var(--space-5);
+  }
+
+  .element.complement {
+    padding: 22px var(--space-5) var(--space-5);
+  }
+
+  .element.correction {
+    grid-template-columns: 1fr;
+  }
+
+  .correction > * {
+    padding: 16px var(--space-5);
+  }
+
+  .fix {
+    border-top: 2px solid var(--color-ink);
+    border-left: 0;
+  }
+
+  /* A table: one block per row, each cell under its header */
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table :is(table, tbody, tr, td) {
+    display: block;
+  }
+
+  .table tbody {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .table tr {
+    overflow: hidden;
+    padding-bottom: var(--space-4);
+    border-radius: 16px;
+    background: var(--color-soft);
+  }
+
+  .table tbody tr td {
+    padding: var(--space-3) 16px 0;
+    border: 0;
+    background: none;
+  }
+
+  .table tbody tr td:first-child {
+    padding-bottom: var(--space-3);
+    background: var(--t);
+    font-weight: 700;
+  }
+
+  .head {
+    display: block;
+    color: var(--color-mute);
+    font-size: var(--type-chip-font-size);
+    font-weight: var(--type-chip-font-weight);
   }
 }
 

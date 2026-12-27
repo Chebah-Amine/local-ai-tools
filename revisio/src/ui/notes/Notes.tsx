@@ -103,6 +103,12 @@ function BlockView({ block }: { block: Block }) {
                   {row.map((cell, column) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: static content
                     <td key={column}>
+                      {column > 0 && (
+                        // Shown on a phone only, where `th` is read, not seen
+                        <span className="head" aria-hidden="true">
+                          <Inline text={block.headers[column] ?? ""} />
+                        </span>
+                      )}
                       <Inline text={cell} />
                     </td>
                   ))}

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { SupportLine } from "../screens/CourseChapters.tsx";
-import { hue } from "../screens/hue.ts";
+import { hue, morphName } from "../screens/hue.ts";
 import { Icon } from "../screens/Icon.tsx";
 import type { ChapterView, Sheet } from "./chapter.ts";
 import { Inline, Section } from "./Notes.tsx";
@@ -16,6 +16,8 @@ function useArrowKeys(at: number, total: number, address: string) {
     const onKey = (event: KeyboardEvent) => {
       const step = STEPS[event.key];
       if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
+      // Shift and an arrow select text
+      if (event.shiftKey) return;
       const { target } = event;
       if (target instanceof Element && target.closest(OWN_ARROWS)) return;
       const to = at + step;
@@ -24,6 +26,89 @@ function useArrowKeys(at: number, total: number, address: string) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [at, total, address]);
+}
+
+type SectionsProps = {
+  sections: Sheet["sections"];
+  /** From 1. */
+  at: number;
+  address: string;
+  onChoose?: () => void;
+};
+
+/** The list of the sections, the current one marked. */
+function SectionList({ sections, at, address, onChoose }: SectionsProps) {
+  return (
+    <ol>
+      {sections.map((item, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: static content
+        <li key={index}>
+          <a
+            href={`${address}/${index + 1}`}
+            aria-current={index + 1 === at ? "step" : undefined}
+            onClick={onChoose}
+          >
+            <Inline text={item.title} />
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+type BarProps = Pick<SectionsProps, "sections" | "at" | "address">;
+
+/** On a narrow window: previous, the drawer of the sections, next. */
+function PhoneBar({ sections, at, address }: BarProps) {
+  const drawer = useRef<HTMLElement>(null);
+  const close = () => drawer.current?.togglePopover(false);
+
+  // "Back" and the arrow keys change the section under an open drawer
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on each section
+  useEffect(() => {
+    drawer.current?.togglePopover(false);
+  }, [at]);
+
+  const arrow = (to: number, icon: "left" | "right", label: string) =>
+    to >= 1 && to <= sections.length ? (
+      <a className="arrow" href={`${address}/${to}`} aria-label={label}>
+        <Icon name={icon} />
+      </a>
+    ) : (
+      <button type="button" className="arrow" aria-label={label} disabled>
+        <Icon name={icon} />
+      </button>
+    );
+
+  return (
+    <>
+      <div className="bar">
+        {arrow(at - 1, "left", "Section précédente")}
+        <button type="button" className="count-button" popoverTarget="drawer">
+          <Icon name="list" />
+          <span className="sr">Sommaire, section </span>
+          <span>
+            {at} / {sections.length}
+          </span>
+        </button>
+        {arrow(at + 1, "right", "Section suivante")}
+      </div>
+      <nav
+        ref={drawer}
+        className="drawer"
+        id="drawer"
+        popover="auto"
+        aria-label="Sections"
+      >
+        <SectionList
+          sections={sections}
+          at={at}
+          address={address}
+          onChoose={close}
+        />
+      </nav>
+    </>
+  );
 }
 
 function Removals({ removals }: { removals: Sheet["removals"] }) {
@@ -69,7 +154,7 @@ export function SheetScreen({ slug, chapterId, chapter, section }: Props) {
 
   return (
     <div className={`sheet ${hue(chapter.rank)}`}>
-      <header className="rail">
+      <header className="rail" style={morphName(chapter.rank)}>
         <a className="back" href={`#/${slug}`}>
           <Icon name="left" />
           <span className="name">
@@ -88,19 +173,7 @@ export function SheetScreen({ slug, chapterId, chapter, section }: Props) {
         </div>
         {sheet && (
           <nav ref={list} aria-label="Sections">
-            <ol>
-              {sections.map((item, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: static content
-                <li key={index}>
-                  <a
-                    href={`${address}/${index + 1}`}
-                    aria-current={index + 1 === at ? "step" : undefined}
-                  >
-                    <Inline text={item.title} />
-                  </a>
-                </li>
-              ))}
-            </ol>
+            <SectionList sections={sections} at={at} address={address} />
           </nav>
         )}
       </header>
@@ -149,6 +222,7 @@ export function SheetScreen({ slug, chapterId, chapter, section }: Props) {
           </>
         )}
       </main>
+      {current && <PhoneBar sections={sections} at={at} address={address} />}
     </div>
   );
 }

@@ -1,88 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { DESIGN } from "../src/format/design.ts";
-
-/** A token as the browser reports a computed colour. */
-function rgb(hex: string): string {
-  const channel = (at: number) => Number.parseInt(hex.slice(at, at + 2), 16);
-  return `rgb(${channel(1)}, ${channel(3)}, ${channel(5)})`;
-}
-
-const color = (name: keyof typeof DESIGN.colors) => rgb(DESIGN.colors[name]);
-
-const source = {
-  document: "Livre 1.pptx",
-  location: "slide",
-  slide: "a1",
-  quote: "citation",
-};
-
-const element = (id: string, block: object) => ({
-  id,
-  nature: "course",
-  block,
-  sources: [source],
-});
-
-/** A sheet of three sections, long enough to scroll. */
-const long = {
-  formatVersion: 1,
-  sections: [
-    {
-      title: "Première : les flux",
-      elements: Array.from({ length: 12 }, (_, index) =>
-        element(`p${index}`, {
-          kind: "paragraph",
-          text: `Texte ${index} : « un flux » !`,
-        }),
-      ),
-    },
-    {
-      title: "Deuxième",
-      elements: [
-        element("t", {
-          kind: "table",
-          headers: ["Élément", "`a : b`"],
-          rows: [["Stock", "Eau"]],
-        }),
-        element("l", { kind: "list", items: ["Un point"] }),
-        element("x", { kind: "formula", latex: "\\frac{" }),
-      ],
-    },
-    {
-      title: "Troisième",
-      elements: [element("z", { kind: "paragraph", text: "Fin." })],
-    },
-  ],
-};
-
-/**
- * The fixtures have one section per sheet: the introduction gets three, and
- * the second chapter, "Boucles", a sheet when `nextToo`.
- */
-async function serveLongSheet(page: Page, nextToo: boolean) {
-  await page.route("**/content/systemes/introduction/notes.json", (route) =>
-    route.fulfill({ json: long }),
-  );
-  if (!nextToo) return;
-  await page.route("**/content/systemes/boucles/notes*", (route) =>
-    route.fulfill({
-      json: route.request().url().includes(".status.")
-        ? { formatVersion: 1, state: "ready", calls: [] }
-        : long,
-    }),
-  );
-}
-
-function consoleErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("console", (message) => {
-    // The browser asks for an icon the app does not have
-    const icon = message.location().url.endsWith("/favicon.ico");
-    if (message.type() === "error" && !icon) errors.push(message.text());
-  });
-  page.on("pageerror", (error) => errors.push(error.message));
-  return errors;
-}
+import {
+  color,
+  consoleErrors,
+  element,
+  overflow,
+  serveLongSheet,
+} from "./support.ts";
 
 const address = "/#/systemes/introduction";
 const title = (page: Page) => page.getByRole("heading", { level: 2 });
@@ -283,7 +206,7 @@ test("keeps the current entry in view in a long list", async ({ page }) => {
   );
   await page.goto(`${address}/30`);
 
-  await expect(page.locator("[aria-current=step]")).toBeInViewport();
+  await expect(page.locator(".rail [aria-current=step]")).toBeInViewport();
   expect(await scrolled(page)).toBe(0);
 });
 
@@ -299,16 +222,15 @@ test("puts the rail above the section on a narrow window", async ({ page }) => {
     expect(rail && main && rail.y + rail.height <= main.y).toBe(true);
     await expect(
       page.getByRole("navigation", { name: "Sections" }),
-    ).toBeVisible();
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      ),
-    ).toBe(0);
+    ).toHaveCount(0);
+    await expect(page.locator(".bar")).toBeVisible();
+    expect(await overflow(page)).toBe(0);
   }
 
   await page.setViewportSize({ width: 900, height: 844 });
   expect((await page.locator(".rail").boundingBox())?.width).toBe(340);
+  await expect(page.locator(".bar")).toBeHidden();
+  await expect(
+    page.getByRole("navigation", { name: "Sections" }),
+  ).toBeVisible();
 });
