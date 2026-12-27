@@ -281,8 +281,8 @@ Transitions de vue du navigateur ; sans elles, l'écran change net.
 **Contraste.** Tout texte atteint 4,5:1 dans les deux thèmes, le filigrane décoratif excepté. Minima calculés : texte `field-ink` sur aplat 8,8 (clair) et 7,2 (sombre) ; `mute` sur `tint` 5,3 ; `bad` sur `tint` 5,7. En clair, un aplat sur `bg` reste sous 3:1 (1,5 au plus bas) : une étape ou une puce colorée ne porte jamais seule une information.
 
 **Clavier.**
-- Flèches gauche et droite : section précédente ou suivante, sans effet avec Alt, Ctrl ou Méta, ni dans un champ ou un tableau.
-- Tous les liens et boutons s'atteignent par Tab ; Échap ferme le sommaire.
+- Flèches gauche et droite : section précédente ou suivante, sans effet avec Maj, Alt, Ctrl ou Méta, ni dans un champ, un tableau ou une formule.
+- Tous les liens et boutons s'atteignent par Tab ; Échap ferme le sommaire. Si un changement de section retire l'élément qui avait le focus, la nouvelle section le reçoit, sans contour.
 - Focus : contour de 3 px, décalé de 3 px, dans la couleur du texte de la surface : `ink` sur `bg`, `field-ink` sur un aplat (rail, sommaire), `white` sur la barre du téléphone.
 
 **Lecteurs d'écran.** Sources précédées de « Source : » ; section courante marquée `aria-current="step"` ; listes de sections nommées « Sections » ; flèches de la barre nommées « Section précédente » et « Section suivante » ; icônes, bandes, numéros, étapes et carrés d'attente masqués ; en-têtes de tableau conservés au téléphone, visuellement masqués.

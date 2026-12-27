@@ -144,3 +144,17 @@ Status: built
 **Human step:** the student fills the OKR-6 grid above (E05-REQ-16); each "non" becomes a bug.
 
 **Residual risks:** animations checked by name, not by eye; not checked on real courses nor in Chromium (CI). A click during a transition (about 0.4 s) may be ignored by the browser. A slow server leaves the old screen still for a few seconds.
+
+## Code Review
+
+### 2026-12-27
+
+Whole epic E05. 0 `decision-needed`, 9 `patch` (plus one DESIGN.md wording), 1 `defer`, 2 rejected. Minor findings were left open.
+
+- [x] [Review][Patch] Focus lost and section unannounced after a keyboard change [src/ui/notes/SheetScreen.tsx]
+- [x] [Review][Patch] Wide formula not focusable, arrows changed section [src/ui/notes/Notes.tsx]
+- [x] [Review][Patch] Missing tests: dark focus outlines, no removal notice, seventh chapter colour, element shapes, mark on the course title, contrast [e2e, tests/ui]
+- [x] [Review][Patch] Literal-colour scan missed JSX attributes [tests/ui/design.test.ts]
+- [x] [Review][Defer] No `frame-ancestors` nor `Cross-Origin-Resource-Policy` [src/server/server.ts:151] — deferred: pre-existing
+
+Rejected: empty OKR-6 grid (human step by design); e-mail in commit metadata (not in the diff, the user's choice).

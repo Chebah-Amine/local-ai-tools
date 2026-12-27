@@ -194,6 +194,14 @@ test("waits with four squares, still when motion is reduced", async ({
   await expect(squares.first()).toHaveCSS("animation-name", "none");
 });
 
+test("marks the title of a course whose split failed", async ({ page }) => {
+  await page.goto("/#/finance");
+
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "découpage échoué",
+  );
+});
+
 test("says that a course has no chapter", async ({ page }) => {
   await page.route("**/content/finance/course.json", async (route) => {
     const course = await (await route.fetch()).json();

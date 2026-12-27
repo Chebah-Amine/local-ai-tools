@@ -501,6 +501,11 @@ a.tile:hover .big {
   background: var(--c);
 }
 
+/* Focused by script only, to be read: it is not a control */
+.sheet article:focus {
+  outline: none;
+}
+
 .count {
   margin: var(--space-8) 0 0;
   color: var(--color-mute);

@@ -8,7 +8,8 @@ import { Inline, Section } from "./Notes.tsx";
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 
 /** Where the arrow keys already have a use. */
-const OWN_ARROWS = "input, select, textarea, [contenteditable], .table";
+const OWN_ARROWS =
+  "input, select, textarea, [contenteditable], .table, .formula";
 
 /** Left and Right go to the previous and next section, within the chapter. */
 function useArrowKeys(at: number, total: number, address: string) {
@@ -26,6 +27,23 @@ function useArrowKeys(at: number, total: number, address: string) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [at, total, address]);
+}
+
+/**
+ * A change of section can remove what had the focus, the next card first of
+ * all: the new section then takes it, so that it is read and Tab goes on there.
+ */
+function useSectionFocus(at: number) {
+  const article = useRef<HTMLElement>(null);
+  const shown = useRef(at);
+  useEffect(() => {
+    if (shown.current === at) return;
+    shown.current = at;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    article.current?.focus({ preventScroll: true });
+  }, [at]);
+  return article;
 }
 
 type SectionsProps = {
@@ -141,6 +159,7 @@ export function SheetScreen({ slug, chapterId, chapter, section }: Props) {
   const list = useRef<HTMLElement>(null);
 
   useArrowKeys(at, total, address);
+  const article = useSectionFocus(at);
 
   // The current entry in the middle of the list, which scrolls on its own
   useEffect(() => {
@@ -186,8 +205,13 @@ export function SheetScreen({ slug, chapterId, chapter, section }: Props) {
                 <i key={index} className={index < at ? "step on" : "step"} />
               ))}
             </div>
-            {/* A new article per section: no focus or scroll is carried over */}
-            <article key={at}>
+            {/* A new article per section: no scroll is carried over */}
+            <article
+              key={at}
+              ref={article}
+              tabIndex={-1}
+              aria-label={`Section ${at} sur ${total}`}
+            >
               <p className="count">
                 Section {at} sur {total}
               </p>

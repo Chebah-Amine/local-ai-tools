@@ -143,6 +143,12 @@ test("draws the elements in the colour of the chapter", async ({ page }) => {
     "outline-color",
     color("field-ink"),
   );
+  // Light "ink" equals "field-ink": only the dark theme tells them apart
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator(".rail li a").first()).toHaveCSS(
+    "outline-color",
+    color("field-ink-dark"),
+  );
   await page.waitForLoadState("networkidle");
   expect(errors).toEqual([]);
 });
@@ -233,4 +239,63 @@ test("puts the rail above the section on a narrow window", async ({ page }) => {
   await expect(
     page.getByRole("navigation", { name: "Sections" }),
   ).toBeVisible();
+});
+
+test("gives the focus to the section that replaces the focused card", async ({
+  page,
+}) => {
+  await serveLongSheet(page, false);
+  await page.goto(address);
+  const card = page.getByRole("link", { name: "Section suivante" });
+
+  await card.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByRole("article", { name: "Section 2 sur 3" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("region", { name: "Tableau" })).toBeFocused();
+});
+
+test("leaves the arrows to a focused formula", async ({ page }) => {
+  await page.goto(address);
+  const formula = page.getByRole("region", { name: "Formule" });
+
+  await formula.focus();
+  await expect(formula).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+
+  await expect(page).toHaveURL(/introduction$/);
+});
+
+test("tells the elements apart by their shape (E05-REQ-10)", async ({
+  page,
+}) => {
+  await page.goto(address);
+
+  await expect(page.locator(".complement")).toHaveCSS("border-style", "dashed");
+  await expect(page.locator(".correction")).toHaveCSS("border-style", "solid");
+  await expect(page.locator(".element .pitfall")).toHaveCSS(
+    "background-color",
+    color("pitfall-bg"),
+  );
+  await expect(page.locator(".element:not(.correction) dl")).toHaveCSS(
+    "background-color",
+    color("chapter-1-tint"),
+  );
+  const said = await page.locator(".said").boundingBox();
+  const fix = await page.locator(".fix").boundingBox();
+  expect(said && fix && said.x + said.width <= fix.x).toBe(true);
+});
+
+test("has no removal notice when nothing was removed", async ({ page }) => {
+  await serveLongSheet(page, false);
+  await page.route("**/content/systemes/introduction/notes.status.json", (r) =>
+    r.fulfill({ json: { formatVersion: 1, state: "ready", calls: [] } }),
+  );
+  await page.goto(address);
+
+  await expect(page.locator(".rail .support")).toHaveText("Fiche : prêt");
+  await expect(page.locator(".removals")).toHaveCount(0);
 });

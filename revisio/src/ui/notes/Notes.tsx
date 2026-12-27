@@ -42,14 +42,19 @@ function Formula({ latex }: { latex: string }) {
   const mathML = toMathML(latex);
   if (mathML === undefined) {
     return (
-      <pre className="formula">
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls
+      <pre className="formula" tabIndex={0}>
         <code>{latex}</code>
       </pre>
     );
   }
   return (
-    <div
+    // Focusable, so that the arrow keys can scroll a wide formula
+    <section
       className="formula"
+      aria-label="Formule"
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls
+      tabIndex={0}
       // biome-ignore lint/security/noDangerouslySetInnerHtml: MathML written by KaTeX with `trust: false`
       dangerouslySetInnerHTML={{ __html: mathML }}
     />

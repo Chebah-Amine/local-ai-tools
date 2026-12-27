@@ -68,6 +68,17 @@ test("goes through a whole sheet with the bar and the drawer", async ({
   expect(errors).toEqual([]);
 });
 
+test("outlines the drawer in its own text colour in dark", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await serveLongSheet(page, false);
+  await page.goto(address);
+
+  await openDrawer(page, "1 / 3");
+  await page.keyboard.press("Tab");
+  const focused = drawer(page).locator("a:focus-visible");
+  await expect(focused).toHaveCSS("outline-color", color("field-ink-dark"));
+});
+
 test("outlines in white on the bar", async ({ page }) => {
   await serveLongSheet(page, false);
   await page.goto(`${address}/2`);

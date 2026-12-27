@@ -49,8 +49,18 @@ const code = (file: string) =>
     .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "")
     .replace(/@font-face\s*\{[^}]*\}/g, "");
 
-const COLOUR =
-  /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|(?<=:[^;{}]*)(?<![-\w.])(white|black|red|green|blue|gr[ae]y|orange|yellow|purple|pink|brown|cyan|magenta|lime|navy|teal|olive|maroon|silver|gold|crimson|coral|salmon|khaki|indigo|violet|beige|ivory|tomato|orchid|plum|tan)(?![-\w])/i;
+const NAMED =
+  "white|black|red|green|blue|gr[ae]y|orange|yellow|purple|pink|brown|cyan|magenta|lime|navy|teal|olive|maroon|silver|gold|crimson|coral|salmon|khaki|indigo|violet|beige|ivory|tomato|orchid|plum|tan";
+/** A hex or function, a named colour after a `:` or in a JSX attribute. */
+const COLOUR = new RegExp(
+  [
+    "#[0-9a-f]{3,8}\\b",
+    "\\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\\(",
+    `(?<=:[^;{}]*)(?<![-\\w.])(${NAMED})(?![-\\w])`,
+    `\\b(fill|stroke|color)=\\{?["'](${NAMED})["']`,
+  ].join("|"),
+  "i",
+);
 const FONT = /(font-family|fontFamily|font)\s*:(?!\s*(var\(|inherit))/;
 const DURATION = /(?<![\w.-])\d*\.?\d+m?s\b/;
 
@@ -85,9 +95,56 @@ describe("design values", () => {
   it("finds the literals it looks for", () => {
     expect("a { color: #fff }").toMatch(COLOUR);
     expect("a { color: white }").toMatch(COLOUR);
+    expect('<path stroke="white" />').toMatch(COLOUR);
+    expect('<path fill={"red"} />').toMatch(COLOUR);
+    expect('<path stroke="currentColor" fill="none" />').not.toMatch(COLOUR);
     expect("a { font-family: serif }").toMatch(FONT);
     expect("a { font-family: var(--type-body-font-family) }").not.toMatch(FONT);
     expect("a { transition: all .3s }").toMatch(DURATION);
+  });
+
+  const chapters = [1, 2, 3, 4, 5, 6];
+  /** Every pair of text and ground the style sheet draws. */
+  const pairs: [string, string][] = [
+    ["ink", "bg"],
+    ["ink", "soft"],
+    ["mute", "bg"],
+    ["mute", "soft"],
+    ["bg", "bad"],
+    ["white", "field-ink"],
+    ["white", "bar-bg"],
+    ["pitfall-ink", "pitfall-bg"],
+    ...chapters.flatMap((n): [string, string][] => [
+      ["field-ink", `chapter-${n}`],
+      ["ink", `chapter-${n}-tint`],
+      ["bad", `chapter-${n}-tint`],
+      [`chapter-${n}`, "pitfall-bg"],
+    ]),
+  ];
+
+  /** Relative luminance, as WCAG 2 defines it. */
+  function luminance(name: string): number {
+    const hex = (DESIGN.colors as Record<string, string>)[name] ?? "";
+    const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
+      const value = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+      return value <= 0.04045
+        ? value / 12.92
+        : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  it.each(
+    pairs.flatMap(([text, ground]) => [
+      [text, ground],
+      [`${text}-dark`, `${ground}-dark`],
+    ]),
+  )("reads %s on %s at 4.5:1 (E05-REQ-14)", (text, ground) => {
+    const [low = 0, high = 0] = [luminance(text), luminance(ground)].sort(
+      (a, b) => a - b,
+    );
+
+    expect((high + 0.05) / (low + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("uses the phone breakpoint in the media query", () => {
