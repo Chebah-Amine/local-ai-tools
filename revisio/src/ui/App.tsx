@@ -1,28 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { Support } from "../format/supports.ts";
-import {
-  type CourseView,
-  type Fetch,
-  loadLibrary,
-  type SupportState,
-} from "./library.ts";
+import { type CourseView, type Fetch, loadLibrary } from "./library.ts";
 import { type ChapterView, loadChapter } from "./notes/chapter.ts";
 import { Notes } from "./notes/Notes.tsx";
-
-const SUPPORT_NAMES: Record<Support, string> = {
-  notes: "Fiche",
-  diagrams: "Schémas",
-  quiz: "QCM",
-  cards: "Cartes",
-};
-
-const STATE_NAMES: Record<SupportState, string> = {
-  "to-generate": "à générer",
-  ready: "prêt",
-  failed: "échoué",
-  "update-failed": "échec de la mise à jour",
-  "to-regenerate": "à régénérer",
-};
+import { CourseChapters, SupportLine } from "./screens/CourseChapters.tsx";
+import { CourseList } from "./screens/CourseList.tsx";
+import { Loading, Message, Unreachable } from "./screens/Message.tsx";
 
 const FETCH_TIMEOUT_MS = 10_000;
 
@@ -41,119 +23,15 @@ function useHash(): string {
   );
 }
 
-function CourseMarks({ course }: { course: CourseView }) {
-  return (
-    <>
-      {course.splitFailed && <span className="mark">découpage échoué</span>}
-      {course.toRegenerate && <span className="mark">à régénérer</span>}
-    </>
-  );
-}
-
-function CourseList({ courses }: { courses: CourseView[] }) {
-  if (courses.length === 0) {
-    return (
-      <p>
-        Aucun cours pour l'instant. Placez les fichiers d'un cours dans{" "}
-        <code>cours/&lt;dossier&gt;/</code>, puis lancez{" "}
-        <code>npm run generate -- &lt;course-slug&gt;</code>.
-      </p>
-    );
-  }
-  return (
-    <ul>
-      {courses.map((course) => (
-        <li key={course.slug}>
-          <a href={`#/${course.slug}`}>{course.title}</a>
-          <CourseMarks course={course} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Unreachable() {
-  return (
-    <p role="alert">
-      Impossible de lire les cours. Vérifiez que Revisio est toujours ouvert,
-      puis rechargez la page.
-    </p>
-  );
-}
-
-function SupportLine({
-  support,
-  state,
-}: {
-  support: Support;
-  state: SupportState;
-}) {
-  return (
-    <>
-      {SUPPORT_NAMES[support]} :{" "}
-      <span className={`state ${state}`}>{STATE_NAMES[state]}</span>
-    </>
-  );
-}
-
-function hasSheet({ supports }: CourseView["chapters"][number]): boolean {
-  return supports.some(
-    ({ support, state }) =>
-      support === "notes" && (state === "ready" || state === "update-failed"),
-  );
-}
-
-function CourseChapters({ course }: { course: CourseView }) {
-  return (
-    <>
-      <h2>
-        {course.title}
-        <CourseMarks course={course} />
-      </h2>
-      {course.chapters.length === 0 ? (
-        <p>Aucun chapitre à afficher.</p>
-      ) : (
-        <ol>
-          {course.chapters.map((chapter) => (
-            <li key={chapter.id}>
-              <h3>
-                {hasSheet(chapter) ? (
-                  <a href={`#/${course.slug}/${chapter.id}`}>{chapter.title}</a>
-                ) : (
-                  chapter.title
-                )}
-              </h3>
-              <ul className="supports">
-                {chapter.supports.map(({ support, state }) => (
-                  <li key={support}>
-                    <SupportLine support={support} state={state} />
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ol>
-      )}
-    </>
-  );
-}
-
 function Page({ library, slug }: { library: Library; slug: string }) {
-  if (library === "loading") return <p>Chargement…</p>;
+  if (library === "loading") return <Loading />;
   if (library === "unreachable") return <Unreachable />;
   if (!slug) return <CourseList courses={library} />;
   const course = library.find((item) => item.slug === slug);
-  return (
-    <>
-      <nav>
-        <a href="#/">Tous les cours</a>
-      </nav>
-      {course ? (
-        <CourseChapters course={course} />
-      ) : (
-        <p>Ce cours n'existe pas.</p>
-      )}
-    </>
+  return course ? (
+    <CourseChapters course={course} />
+  ) : (
+    <Message title="Ce cours n'existe pas." back />
   );
 }
 
@@ -173,24 +51,23 @@ function ChapterPage({ slug, chapterId }: { slug: string; chapterId: string }) {
     );
   }, [slug, chapterId]);
 
-  if (chapter === "loading") return <p>Chargement…</p>;
+  if (chapter === "loading") return <Loading />;
   if (chapter === "unreachable") return <Unreachable />;
   if (chapter === "unknown" || chapter === "unreadable") {
     return (
-      <>
-        <nav>
-          <a href="#/">Tous les cours</a>
-        </nav>
-        <p>
-          {chapter === "unknown"
+      <Message
+        title={
+          chapter === "unknown"
             ? "Ce chapitre n'existe pas."
-            : "Ce cours est à régénérer."}
-        </p>
-      </>
+            : "Ce cours est à régénérer."
+        }
+        back
+      />
     );
   }
   return (
-    <>
+    <div className="reading">
+      <h1 className="brand">Revisio</h1>
       <nav>
         <a href={`#/${slug}`}>{chapter.courseTitle}</a>
       </nav>
@@ -200,7 +77,7 @@ function ChapterPage({ slug, chapterId }: { slug: string; chapterId: string }) {
         <SupportLine support="notes" state={chapter.state} />
       </p>
       {chapter.sheet && <Notes sheet={chapter.sheet} />}
-    </>
+    </div>
   );
 }
 
@@ -217,8 +94,7 @@ export function App() {
   }, [onList]);
 
   return (
-    <main>
-      <h1>Revisio</h1>
+    <main className="page">
       {chapterId ? (
         <ChapterPage
           key={`${slug}/${chapterId}`}

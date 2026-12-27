@@ -111,6 +111,6 @@ test("says that the server cannot be reached", async ({ page }) => {
   await page.goto("/#/systemes/introduction");
 
   await expect(page.getByRole("alert")).toContainText(
-    "Impossible de lire les cours.",
+    "Impossible de lire les cours",
   );
 });

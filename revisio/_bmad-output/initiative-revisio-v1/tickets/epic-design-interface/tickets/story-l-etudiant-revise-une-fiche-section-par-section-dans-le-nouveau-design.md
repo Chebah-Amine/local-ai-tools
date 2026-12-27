@@ -60,3 +60,4 @@ Verify: Ouvrir un chapitre synthétique, parcourir ses sections au clavier et au
 - Risque `medium` : la fiche est l'écran de révision principal.
 - La carte « Chapitre suivant » dépend de la fiche du chapitre suivant ; la lire ne doit pas ajouter d'erreur console à l'ouverture d'une fiche.
 - Maquette de référence, hors git et jamais commitée : `work/_design/direction-b.html`.
+- 5.1 laisse : remonter en haut de page à tout changement d'adresse (seule la fiche le fait ; DESIGN.md#Navigation). La fiche garde sa mise en page d'avant, h3 et tailles dans app.css sous .reading.
