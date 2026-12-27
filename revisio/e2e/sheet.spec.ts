@@ -195,11 +195,14 @@ test("shows the rail alone without a sheet", async ({ page }) => {
     ["archetypes", "à régénérer"],
   ] as const) {
     await page.goto(`/#/systemes/${chapter}`);
-    await expect(page.locator(".rail .support")).toHaveText(`Fiche : ${state}`);
+    await expect(page.locator(".rail .support")).toHaveText([
+      `Fiche : ${state}`,
+      "Schémas : à générer",
+    ]);
     await expect(page.locator(".rail nav")).toHaveCount(0);
     await expect(page.getByRole("main")).toBeEmpty();
     // Red is kept for the tiles: it lacks contrast on a chapter colour
-    await expect(page.locator(".rail .support b")).toHaveCSS(
+    await expect(page.locator(".rail .support b").first()).toHaveCSS(
       "color",
       color("field-ink"),
     );
@@ -300,6 +303,8 @@ test("has no removal notice when nothing was removed", async ({ page }) => {
   );
   await page.goto(address);
 
-  await expect(page.locator(".rail .support")).toHaveText("Fiche : prêt");
+  await expect(page.locator(".rail .support").first()).toHaveText(
+    "Fiche : prêt",
+  );
   await expect(page.locator(".removals")).toHaveCount(0);
 });

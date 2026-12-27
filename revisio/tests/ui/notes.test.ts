@@ -24,6 +24,28 @@ const course = (block: Block): SheetElement => ({
 });
 
 describe("Section", () => {
+  it("shows a diagram after its element, named and sourced", () => {
+    const diagram = {
+      id: "d1",
+      title: "La boucle",
+      alt: "Une **boucle** : deux `flux`",
+      sources: ["diapo 5"],
+      correction: true,
+      light: "data:light",
+      dark: "data:dark",
+    };
+    const block = { kind: "paragraph" as const, text: "Avant." };
+
+    const markup = render([
+      { ...course(block), diagrams: [diagram] },
+      { ...course(block), id: "e2" },
+    ]);
+
+    expect(markup).toMatch(
+      /Avant\..*<figure.*La boucle.*Correction.*<source[^>]*dark[^>]*data:dark.*<img[^>]*alt="Une boucle\u00a0: deux flux".*diapo 5.*<\/figure>.*Avant\./,
+    );
+  });
+
   it.each<[Block, string]>([
     [{ kind: "paragraph", text: "Un **mot**." }, "<strong>mot</strong>"],
     [{ kind: "paragraph", text: "**`x`**" }, "<strong><code>x</code></strong>"],

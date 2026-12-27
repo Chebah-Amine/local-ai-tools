@@ -31,3 +31,9 @@ export function parseInline(text: string): Segment[] {
   }
   return segments;
 }
+
+/** The text without its markers, where no markup can be shown. */
+export const plainText = (text: string): string =>
+  parseInline(text)
+    .map(({ kind, text }) => (kind === "bold" ? plainText(text) : text))
+    .join("");

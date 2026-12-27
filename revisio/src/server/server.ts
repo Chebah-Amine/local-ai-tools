@@ -148,7 +148,8 @@ function send(
       "Content-Length": Buffer.byteLength(body),
     }),
     // Nothing comes from the Internet, and a new generation shows on reload
-    "Content-Security-Policy": "default-src 'self'",
+    // Diagrams are images of `data:` addresses
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:",
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store",
     ...(status === 405 ? { Allow: "GET, HEAD" } : {}),

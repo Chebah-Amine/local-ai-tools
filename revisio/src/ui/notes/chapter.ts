@@ -4,6 +4,11 @@ import {
   courseSchema,
   idSchema,
 } from "../../format/course.ts";
+import {
+  type DiagramHue,
+  type Diagrams,
+  wrapDiagram,
+} from "../../format/diagrams.ts";
 import type { Block, Source } from "../../format/element.ts";
 import { type Notes, notesSchema } from "../../format/notes.ts";
 import {
@@ -11,12 +16,31 @@ import {
   isReadable,
   orderedChapters,
   read,
+  readDiagrams,
   readSupport,
   type SupportState,
 } from "../library.ts";
 
+/** A diagram ready to display, its two themes as image addresses. */
+export type SheetDiagram = {
+  id: string;
+  title: string;
+  alt: string;
+  /** Labels of the sources of the cited elements. */
+  sources: string[];
+  /** Whether it cites a correction. */
+  correction: boolean;
+  light: string;
+  dark: string;
+};
+
 /** An element ready to display: its sources are the labels the student reads. */
-export type SheetElement = { id: string; block: Block } & (
+export type SheetElement = {
+  id: string;
+  block: Block;
+  /** The diagrams whose last cited element this is. */
+  diagrams?: SheetDiagram[];
+} & (
   | { nature: "course"; sources: string[] }
   | { nature: "complement" }
   | {
@@ -42,6 +66,8 @@ export type ChapterView = {
   /** The course file its slide positions belong to. */
   document: string;
   state: SupportState;
+  /** Absent when they cannot be asked for. */
+  diagramsState?: SupportState;
   rank: number;
   /** The following chapter, only when a sheet with one to show has it too. */
   next?: NextChapter;
@@ -73,6 +99,41 @@ function sourceLabel(
   const place = places.get(slide ?? "");
   if (!place) return "diapo introuvable";
   return location === "slide" ? place : `notes de la ${place}`;
+}
+
+const imageUrl = (svg: string) =>
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+/**
+ * Attaches each diagram to the last element it cites, in sheet order. One that
+ * cites a complement or an unknown element, or cannot be drawn, is left out.
+ */
+function placeDiagrams(
+  sections: Sheet["sections"],
+  diagrams: Diagrams["diagrams"],
+  hue: DiagramHue,
+): void {
+  const elements = sections.flatMap((section) => section.elements);
+  for (const { id, title, alt, svg, elements: cited } of diagrams) {
+    const found = elements.filter((element) => cited.includes(element.id));
+    const last = found.at(-1);
+    const sourced = found.filter((element) => element.nature !== "complement");
+    if (!last || sourced.length !== new Set(cited).size) continue;
+    try {
+      const diagram: SheetDiagram = {
+        id,
+        title,
+        alt,
+        sources: [...new Set(sourced.flatMap((element) => element.sources))],
+        correction: sourced.some((element) => element.nature === "correction"),
+        light: imageUrl(wrapDiagram(svg, hue, "light")),
+        dark: imageUrl(wrapDiagram(svg, hue, "dark")),
+      };
+      last.diagrams = [...(last.diagrams ?? []), diagram];
+    } catch {
+      // The sheet is read without it
+    }
+  }
 }
 
 function sheetSections(notes: Notes, course: Course): Sheet["sections"] {
@@ -139,20 +200,30 @@ export async function loadChapter(
     "notes",
     notesSchema,
   );
+  const readable = data && isReadable(state) ? data : undefined;
+  const diagrams = await readDiagrams(fetch, `${slug}/${chapter.id}`, readable);
   const view = {
     courseTitle: course.value.title,
     title: chapter.title,
     document: chapter.document,
     state,
+    ...(diagrams && { diagramsState: diagrams.state }),
     rank,
   };
-  if (!data || !isReadable(state)) return view;
+  if (!readable) return view;
+  const sections = sheetSections(readable, course.value);
+  placeDiagrams(
+    sections,
+    diagrams?.diagrams ?? [],
+    // The colour of the chapter, as the class of `hue` gives the page
+    ((rank % 6) + 1) as DiagramHue,
+  );
   const next = await nextWithSheet(fetch, slug, chapters[rank + 1], rank + 1);
   return {
     ...view,
     ...(next && { next }),
     sheet: {
-      sections: sheetSections(data, course.value),
+      sections,
       // The last attempt counted the removals of a version it did not publish
       removals: state === "ready" ? (status?.removals ?? 0) : "unknown",
     },

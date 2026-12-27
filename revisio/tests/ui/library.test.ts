@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { notesHash } from "../../src/format/diagrams.ts";
+import { notesSchema } from "../../src/format/notes.ts";
 import { loadLibrary } from "../../src/ui/library.ts";
 
 // Serves the given files of `content/`; a string is sent as it is
@@ -8,7 +10,7 @@ function fetchFrom(files: Record<string, unknown>) {
   ];
   const all: Record<string, unknown> = { "index.json": { courses }, ...files };
   return async (url: string) => {
-    const file = all[url.replace("/content/", "")];
+    const file = all[url.replace("/content/", "").replace("?optional", "")];
     if (file === undefined) return new Response("", { status: 404 });
     return new Response(typeof file === "string" ? file : JSON.stringify(file));
   };
@@ -65,12 +67,29 @@ const notes = (formatVersion = 1) => ({
   ],
 });
 
-async function stateOfNotes(files: Record<string, unknown>) {
+const diagrams = (hash: string, formatVersion = 1) => ({
+  formatVersion,
+  notes: hash,
+  diagrams: [
+    {
+      id: "d1",
+      title: "T",
+      idea: "I",
+      alt: "A",
+      elements: ["e1"],
+      svg: '<svg viewBox="0 0 760 100"></svg>',
+    },
+  ],
+});
+
+async function supportsOf(files: Record<string, unknown>) {
   const [loaded] = await loadLibrary(
     fetchFrom({ "c/course.json": course("C"), ...files }),
   );
   return loaded?.chapters[0]?.supports;
 }
+
+const current = await notesHash(notesSchema.parse(notes()));
 
 describe("library", () => {
   it("lists each course with its own chapters only", async () => {
@@ -130,20 +149,71 @@ describe("library", () => {
     ["invalid schema", { state: "ready" }, notes(), "to-regenerate"],
   ])("states a chapter with %s", async (_, statusFile, notesFile, state) => {
     expect(
-      await stateOfNotes({
+      await supportsOf({
         "c/one/notes.status.json": statusFile,
         "c/one/notes.json": notesFile,
       }),
-    ).toEqual([{ support: "notes", state }]);
+    ).toEqual([
+      { support: "notes", state },
+      { support: "diagrams", state: "to-generate" },
+    ]);
+  });
+
+  const ready = status("ready");
+  const failed = status("failed");
+
+  it.each([
+    ["no file", undefined, undefined, "to-generate"],
+    ["a current file", ready, diagrams(current), "ready"],
+    ["a stale file", ready, diagrams("old"), "to-generate"],
+    ["a failure and a stale file", failed, diagrams("old"), "to-generate"],
+    ["a failure without file", failed, undefined, "failed"],
+    ["a failed update", failed, diagrams(current), "update-failed"],
+    ["an unknown version", ready, diagrams(current, 999), "to-regenerate"],
+    ["an invalid file", ready, "{", "to-regenerate"],
+  ])("states the diagrams with %s", async (_, statusFile, file, state) => {
+    const supports = await supportsOf({
+      "c/one/notes.status.json": ready,
+      "c/one/notes.json": notes(),
+      "c/one/diagrams.status.json": statusFile,
+      "c/one/diagrams.json": file,
+    });
+
+    expect(supports?.[1]).toEqual({ support: "diagrams", state });
+  });
+
+  it("states diagrams without a readable sheet as to generate", async () => {
+    const supports = await supportsOf({
+      "c/one/diagrams.status.json": ready,
+      "c/one/diagrams.json": diagrams(current),
+    });
+
+    expect(supports?.[1]?.state).toBe("to-generate");
+  });
+
+  it("keeps the list when a diagram file cannot be fetched", async () => {
+    const files = fetchFrom({
+      "c/course.json": course("C"),
+      "c/one/notes.status.json": ready,
+      "c/one/notes.json": notes(),
+    });
+
+    const [loaded] = await loadLibrary(async (url) =>
+      url.includes("/diagrams") ? Promise.reject(new TypeError()) : files(url),
+    );
+
+    expect(loaded?.chapters[0]?.supports).toEqual([
+      { support: "notes", state: "ready" },
+    ]);
   });
 
   it("reads a file that starts with a byte order mark", async () => {
     expect(
-      await stateOfNotes({
+      await supportsOf({
         "c/one/notes.status.json": `\uFEFF${JSON.stringify(status("ready"))}`,
         "c/one/notes.json": notes(),
       }),
-    ).toEqual([{ support: "notes", state: "ready" }]);
+    ).toContainEqual({ support: "notes", state: "ready" });
   });
 
   it("marks a failed split, with or without course.json", async () => {

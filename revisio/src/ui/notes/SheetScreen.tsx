@@ -3,7 +3,8 @@ import { SupportLine } from "../screens/CourseChapters.tsx";
 import { hue, morphName } from "../screens/hue.ts";
 import { Icon } from "../screens/Icon.tsx";
 import type { ChapterView, Sheet } from "./chapter.ts";
-import { Inline, Section } from "./Notes.tsx";
+import { Section } from "./Notes.tsx";
+import { Inline } from "./text.tsx";
 
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 
@@ -188,6 +189,11 @@ export function SheetScreen({ slug, chapterId, chapter, section }: Props) {
           <p>
             <SupportLine support="notes" state={chapter.state} />
           </p>
+          {chapter.diagramsState && (
+            <p>
+              <SupportLine support="diagrams" state={chapter.diagramsState} />
+            </p>
+          )}
           {sheet && <Removals removals={sheet.removals} />}
         </div>
         {sheet && (

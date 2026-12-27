@@ -22,11 +22,11 @@ test("shows the chapters of one course with the state of their notes", async ({
   await expect(page).toHaveURL(/#\/systemes$/);
   // Each tile starts with its big number
   await expect(page.locator("ol > li")).toHaveText([
-    "1IntroductionFiche : prêt",
-    "2BouclesFiche : à générer",
-    "3Stocks et fluxFiche : échoué",
-    "4DélaisFiche : échec de la mise à jour",
-    "5ArchétypesFiche : à régénérer",
+    "1IntroductionFiche : prêtSchémas : à générer",
+    "2BouclesFiche : à générerSchémas : à générer",
+    "3Stocks et fluxFiche : échouéSchémas : à générer",
+    "4DélaisFiche : échec de la mise à jourSchémas : à générer",
+    "5ArchétypesFiche : à régénérerSchémas : à générer",
   ]);
   await expect(page.getByText("Chapitre retiré")).toHaveCount(0);
   await expect(page.getByText("Bilan")).toHaveCount(0);
