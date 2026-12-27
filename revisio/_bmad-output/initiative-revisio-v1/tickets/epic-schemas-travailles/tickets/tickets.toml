@@ -1,0 +1,81 @@
+# Stories of E02, in build order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Le gras dans un mot s'affiche, et les styles sont rangés par écran"
+description = "La fiche affiche le gras placé dans un mot, et `app.css` est découpé par écran avant le premier écran de schéma."
+verify = "Une fiche synthétique avec `**C**omprendre` et `x**2 + y**2` affiche « C » en gras et la puissance telle quelle ; les parcours existants passent."
+covers = ["E02-REQ-24", "E02-REQ-25"]
+okrs = ["OKR-5", "OKR-6"]
+invariants = ["INV-5", "INV-13"]
+context = ["_bmad-output/initiative-revisio-v1/ux-system-revisio-v1/DESIGN.md", "_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+references = ["design — _bmad-output/initiative-revisio-v1/ux-system-revisio-v1/DESIGN.md", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-13, AD-16)"]
+after = ["5.3"]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "La commande generate écrit les schémas d'un chapitre, contrôlés par le code"
+description = "`generate` produit, à partir de chaque fiche vérifiée, des schémas en SVG restreint que le code contrôle et habille, sans toucher aux fiches."
+verify = "Sur le cours synthétique avec un faux Claude, `npm run generate -- <cours> --support diagrams` écrit `diagrams.json` et son état, sans aucun appel de fiche."
+covers = ["E02-REQ-01", "E02-REQ-02", "E02-REQ-03", "E02-REQ-04", "E02-REQ-05", "E02-REQ-06", "E02-REQ-07", "E02-REQ-08", "E02-REQ-09", "E02-REQ-14", "E02-REQ-15", "E02-REQ-16"]
+okrs = ["OKR-1", "OKR-4"]
+invariants = ["INV-1", "INV-2", "INV-4", "INV-5", "INV-6", "INV-7", "INV-8", "INV-9", "INV-10", "INV-11"]
+context = ["_bmad-output/initiative-revisio-v1/ux-system-revisio-v1/DESIGN.md", "_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+references = ["design — _bmad-output/initiative-revisio-v1/ux-system-revisio-v1/DESIGN.md", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-4, AD-6, AD-8, AD-10, AD-11, AD-12, AD-16)"]
+after = [1, "1.9", "5.3"]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Chaque schéma est vérifié sur son rendu avant d'être publié"
+description = "Un schéma n'est publié qu'après un rendu dans Edge sans débordement ni chevauchement et un oui d'une relecture de l'image ; seul un schéma refusé est réécrit."
+verify = "Avec un faux rendu et un faux Claude, un schéma qui déborde est réparé puis publié ; un schéma toujours refusé n'est pas publié et le support est `failed`."
+covers = ["E02-REQ-10", "E02-REQ-11", "E02-REQ-12", "E02-REQ-13"]
+okrs = ["OKR-4"]
+invariants = ["INV-1", "INV-7", "INV-9", "INV-10"]
+context = ["_bmad-output/initiative-revisio-v1/ux-system-revisio-v1/DESIGN.md", "_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+references = ["design — _bmad-output/initiative-revisio-v1/ux-system-revisio-v1/DESIGN.md", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-1, AD-9, AD-11)"]
+after = [2]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "L'étudiant voit les schémas dans la fiche"
+description = "Chaque schéma vérifié apparaît dans sa section de fiche, dans la couleur du chapitre, en clair et en sombre, avec son titre et ses sources."
+verify = "Sur le cours synthétique, la fiche montre le schéma stylé sous son élément, en clair puis en sombre, avec la politique de sécurité du serveur."
+covers = ["E02-REQ-17", "E02-REQ-18", "E02-REQ-19", "E02-REQ-20", "E02-REQ-21", "E02-REQ-22"]
+okrs = ["OKR-4", "OKR-5", "OKR-6"]
+invariants = ["INV-2", "INV-3", "INV-4", "INV-5", "INV-10", "INV-12", "INV-13"]
+context = ["_bmad-output/initiative-revisio-v1/ux-system-revisio-v1/DESIGN.md", "_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+references = ["design — _bmad-output/initiative-revisio-v1/ux-system-revisio-v1/DESIGN.md", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-2, AD-3, AD-4, AD-6, AD-8, AD-11, AD-16)"]
+after = [1, 2, "5.3"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "L'étudiant génère les schémas du cours test et les juge"
+description = "L'étudiant lance la vraie génération, d'abord sur un chapitre puis sur le cours test, juge les schémas et les écrans, et relève les tokens. Étape humaine."
+verify = "Les quatre chapitres du cours test ont un jugement oui ou non sur leurs schémas, la grille d'OKR-6 est remplie et les tokens des schémas sont notés."
+covers = ["E02-REQ-23"]
+okrs = ["OKR-4", "OKR-5", "OKR-6"]
+invariants = ["INV-1", "INV-2", "INV-8", "INV-13"]
+context = ["_bmad-output/initiative-revisio-v1/ux-system-revisio-v1/DESIGN.md", "_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
+references = ["design — _bmad-output/initiative-revisio-v1/ux-system-revisio-v1/DESIGN.md", "architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-8, AD-9, AD-10, AD-13)"]
+after = [3, 4]
+hitl = true
+risk = "medium"
+refine = true
