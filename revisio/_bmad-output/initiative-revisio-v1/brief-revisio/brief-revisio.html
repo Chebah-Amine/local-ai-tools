@@ -49,9 +49,9 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 <body>
 <main>
 <header>
-<div class="eyebrow">Brief produit · 20 décembre 2026 · final</div>
+<div class="eyebrow">Brief produit · 27 décembre 2026 · final</div>
 <h1>Revisio</h1>
-<p class="note">Des supports de révision fidèles au cours, dans un format constant, pour une fraction des tokens.</p>
+<p class="note">Des supports de révision fidèles au cours, dans un format constant, avec une interface écrite une seule fois.</p>
 <nav>
 <a href="#resume">Résumé</a><a href="#probleme">Problème</a><a href="#solution">Solution</a><a href="#pistes">Pistes techniques</a><a href="#difference">Ce qui le distingue</a><a href="#succes">Critères de succès</a><a href="#perimetre">Périmètre</a><a href="#vision">Vision</a><a href="#questions">Questions ouvertes</a>
 </nav>
@@ -59,14 +59,14 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 
 <section id="resume" class="summary">
 <h2>Résumé</h2>
-<p>Revisio produit les supports de révision d'un étudiant de master à partir de ses cours : il dépose un cours (PDF, diapos, notes) et obtient fiches, schémas, QCM et cartes mémoire, toujours dans le même format. Aujourd'hui, il demande à Claude un artefact complet par cours : environ 60 000 tokens à chaque fois, et un format qui change d'une génération à l'autre.</p>
+<p>Revisio produit les supports de révision d'un étudiant de master à partir de ses cours : il dépose un cours (PDF, diapos, notes) et obtient fiches, schémas, QCM et cartes mémoire, toujours dans le même format. Aujourd'hui, il demande à Claude une application complète par cours, à partir de ses fiches : 103 465 tokens de sortie mesurés sur le cours test, et un format qui change d'une génération à l'autre.</p>
 <p>L'idée : écrire l'interface une seule fois et ne demander à Claude, pour chaque cours, que le contenu, dans un format de données fixe. Le contenu reste fidèle au cours : chaque élément cite sa source, et les compléments et corrections sont séparés. Les schémas sont la priorité : ils montrent ce que le chapitre cherche à faire comprendre, pas des mots reliés par des flèches.</p>
-<p>La v1 livre, dans cet ordre, une fiche par chapitre, des schémas travaillés, des QCM et des cartes mémoire, testés sur le cours de dynamique des systèmes. Elle réussit si un nouveau cours passe sans toucher à l'interface et coûte 30 à 50 % de tokens de moins (hors schémas). Les exercices sur mesure, la correction en direct par Claude, les TD et le partiel blanc viennent ensuite.</p>
+<p>La v1 livre, dans cet ordre, une fiche par chapitre, le design de l'interface, des schémas travaillés, des QCM et des cartes mémoire, testés sur le cours de dynamique des systèmes. Elle réussit si un nouveau cours passe sans toucher à l'interface et si ses QCM et ses cartes coûtent 30 à 50 % de tokens de moins. Les exercices sur mesure, la correction en direct par Claude, les TD et le partiel blanc viennent ensuite.</p>
 </section>
 
 <section id="probleme">
 <h2>Problème</h2>
-<p>Pour chaque cours, l'étudiant demande à Claude de régénérer un artefact complet : fiche détaillée, cartes mémoire, QCM, exercices, partiel blanc corrigé, schémas. Deux coûts :</p>
+<p>Pour chaque cours, l'étudiant demande à Claude des artefacts séparés : fiches détaillées, partiel blanc corrigé, puis une application complète (cartes mémoire, QCM, exercices, schémas) à partir des fiches. Deux coûts :</p>
 <div class="grid">
 <div class="card"><b>Tokens</b>L'interface (HTML, CSS, logique des quiz et des cartes) est réécrite à chaque cours. L'app « Révisions Archi Tech » fait 1 800 lignes, dont un design system complet.</div>
 <div class="card"><b>Format instable</b>La structure, le style et les types d'exercices varient d'une génération à l'autre.</div>
@@ -143,7 +143,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 
 <section id="difference">
 <h2>Ce qui le distingue</h2>
-<p>L'alternative réelle est le statu quo : redemander à Claude un artefact complet à chaque cours. Revisio garde la qualité de fond de ce statu quo et en retire le coût et l'instabilité.</p>
+<p>L'alternative réelle est le statu quo : redemander à Claude une application complète à chaque cours. Revisio garde la qualité de fond de ce statu quo et en retire l'interface réécrite à chaque cours et l'instabilité.</p>
 <div class="grid">
 <div class="card"><b>Fidèle au cours, vérifiable</b>Chaque élément porte sa source ; compléments et corrections sont séparés.</div>
 <div class="card"><b>Format constant</b>On révise chaque cours dans la même interface.</div>
@@ -159,7 +159,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 <h2>Critères de succès</h2>
 <div class="grid">
 <div class="card"><span class="id">SC-1</span><b>Interface intacte</b>Un nouveau cours donne tous ses supports sans retoucher l'interface.</div>
-<div class="card"><span class="id">SC-2</span><b>Moins de tokens</b>30 à 50 % de moins qu'aujourd'hui (référence : environ 60 000 tokens par artefact complet, estimation de l'utilisateur). Deux scores, avec et sans schémas ; l'objectif porte sur le score sans schémas.</div>
+<div class="card"><span class="id">SC-2</span><b>Moins de tokens</b>30 à 50 % de moins qu'aujourd'hui pour les QCM et les cartes d'un cours, à partir de ses fiches. Référence : environ 56 500 tokens de sortie, la part comparable (interface, cartes et QCM) des 103 465 mesurés pour l'application du cours test. Fiches, détection des chapitres et schémas sont relevés à part, hors objectif : un cours complet, fiches comprises, coûte plus que l'application seule. Calcul et seuils : <a href="../prd-revisio-v1/prd-revisio-v1.html" style="color:var(--accent)">PRD</a>.</div>
 <div class="card"><span class="id">SC-3</span><b>Zéro affirmation sans source</b>Sur 15 affirmations tirées au hasard dans chaque fiche, toutes citent leur source.</div>
 <div class="card"><span class="id">SC-4</span><b>Schémas qui suffisent</b>On révise un chapitre avec ses schémas sans rouvrir les diapos. Chaque schéma montre un processus, un mécanisme ou un exemple du cours. Contre-exemple : le schéma ASCII du partiel blanc.</div>
 <div class="card"><span class="id">SC-5</span><b>Un chapitre sans Claude en direct</b>Réviser un chapitre entier uniquement avec Revisio. Le partiel complet sera le critère de la version avec exercices.</div>
@@ -174,6 +174,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 <h3>V1, par ordre de priorité</h3>
 <ol class="prio">
 <li><span><b>Fiche détaillée par chapitre</b> : un cours en plusieurs chapitres donne une fiche par chapitre.</span></li>
+<li><span><b>Design de l'interface</b> : simple, beau et agréable à relire, appliqué aux écrans de la fiche, puis repris par les supports suivants.</span></li>
 <li><span><b>Schémas</b> travaillés, au niveau de SC-4.</span></li>
 <li><span><b>QCM</b>.</span></li>
 <li><span><b>Cartes mémoire</b>.</span></li>
@@ -194,7 +195,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 
 <section id="vision">
 <h2>Vision</h2>
-<p>Tous les cours du master dans une même app de révision, chacun produit pour une fraction du coût d'aujourd'hui. À terme, Claude sert aussi de correcteur pendant la révision : il corrige un modèle, un schéma ou une réponse libre, toujours à partir du cours.</p>
+<p>Tous les cours du master dans une même app de révision, avec des QCM et des cartes produits pour une fraction du coût d'aujourd'hui. À terme, Claude sert aussi de correcteur pendant la révision : il corrige un modèle, un schéma ou une réponse libre, toujours à partir du cours.</p>
 </section>
 
 <section id="questions">
@@ -202,7 +203,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(-
 <ul>
 <li>Piste technique (a), (b) ou mixte : à trancher à l'étape d'architecture, sur les critères ci-dessus.</li>
 <li>Représentation des schémas dans le format fixe (Mermaid, SVG, description déclarative…) et manière de les vérifier : à l'architecture, avec le choix de piste.</li>
-<li>Mesure de SC-2 : comment compter les tokens d'une génération selon la piste retenue. À fixer à l'architecture, avant le premier cours test.</li>
+<li>Coût des fiches faites hors de Revisio, pour comparer un cours entier : à mesurer par l'étudiant (OQ-7 du PRD).</li>
 <li>Traçabilité des outils concurrents : à vérifier par une recherche seulement si Revisio sort de l'usage personnel.</li>
 </ul>
 </section>

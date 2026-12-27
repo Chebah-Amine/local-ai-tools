@@ -3,7 +3,7 @@ title: 'The application opens the list of courses and their chapters'
 type: feature
 ticket: '10'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: '09ca121bb9e4a54fa1ae5325c173e0dfc0b0feb6'
 route: 'full'
 route_source: 'auto'

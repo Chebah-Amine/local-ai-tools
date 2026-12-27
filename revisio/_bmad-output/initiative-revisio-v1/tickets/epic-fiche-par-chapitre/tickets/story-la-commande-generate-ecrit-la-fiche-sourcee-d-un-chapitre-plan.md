@@ -3,7 +3,7 @@ title: "La commande generate écrit la fiche sourcée d'un chapitre"
 type: feature
 ticket: '7'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: 'cfc49b6313fd11a8c3458ac41571e73933b0e792'
 route: full
 route_source: auto

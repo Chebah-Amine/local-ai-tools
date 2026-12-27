@@ -3,7 +3,7 @@ title: "La commande generate découpe un cours en chapitres figés"
 type: feature
 ticket: '5'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: 'c346410c36df0c386eb4c23bd1012e5b6ac899fe'
 route: full
 route_source: auto

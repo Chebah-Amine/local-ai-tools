@@ -2,9 +2,9 @@
 type: epic
 title: "Cartes mémoire"
 parent: "initiative-revisio-v1"
-covers: ["E04", "CAP-2", "CAP-6"]
-okrs: ["OKR-1", "OKR-2", "OKR-5"]
-invariants: ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6", "INV-7", "INV-8", "INV-9", "INV-10", "INV-11", "INV-12"]
+covers: ["E04", "CAP-2", "CAP-6", "CAP-8"]
+okrs: ["OKR-1", "OKR-2", "OKR-5", "OKR-6"]
+invariants: ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6", "INV-7", "INV-8", "INV-9", "INV-10", "INV-11", "INV-12", "INV-13"]
 sources: ["_bmad-output/initiative-revisio-v1/initiative-revisio-v1.md", "_bmad-output/initiative-revisio-v1/prd-revisio-v1/prd-revisio-v1.md"]
 companions: ["_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md"]
 refined: false
@@ -15,7 +15,7 @@ risk: low
 
 ## Description
 
-L'étudiant révise des cartes mémoire sourcées par chapitre, dans une interface cartes écrite une fois. S'appuie sur le socle et la fiche vérifiée d'E01.
+L'étudiant révise des cartes mémoire sourcées par chapitre, dans une interface cartes écrite une fois. S'appuie sur le socle et la fiche vérifiée d'E01, et sur le design d'E05.
 
 ## Outcome
 
@@ -26,22 +26,25 @@ L'étudiant révise des cartes mémoire sourcées par chapitre, dans une interfa
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Epics |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OKR-1 | Interface intacte : Cours dont tous les supports v1 sont produits sans modifier le code de l'interface | 0 | 2 cours | 3 cours de types différents (qualitatif, calcul, modélisation) | Tous les cours du semestre | Le code de l'interface est versionné (les cours ne le sont pas) : aucun commit sur ce code entre le début et la fin de la génération d'un cours. Lu après chaque cours. | E01–E04 |
-| OKR-2 | Moins de tokens : Tokens pour générer les supports d'un cours, hors schémas | ~60 000 (artefact complet, hors partiel blanc et exercices) | −30 % (≤ 42 000) | −40 % (≤ 36 000) | −50 % (≤ 30 000) | Méthode de comptage fixée à l'architecture (OQ-3). Score avec schémas relevé à part. Lu à chaque cours. | E01–E04 |
-| OKR-5 | Révision autonome : Chapitres révisés entièrement dans Revisio, sans Claude ni diapos | 0 | 1 chapitre | Tout le cours de dynamique des systèmes | Tous les cours révisés pour les examens de février 2027 | Constat de l'utilisateur, à chaque chapitre. | E01–E04 |
+| OKR-2 | Moins de tokens : Tokens de sortie pour générer les QCM et les cartes d'un cours, à partir de ses fiches | ~56 500 (part comparable de l'application générée en une fois) | −30 % (≤ 39 500) | −40 % (≤ 34 000) | −50 % (≤ 28 000) | Réflexion, relectures, réparations et échecs compris. Seuils du cours test (4 chapitres) ; pour un autre cours, au prorata : 9 900, 8 500 et 7 000 par chapitre. Lu à chaque cours, une fois ses QCM et ses cartes générés. | E03, E04 (mesure : E01) |
+| OKR-5 | Révision autonome : Chapitres révisés entièrement dans Revisio, sans Claude ni diapos | 0 | 1 chapitre | Tout le cours de dynamique des systèmes | Tous les cours révisés pour les examens de février 2027 | Constat de l'utilisateur, à chaque chapitre. | E01–E05 |
+| OKR-6 | Interface agréable : Écrans que l'utilisateur juge agréables à relire, cohérents entre eux, modernes et dynamiques (quatre oui sur quatre) | Mise en page minimale, sans design | Tous les écrans d'E01 : cours, chapitres, fiche | Tous les écrans de la v1 | L'utilisateur préfère réviser dans Revisio que dans « Révisions Archi Tech » | Grille oui/non par écran, en thème clair et en thème sombre, remplie par l'utilisateur sur de vraies fiches, à la fin de chaque épique qui livre un écran. | E05, puis E02–E04 |
 
 ## Invariants
 
-INV-1 à INV-12 de [l'initiative](../../initiative-revisio-v1.md) s'appliquent.
+INV-1 à INV-13 de [l'initiative](../../initiative-revisio-v1.md) s'appliquent.
 
 ## Done when
 
 - Un deuxième cours affiche ses cartes sans modifier l'interface (OKR-1, INV-5).
 - Chaque carte affiche sa source (INV-2).
-- Le score de tokens cumulé des supports livrés tient le seuil d'OKR-2.
+- Les tokens de sortie des QCM et des cartes du cours test sont au plus de 39 500, avec le nombre de questions et de cartes relevé (OKR-2).
+- Chaque écran livré obtient quatre oui à la grille d'OKR-6, en thème clair et en thème sombre (INV-13).
 
 ## Boundaries
 
 - Non-goal : Fiche, format commun et interface de navigation (E01).
+- Non-goal : Choix du design (E05).
 - Non-goal : Schémas (E02).
 - Non-goal : QCM (E03).
 
@@ -49,4 +52,4 @@ INV-1 à INV-12 de [l'initiative](../../initiative-revisio-v1.md) s'appliquent.
 
 - parent — _bmad-output/initiative-revisio-v1/initiative-revisio-v1.md, section Capabilities
 - prd — _bmad-output/initiative-revisio-v1/prd-revisio-v1/prd-revisio-v1.md, section E04
-- architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-4, AD-6, AD-7)
+- architecture — _bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md (AD-4, AD-6, AD-7, AD-10, AD-16)

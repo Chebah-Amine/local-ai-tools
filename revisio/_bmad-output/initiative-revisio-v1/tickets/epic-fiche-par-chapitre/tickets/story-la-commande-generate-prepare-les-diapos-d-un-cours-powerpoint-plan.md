@@ -3,7 +3,7 @@ title: "La commande generate prépare les diapos d'un cours PowerPoint"
 type: feature
 ticket: '2'
 created: '2026-12-22'
-status: built
+status: done
 baseline_revision: '4ec675a517309b23e138624fd4b7a3bf1c8e1719'
 route: full
 route_source: auto

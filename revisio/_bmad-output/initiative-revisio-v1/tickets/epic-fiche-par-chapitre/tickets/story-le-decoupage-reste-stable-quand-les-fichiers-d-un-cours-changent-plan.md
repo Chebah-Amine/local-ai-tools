@@ -3,7 +3,7 @@ title: "Le découpage reste stable quand les fichiers d'un cours changent"
 type: feature
 ticket: '6'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: 'bb1bc3dc4e45c97734d2c76937a8815e868ed79f'
 route: full
 route_source: auto

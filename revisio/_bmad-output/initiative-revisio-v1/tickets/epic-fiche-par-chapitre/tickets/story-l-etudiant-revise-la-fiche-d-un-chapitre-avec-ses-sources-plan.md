@@ -3,7 +3,7 @@ title: 'The student revises the sheet of a chapter with its sources'
 type: feature
 ticket: '11'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: '595103eb9cccbc6ffb89f1ea8827aefcfd00578c'
 route: 'full'
 route_source: 'auto'

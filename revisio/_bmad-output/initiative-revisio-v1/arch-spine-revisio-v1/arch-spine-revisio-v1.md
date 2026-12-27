@@ -2,13 +2,13 @@
 title: "Revisio v1 — Architecture"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.3.0
+version: 1.4.0
 status: final
 created: "2026-12-22"
-updated: "2026-12-22"
+updated: "2026-12-27"
 sources:
-  - "../prd-revisio-v1/prd-revisio-v1.md (Initiative PRD v1.6.0, final)"
-  - "../brief-revisio/brief-revisio.md (Product Brief v1.4.0, final)"
+  - "../prd-revisio-v1/prd-revisio-v1.md (Initiative PRD v1.7.0, final)"
+  - "../brief-revisio/brief-revisio.md (Product Brief v1.5.0, final)"
   - "../../../AGENTS.md"
   - "Documentation et essais listés dans « Facts checked », 2026-12-22"
 ---
@@ -34,7 +34,7 @@ sources:
 
 ## Context and inherited invariants
 
-Ticket : [initiative Revisio v1](../initiative-revisio-v1.md). Exigences : [PRD](../prd-revisio-v1/prd-revisio-v1.md). Contexte : [brief](../brief-revisio/brief-revisio.md). Lecteurs : les agents qui découpent et codent E01 à E04.
+Ticket : [initiative Revisio v1](../initiative-revisio-v1.md). Exigences : [PRD](../prd-revisio-v1/prd-revisio-v1.md). Contexte : [brief](../brief-revisio/brief-revisio.md). Lecteurs : les agents qui découpent et codent E01 à E05. Ordre de livraison : E01, E05, E02, E03, E04.
 
 Outil local pour un seul utilisateur, sous Windows, sans compte ni donnée partagée : un paquet TypeScript, des fichiers JSON, pas de base de données.
 
@@ -42,19 +42,20 @@ Outil local pour un seul utilisateur, sous Windows, sans compte ni donnée parta
 |---|---|---|
 | OQ-1 — Piste technique | Un outil local appelle Claude Code en mode `claude -p`. Aucun artefact claude.ai en v1. | [AD-1](#ad-1--génération-locale-par-claude--p) |
 | OQ-2 — Représentation des schémas | SVG restreint produit par Claude, style commun, contrôlé par règles puis relu en image. | [AD-8](#ad-8--schémas-en-svg-restreint), [AD-9](#ad-9--schéma-vérifié-sur-son-rendu) |
-| OQ-3 — Comptage des tokens | Somme des `output_tokens` rapportés par Claude Code, toutes tentatives comprises, hors schémas. | [AD-10](#ad-10--comptage-des-tokens) |
+| OQ-3 — Comptage des tokens | Somme des `output_tokens` rapportés par Claude Code pour les QCM et les cartes, toutes tentatives comprises. Fiches, détection et schémas relevés à part. | [AD-10](#ad-10--comptage-des-tokens) |
 
 | Repère à tenir | Passable / Bon | Tenu par |
 |---|---|---|
 | Interface intacte (OKR-1) | 2 cours / 3 cours de types différents | AD-3, AD-4, AD-5, AD-10 |
-| Moins de tokens (OKR-2) | ≤ 42 000 / ≤ 36 000 par cours, hors schémas | AD-6, AD-10 |
+| Moins de tokens (OKR-2) | ≤ 39 500 / ≤ 34 000 pour les QCM et les cartes du cours test (4 chapitres), au prorata des chapitres ailleurs | AD-6, AD-10 |
 | Sources exactes (OKR-3) | 13/15 / 15/15 par fiche | AD-7 |
 | Schémas suffisants (OKR-4) | 70 % / 90 % des chapitres | AD-8, AD-9 |
 | Révision autonome (OKR-5) | 1 chapitre / tout le cours test | AD-2, AD-11 |
+| Interface agréable (OKR-6) | Quatre oui sur quatre, en clair et en sombre : écrans d'E01 / tous les écrans de la v1 | AD-16 |
 
-INV-1 à INV-12 s'appliquent tels quels : contenu fidèle (INV-1 à INV-4) par AD-5 et AD-7 ; interface unique (INV-5) par AD-3 et AD-4 ; langue (INV-6) par AD-14 ; échecs (INV-7, INV-10) par AD-11 et AD-12 ; hors du dépôt (INV-8) par AD-13 ; abonnement sans clé (INV-9) par AD-1 ; chapitres stables (INV-11) par AD-14 et AD-15 ; chapitres par cours (INV-12) par AD-14.
+INV-1 à INV-13 s'appliquent tels quels : contenu fidèle (INV-1 à INV-4) par AD-5 et AD-7 ; interface unique (INV-5) par AD-3 et AD-4 ; langue (INV-6) par AD-14 ; échecs (INV-7, INV-10) par AD-11 et AD-12 ; hors du dépôt (INV-8) par AD-13 ; abonnement sans clé (INV-9) par AD-1 ; chapitres stables (INV-11) par AD-14 et AD-15 ; chapitres par cours (INV-12) par AD-14 ; design commun (INV-13) par AD-16, à partir d'E05.
 
-**État du dépôt.** Aucun code Revisio n'existe. Le cours test est là : quatre `.pptx` (« Livre 1 » à « Livre 4 »), 122 diapos, environ 85 000 caractères, presque aucune note du présentateur. Beaucoup de diagrammes causaux y sont dessinés avec des formes PowerPoint : le texte extrait perd les flèches et les signes. Il faut donc aussi une image de chaque diapo.
+**État du dépôt.** Le code d'E01 existe : format, génération, serveur et trois écrans (cours, chapitres, fiche) en mise en page minimale. Le cours test est là : quatre `.pptx` (« Livre 1 » à « Livre 4 »), 122 diapos, environ 85 000 caractères, presque aucune note du présentateur. Beaucoup de diagrammes causaux y sont dessinés avec des formes PowerPoint : le texte extrait perd les flèches et les signes. Il faut donc aussi une image de chaque diapo.
 
 ## Facts checked
 
@@ -77,7 +78,8 @@ Vérifié le 2026-12-22 sur le poste de l'étudiant (Windows 11, Claude Code 2.1
 | 90 des 122 diapos du cours test portent un numéro de diapo écrit dans le fichier. | Vérifié, XML |
 | Une notification Windows peut partir d'un script PowerShell, sans dépendance. | **Non vérifié** (essai non concluant) : à prouver au début d'E01 |
 | Insertion d'une diapo, alignement des empreintes, fichier à plusieurs chapitres sans limite nette. | **Non vérifié** : à tester dans E01 |
-| Tokens réels d'une fiche complète et qualité des SVG produits. | **Non vérifié** : à mesurer dans E01 et E02 |
+| Tokens de sortie sur le cours test : application en une fois 103 465 ; fiches par Revisio 144 226, soit environ 36 000 par chapitre ; détection 222. | Mesuré le 2026-12-26, une seule fois : [référence du PRD](../prd-revisio-v1/prd-revisio-v1.md#référence-de-tokens-okr-2) |
+| Tokens réels des QCM et des cartes, qualité des SVG produits. | **Non vérifié** : à mesurer dans E03, E04 et E02 |
 
 ## Coupling radar
 
@@ -87,7 +89,8 @@ Vérifié le 2026-12-22 sur le poste de l'étudiant (Windows 11, Claude Code 2.1
 | Schémas, QCM et cartes reprennent la fiche | E02, E03, E04 | La fiche vérifiée est la source amont (AD-6) |
 | Échec, reprise et état « à générer » | E01 à E04 | Un état par support (AD-11), une notification par exécution (AD-12) |
 | Sources, compléments et corrections | E01 à E04 | Un seul type d'élément (AD-5) |
-| Mesure avec et sans schémas | E01, E02 | Chaque appel est rattaché à un support (AD-10) |
+| Tokens mesurés par support | E01 à E04 | Chaque appel est rattaché à un support (AD-10) |
+| Écrans et schémas partagent couleurs et thèmes | E05, puis E02 à E04 | Un seul design, des jetons dans `src/format` (AD-16) |
 | Un chapitre garde son identifiant et ses diapos | E01 à E04 | Découpage figé dans `course.json` (AD-15) |
 | Réponses de l'étudiant (QCM faits, cartes connues) | E03, E04 | `localStorage`, clé commune (conventions) |
 
@@ -123,8 +126,8 @@ flowchart LR
 
 | Module | Rôle | Possède |
 |---|---|---|
-| `src/format` | Schémas Zod et types du format fixe, registre des supports, habillage des SVG. Aucune entrée-sortie. | Le contrat de données |
-| `src/generation` | Commande `generate` : extraction, appels à Claude, contrôles, écriture. | Seul écrivain de `content/` et `work/` |
+| `src/format` | Schémas Zod et types du format fixe, registre des supports, jetons du design, habillage des SVG. Aucune entrée-sortie. | Le contrat de données, les valeurs du design |
+| `src/generation` | Commande `generate` : extraction, appels à Claude, contrôles, écriture. | Seul écrivain de `content/` et `work/`, sauf `work/_design/` (AD-16) |
 | `src/server` | Sert l'interface compilée et `content/`, en lecture seule. | Rien |
 | `src/ui` | Navigation et affichage des supports. | L'état de révision, dans `localStorage` |
 
@@ -170,7 +173,7 @@ flowchart LR
 
 **Panne et quota.** Si Claude est indisponible ou le quota atteint, l'exécution s'arrête et notifie ; relancer la commande reprend où elle s'est arrêtée (AD-11). L'interface et les supports déjà générés fonctionnent sans Claude.
 
-**Barrières avant de déclarer un épique fini**, mesurées sur le cours test aux seuils du [tableau des repères](#context-and-inherited-invariants) : E01, les sources de chaque fiche (OKR-3) ; E01, E03 et E04, le score de tokens cumulé sur les supports livrés (OKR-2) ; E02, les schémas jugés suffisants (OKR-4).
+**Barrières avant de déclarer un épique fini**, mesurées sur le cours test aux seuils du [tableau des repères](#context-and-inherited-invariants) : E01, les sources de chaque fiche (OKR-3) ; E02, les schémas jugés suffisants (OKR-4) ; E04, le score de tokens des QCM et des cartes (OKR-2) ; E05, puis E02, E03 et E04, la grille de chaque écran livré, en clair et en sombre (OKR-6). E01 porte la mesure des tokens, sans seuil. E03 relève les tokens des QCM seuls, sans verdict.
 
 Les appels réels à Claude ne tournent jamais en CI, car ils consomment l'abonnement : elle utilise des réponses enregistrées synthétiques.
 
@@ -253,7 +256,7 @@ Les appels réels à Claude ne tournent jamais en CI, car ils consomment l'abonn
 - **Prevents:** des schémas limités à des boîtes reliées ; du code à ajouter pour un cours ; un style différent par schéma.
 - **Rule:** un schéma porte un titre, l'idée à faire comprendre, un texte alternatif, les identifiants cités et un corps SVG.
   - Balises et attributs viennent d'une liste fermée, sans `script`, `style`, `foreignObject`, `image`, lien externe ni gestionnaire d'événement.
-  - Le corps ne fixe ni couleur ni police : il emploie les classes d'une palette de `src/format`. `wrapDiagram` ajoute la feuille de style, claire ou sombre.
+  - Le corps ne fixe ni couleur ni police : il emploie les classes d'une palette tirée des jetons d'AD-16. `wrapDiagram` ajoute la feuille de style, claire ou sombre.
   - L'interface l'affiche dans une balise `<img>`, où aucun script ne s'exécute.
   - La consigne fournit quelques modèles génériques (boucle causale, stocks et flux, courbe), sans obligation de les suivre et sans viser un cours précis.
   - E02 commence par produire un premier schéma réel.
@@ -276,13 +279,14 @@ Les appels réels à Claude ne tournent jamais en CI, car ils consomment l'abonn
 - **Binds:** all
 - **Prevents:** des scores non comparables ; des tentatives ratées oubliées.
 - **Rule:** `ClaudeClient` enregistre pour chaque appel : support (ou `course` pour la détection), étape, modèle, effort, `output_tokens`, `thinking_tokens`, entrée, cache et durée. Un appel échoué sans compte rapporté vaut zéro, avec la marque `unknown`.
-  - **Score OKR-2 d'un cours** = `output_tokens` de ses chapitres actuels pour `notes`, `quiz` et `cards`, plus la détection des chapitres. Par support, le compte va de la version `ready` précédente à l'actuelle, réparations et échecs compris.
-  - **Détection** : comptée une fois par cours, dans les deux scores, et tenue dans `course.status.json`. Le compte part du dernier découpage complet (première détection ou dernier `--resplit`), réparations et échecs compris, et ajoute chaque détection partielle. Un cours entièrement découpé par `revisio.json` compte zéro.
-  - **Score avec schémas** = le même, plus `diagrams`. Les tokens d'entrée sont affichés à côté, hors objectif.
+  - **Score OKR-2 d'un cours** = `output_tokens` de `quiz` et `cards` pour ses chapitres actuels. Par support, le compte va de la version `ready` précédente à l'actuelle : réflexion, relectures, réparations et échecs compris.
+  - **Seuils** pour n chapitres : Passable 39 500 × n / 4, Bon 34 000 × n / 4, Excellent 28 000 × n / 4. Le nombre de questions et de cartes s'affiche avec le score, à côté de la référence du cours test (74 et 142).
+  - **Relevés à part**, hors score : `notes`, `diagrams`, la détection des chapitres et les tokens d'entrée.
+  - **Détection** : comptée une fois par cours et tenue dans `course.status.json`. Le compte part du dernier découpage complet (première détection ou dernier `--resplit`), réparations et échecs compris, et ajoute chaque détection partielle. Un cours entièrement découpé par `revisio.json` compte zéro.
   - **OKR-1** : chaque exécution note l'empreinte git de `src/ui` et `src/format`, au début et à la fin ; deux empreintes égales le prouvent pour ce cours.
-  - Un cours n'est comparé à l'objectif qu'une fois ses trois supports générés.
-- **Alternatives:** entrée plus sortie (lire deux fois le texte du cours test coûte déjà environ 50 000 tokens, au-dessus du Passable) ; coût en dollars (sans objet sur abonnement) ; taille des fichiers (ignore réflexion et réparations).
-- **Why:** `output_tokens` mesure ce que Claude écrit, réflexion comprise. La référence de 60 000 est cohérente avec une sortie seule : « Révisions Archi Tech » compte 194 054 caractères, soit 55 000 à 65 000 tokens à 3 ou 3,5 caractères par token (ratio supposé). Le plafond vaut par cours : 36 000 tokens pour 4 chapitres en laissent 9 000 par chapitre.
+  - Un cours n'est comparé aux seuils qu'une fois les QCM et les cartes de tous ses chapitres générés, sans appel `unknown` parmi eux.
+- **Alternatives:** fiches dans le score (l'étudiant a déjà ses fiches quand il demande l'application : les compter d'un seul côté fausse la comparaison) ; entrée plus sortie (la référence est mesurée en sortie) ; coût en dollars (sans objet sur abonnement) ; taille des fichiers (ignore réflexion et réparations).
+- **Why:** `output_tokens` mesure ce que Claude écrit, réflexion comprise. La [référence](../prd-revisio-v1/prd-revisio-v1.md#référence-de-tokens-okr-2), environ 56 500 tokens, est la part comparable d'une application générée en une fois à partir des fiches : interface, cartes et QCM. Limite : le score prouve un gain sur les QCM et les cartes, pas sur un cours entier, fiches comprises.
 
 ### AD-11 — État par support, reprise sans doublon
 
@@ -309,7 +313,7 @@ Les appels réels à Claude ne tournent jamais en CI, car ils consomment l'abonn
 
 - **Binds:** all
 - **Prevents:** la publication du travail des enseignants dans un dépôt public.
-- **Rule:** `cours/`, `work/` et `content/` sont ignorés dans `revisio/.gitignore` ; un test le vérifie avec `git check-ignore`. Les tests utilisent un cours synthétique.
+- **Rule:** `cours/`, `work/` et `content/` sont ignorés dans `revisio/.gitignore` ; un test le vérifie avec `git check-ignore`. Les tests utilisent un cours synthétique. Les maquettes et captures faites sur de vraies fiches restent dans `work/_design/` (AD-16).
 - **Alternatives:** versionner `content/` (public) ; dépôt privé séparé (possible plus tard, sans changer le code).
 - **Why:** les données générées citent le cours, donc INV-8 s'y étend. L'étudiant sauvegarde `content/`, ou le régénère.
 
@@ -351,6 +355,20 @@ Les appels réels à Claude ne tournent jamais en CI, car ils consomment l'abonn
 - **Alternatives:** redétecter à chaque exécution (les titres varient) ; figer par numéros de diapos (faux dès une insertion) ; redécouper tout fichier modifié (déplace des chapitres révisés) ; identifiant tiré du titre courant ou du rang (change avec eux).
 - **Why:** la stabilité vient de l'enregistrement, pas de Claude. Un cours complété ne régénère que les chapitres dont les diapos ont changé.
 
+### AD-16 — Un design, une seule source de valeurs
+
+- **Binds:** E05, puis E02, E03, E04
+- **Prevents:** un style différent par écran ou par schéma ; du contenu de cours publié par une maquette ; des fiches régénérées pour un changement de style.
+- **Rule:**
+  - **`DESIGN.md`** fixe les règles visuelles et les valeurs, en clair et en sombre. Il est versionné dans `_bmad-output/initiative-revisio-v1/ux-system-revisio-v1/`, sans contenu de cours : ses exemples sont synthétiques.
+  - **Maquettes :** HTML, captures et essais vont dans `work/_design/`, hors git. Aucun `<course-slug>` ne contient de `_`, donc aucun cours ne peut prendre ce dossier. Aucun code n'est écrit avant le choix de l'étudiant (OQ-8).
+  - **Jetons :** `src/format/design.ts` porte les valeurs de `DESIGN.md` (couleurs des deux thèmes, typographie, espacements, rayons, durées). Un test vérifie que les deux concordent. `src/ui` en fait des propriétés CSS ; `wrapDiagram` en tire la palette des schémas.
+  - **Composants et mouvements :** ils vivent dans `src/ui` et n'emploient que ces propriétés. Aucune couleur, police ni durée n'est écrite ailleurs que dans `design.ts`.
+  - **Données intactes :** le design ne change ni le format, ni `formatVersion`, ni les consignes ; les fiches restent `ready` (AD-11). Une couleur de chapitre vient de son rang, jamais de l'identité du cours (AD-3).
+  - **Hors ligne :** une police ajoutée est un fichier libre et versionné, servi par `src/server` (AD-2).
+- **Alternatives:** jetons dans `src/ui` seul (un SVG affiché par `<img>` ne reçoit pas le CSS de la page, et `src/generation` n'importe pas `src/ui` : la palette serait copiée) ; maquettes versionnées sur un cours synthétique (l'étudiant doit juger sur ses vraies fiches) ; bibliothèque de composants (dépendance de plus pour quelques écrans).
+- **Why:** tient INV-13 et OKR-6 sans nouvelle dépendance entre modules. E02 à E04 reprennent le design au lieu d'en inventer un.
+
 ## Consistency conventions
 
 | Sujet | Convention |
@@ -366,6 +384,7 @@ Les appels réels à Claude ne tournent jamais en CI, car ils consomment l'abonn
 | Erreurs attendues | Union discriminée `{ ok: true, value } \| { ok: false, error: { code, message } }` ; exceptions pour l'inattendu, attrapées dans la commande |
 | Journal | Une ligne JSON par événement dans `work/<course-slug>/logs/` ; jamais de jeton ni de variable d'environnement |
 | Configuration | `revisio.config.json`, versionné, sans secret |
+| Style | Propriétés CSS tirées de `src/format/design.ts` (AD-16) ; chaque écran existe en clair et en sombre |
 | État de révision | `localStorage`, clé `revisio:<course>:<chapter>:<support>`, avec l'empreinte du support ; ignoré si elle ne correspond plus |
 | Consignes | Un fichier versionné par étape dans `prompts/` ; tout changement modifie l'empreinte d'AD-11, sauf pour `chapters` (AD-15) |
 
@@ -411,8 +430,9 @@ local-ai-tools/
     ├── index.html
     ├── revisio.bat                 ouvre l'application en un double-clic
     ├── prompts/                    une consigne par étape
+    ├── _bmad-output/               documents, dont DESIGN.md (AD-16)
     ├── src/
-    │   ├── format/                 schémas Zod, registre, wrapDiagram
+    │   ├── format/                 schémas Zod, registre, jetons du design, wrapDiagram
     │   ├── generation/
     │   │   ├── main.ts             commande generate, assemble les adaptateurs
     │   │   ├── steps/              une étape par support, plus chapters
@@ -423,7 +443,7 @@ local-ai-tools/
     ├── tests/                      miroir de src/, fixtures/ synthétiques
     ├── e2e/                        parcours critiques
     ├── cours/                      hors git, sources
-    ├── work/                       hors git, textes, images, journaux
+    ├── work/                       hors git, textes, images, journaux ; maquettes dans _design/
     └── content/                    hors git, données au format fixe
         └── <course-slug>/
             ├── course.json         titre, langue, documents, diapos, chapitres
@@ -536,7 +556,7 @@ jobs:
 
 ## Contract index
 
-Tous sont à créer par leur épique.
+Ceux d'E01 existent ; les autres sont à créer par leur épique.
 
 | Contrat | Épique | Chemin prévu |
 |---|---|---|
@@ -544,6 +564,8 @@ Tous sont à créer par leur épique.
 | Cours, documents, diapos, chapitres, état du découpage et d'un support | E01 | `src/format/course.ts`, `src/format/status.ts` |
 | Registre des supports | E01 | `src/format/supports.ts` |
 | Fiche | E01 | `src/format/notes.ts` |
+| Règles visuelles | E05 | `_bmad-output/initiative-revisio-v1/ux-system-revisio-v1/DESIGN.md` |
+| Jetons du design | E05 | `src/format/design.ts` |
 | Schéma et `wrapDiagram` | E02 | `src/format/diagrams.ts` |
 | QCM | E03 | `src/format/quiz.ts` |
 | Cartes | E04 | `src/format/cards.ts` |
@@ -555,10 +577,11 @@ Tous sont à créer par leur épique.
 | CAP-1 — Dépôt et lecture | E01 | `generation/adapters`, `steps/chapters`, `checks`, `work/` | AD-13, AD-14, AD-15 |
 | CAP-2 — Format et interface | E01, puis tous | `format`, `ui`, `server` | AD-2, AD-3, AD-4, AD-11, AD-12, AD-14 |
 | CAP-3 — Fiche sourcée | E01 | `steps/notes`, `checks`, `ui/notes` | AD-5, AD-7 |
-| CAP-4 — Schémas | E02 | `steps/diagrams`, `ui/diagrams` | AD-6, AD-8, AD-9 |
-| CAP-5 — QCM | E03 | `steps/quiz`, `ui/quiz` | AD-6, AD-7 |
-| CAP-6 — Cartes | E04 | `steps/cards`, `ui/cards` | AD-6, AD-7 |
+| CAP-4 — Schémas | E02 | `steps/diagrams`, `ui/diagrams` | AD-6, AD-8, AD-9, AD-16 |
+| CAP-5 — QCM | E03 | `steps/quiz`, `ui/quiz` | AD-6, AD-7, AD-10, AD-16 |
+| CAP-6 — Cartes | E04 | `steps/cards`, `ui/cards` | AD-6, AD-7, AD-10, AD-16 |
 | CAP-7 — Mesure des tokens | E01 | `ClaudeClient`, `tokens.ts` | AD-10 |
+| CAP-8 — Design commun | E05, puis E02 à E04 | `DESIGN.md`, `format/design.ts`, `ui` | AD-16 |
 
 ## Explicitly deferred decisions
 
@@ -570,21 +593,30 @@ Tous sont à créer par leur épique.
 | Calcul exact de l'empreinte d'une diapo (`.pptx` et `.pdf`), longueur de l'extrait donné à la détection | E01 | Conception d'E01, avec un test d'insertion de diapo |
 | Traitement d'un chapitre trop long en plusieurs appels, sans changer le découpage | E01 | Si le Livre 1 (44 diapos) échoue ou perd du contenu |
 | Notes de l'étudiant en `.docx` | E01 | Dès qu'il en dépose ; `.md`, `.txt` et `.pdf` d'abord |
-| Liste fermée des balises SVG, palette, grille de relecture | E02 | Conception d'E02 |
+| Direction visuelle (OQ-8) | L'étudiant | Au début d'E05, sur deux maquettes, avant tout code |
+| Thème choisi dans l'interface ou suivi du système, et où le garder | E05 | Conception d'E05 |
+| Mise en code du score d'AD-10 : `npm run tokens` compte encore fiches et détection, au seuil de 42 000 | E03 | Avant la première génération de QCM |
+| Liste fermée des balises SVG, classes de la palette, police des schémas, grille de relecture | E02 | Conception d'E02, sur les jetons d'E05 |
 | Règle de répétition des cartes | E04 | Conception d'E04 |
 | Lancer une génération depuis l'interface | Après la v1 | Si le terminal gêne l'usage quotidien ; demandera une route `POST` protégée |
 | Correction en direct par Claude | Vision | À l'ouverture de cet épique ; par le serveur local et `ClaudeClient` |
 
 ## Open questions
 
-Aucune question d'architecture n'est ouverte. OQ-4 (cours en anglais) et OQ-5 (langue dans `AGENTS.md`) restent à l'étudiant ; la langue par cours d'AD-14 permet les deux réponses.
+Aucune question d'architecture n'est ouverte. Restent à l'étudiant :
+
+- OQ-4 (cours en anglais) et OQ-5 (langue dans `AGENTS.md`) : la langue par cours d'AD-14 permet les deux réponses.
+- OQ-7 (coût des fiches hors de Revisio) : sans effet sur le score d'AD-10 ; à mesurer avant de juger un cours entier.
+- OQ-8 (direction visuelle) : bloque le code d'E05, pas l'architecture.
 
 **Risques suivis**
 
 | Risque | Réponse |
 |---|---|
-| Le budget de 9 000 tokens par chapitre est serré. Dans un court essai, la réflexion a pris 1 369 des 2 204 tokens de sortie. | Mesurer dès la première fiche ; baisser l'effort avant d'appauvrir le contenu |
-| La référence de 60 000 tokens est une estimation, appuyée par un seul artefact et un ratio supposé. | Entrée et sortie sont toutes deux enregistrées (AD-10) |
+| Les QCM et les cartes ont 8 500 tokens par chapitre pour atteindre Bon. À volume égal, le PRD les estime à environ 30 000 pour le cours test, relectures et réparations comprises : la marge est de 12 %. | Mesurer dès les premiers QCM ; baisser l'effort avant d'appauvrir le contenu |
+| Les fiches sont le premier poste : environ 36 000 tokens par chapitre, hors objectif. | Une fiche `ready` n'est pas régénérée (AD-11) ; relevé à part (AD-10) ; OQ-7 |
+| La référence d'OKR-2 repose sur une seule mesure, répartie selon les caractères de chaque bloc. | Entrée et sortie sont toutes deux enregistrées (AD-10) |
+| E05, E02, E03 et E04 modifient `src/ui` entre deux exécutions sur le cours test : ses empreintes ne peuvent pas prouver OKR-1. | Lire OKR-1 sur des cours générés après le dernier épique |
 | Anthropic peut changer le décompte de `claude -p` ou ses options. | Un seul module à modifier (AD-1) ; test local après mise à jour |
 | Un premier découpage mauvais resterait figé. | `--split-only` le montre avant de payer ; `revisio.json` ou `--resplit` le corrigent sans changer les chapitres intacts |
 | Un grand nombre d'images consomme le quota sans peser sur OKR-2. | Tokens d'entrée affichés ; choix des diapos reporté à E01 |
@@ -596,6 +628,8 @@ Aucune question d'architecture n'est ouverte. OQ-4 (cours en anglais) et OQ-5 (l
 - PowerPoint et Edge restent installés sur ce poste (AD-9, AD-14).
 - Aucun chapitre ne s'étale sur deux fichiers (AD-14).
 - La génération suit la détection des chapitres sans attendre de validation (AD-14).
-- Compter la détection dans OKR-2 et figer le découpage conviennent à l'étudiant (AD-10, AD-15).
+- Figer le découpage convient à l'étudiant (AD-15).
+- Pour un autre cours, les seuils exacts sont ceux du cours test × chapitres / 4 ; le PRD donne 9 900 par chapitre, arrondi de 9 875 (AD-10).
+- `DESIGN.md` se range avec les documents de l'initiative, car il sert à quatre épiques (AD-16).
 - L'interdiction de publier les sources s'étend au contenu généré (AD-13).
 - Les plafonds, le modèle et l'effort de départ sont des estimations à régler dans E01.
