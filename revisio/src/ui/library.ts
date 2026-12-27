@@ -46,7 +46,10 @@ export async function read<T>(
   // An unread body keeps the request open; `text` also drops the byte order
   // mark that Windows editors may write
   const body = await response.text();
-  if (response.status === 404) return { kind: "absent" };
+  // 204 is the absence of an `?optional` file
+  if (response.status === 204 || response.status === 404) {
+    return { kind: "absent" };
+  }
   if (!response.ok) return { kind: "invalid" };
   let data: unknown;
   try {
@@ -81,10 +84,15 @@ export async function readSupport<T>(
   folder: string,
   support: Support,
   schema: z.ZodType<T>,
+  query: "" | "?optional" = "",
 ): Promise<{ state: SupportState; status?: SupportStatus; data?: T }> {
   const [status, data] = await Promise.all([
-    read(fetch, `${folder}/${support}.status.json`, supportStatusSchema),
-    read(fetch, `${folder}/${support}.json`, schema),
+    read(
+      fetch,
+      `${folder}/${support}.status.json${query}`,
+      supportStatusSchema,
+    ),
+    read(fetch, `${folder}/${support}.json${query}`, schema),
   ]);
   return {
     state: stateOf(status, data),
@@ -93,8 +101,12 @@ export async function readSupport<T>(
   };
 }
 
+/** Whether there is a version of a support to show. */
+export const isReadable = (state: SupportState) =>
+  state === "ready" || state === "update-failed";
+
 /** Chapters that have slides, in the order of the documents then of the slides. */
-function orderedChapters(course: Course): Chapter[] {
+export function orderedChapters(course: Course): Chapter[] {
   const rank = ({ document, slides }: Chapter): [number, number] => {
     const index = course.documents.findIndex((item) => item.file === document);
     const positions = course.documents[index]?.slides

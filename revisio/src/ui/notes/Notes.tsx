@@ -1,10 +1,13 @@
 import katex from "katex";
 import type { Block } from "../../format/element.ts";
+import { Icon } from "../screens/Icon.tsx";
 import type { Sheet, SheetElement } from "./chapter.ts";
 import { parseInline } from "./inline.ts";
+import { noBreak } from "./typography.ts";
 
-function Inline({ text }: { text: string }) {
-  return parseInline(text).map((segment, index) => {
+/** A text of the data: bold, code and French no-break spaces. */
+export function Inline({ text }: { text: string }) {
+  return parseInline(noBreak(text)).map((segment, index) => {
     // Segments of one text never move
     const key = index;
     if (segment.kind === "code") return <code key={key}>{segment.text}</code>;
@@ -39,14 +42,19 @@ function Formula({ latex }: { latex: string }) {
   const mathML = toMathML(latex);
   if (mathML === undefined) {
     return (
-      <pre className="formula">
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls
+      <pre className="formula" tabIndex={0}>
         <code>{latex}</code>
       </pre>
     );
   }
   return (
-    <div
+    // Focusable, so that the arrow keys can scroll a wide formula
+    <section
       className="formula"
+      aria-label="Formule"
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls
+      tabIndex={0}
       // biome-ignore lint/security/noDangerouslySetInnerHtml: MathML written by KaTeX with `trust: false`
       dangerouslySetInnerHTML={{ __html: mathML }}
     />
@@ -75,7 +83,13 @@ function BlockView({ block }: { block: Block }) {
       );
     case "table":
       return (
-        <div className="table">
+        // Focusable, so that the arrow keys can scroll a wide table
+        <section
+          className="table"
+          aria-label="Tableau"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls
+          tabIndex={0}
+        >
           <table>
             <thead>
               <tr>
@@ -94,6 +108,12 @@ function BlockView({ block }: { block: Block }) {
                   {row.map((cell, column) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: static content
                     <td key={column}>
+                      {column > 0 && (
+                        // Shown on a phone only, where `th` is read, not seen
+                        <span className="head" aria-hidden="true">
+                          <Inline text={block.headers[column] ?? ""} />
+                        </span>
+                      )}
                       <Inline text={cell} />
                     </td>
                   ))}
@@ -101,7 +121,7 @@ function BlockView({ block }: { block: Block }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       );
     case "formula":
       return <Formula latex={block.latex} />;
@@ -126,7 +146,17 @@ function BlockView({ block }: { block: Block }) {
 }
 
 function Sources({ sources }: { sources: string[] }) {
-  return <p className="sources">Source : {sources.join(" ; ")}</p>;
+  return (
+    <p className="sources">
+      <span className="sr">Source : </span>
+      {sources.map((source) => (
+        <span key={source} className="chip">
+          <Icon name="slide" size={14} />
+          {source}
+        </span>
+      ))}
+    </p>
+  );
 }
 
 function ElementView({ element }: { element: SheetElement }) {
@@ -148,47 +178,34 @@ function ElementView({ element }: { element: SheetElement }) {
     case "correction":
       return (
         <div className="element correction">
-          <p className="label">Énoncé du cours</p>
-          <p>
-            <Inline text={element.statement} />
-          </p>
-          <Sources sources={element.sources} />
+          <div className="said">
+            <p className="label">Énoncé du cours</p>
+            <p>
+              <Inline text={element.statement} />
+            </p>
+            <Sources sources={element.sources} />
+          </div>
           <div className="fix">
             <p className="label">Correction</p>
             <BlockView block={element.block} />
-            <p>
-              Raison : <Inline text={element.reason} />
-            </p>
           </div>
+          <p className="why">
+            <b>{noBreak("Raison :")}</b> <Inline text={element.reason} />
+          </p>
         </div>
       );
   }
 }
 
-export function Notes({ sheet }: { sheet: Sheet }) {
+export function Section({ section }: { section: Sheet["sections"][number] }) {
   return (
-    <article className="sheet">
-      {sheet.removals === "unknown" ? (
-        <p className="removals">Nombre d'éléments retirés inconnu.</p>
-      ) : (
-        sheet.removals > 0 && (
-          <p className="removals">
-            {sheet.removals} élément(s) retiré(s) de cette fiche, faute d'avoir
-            passé la relecture.
-          </p>
-        )
-      )}
-      {sheet.sections.map((section, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: static content
-        <section key={index}>
-          <h3>
-            <Inline text={section.title} />
-          </h3>
-          {section.elements.map((element) => (
-            <ElementView key={element.id} element={element} />
-          ))}
-        </section>
+    <>
+      <h2>
+        <Inline text={section.title} />
+      </h2>
+      {section.elements.map((element) => (
+        <ElementView key={element.id} element={element} />
       ))}
-    </article>
+    </>
   );
 }

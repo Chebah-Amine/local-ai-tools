@@ -38,6 +38,7 @@ const refusal = (status: number, message: string): Reply => ({
 
 const forbidden = refusal(403, "Accès refusé.");
 const notFound = refusal(404, "Fichier introuvable.");
+const noContent = refusal(204, "");
 
 const isAbsent = (error: unknown) =>
   ABSENT.includes((error as NodeJS.ErrnoException).code ?? "");
@@ -127,7 +128,12 @@ async function reply(
   if (rest.length === 1 && rest[0] === "index.json") {
     return catalogReply(contentDir);
   }
-  return fileReply(contentDir, rest);
+  const file = await fileReply(contentDir, rest);
+  // The interface asks for files that may well not exist: with `?optional`
+  // their absence is no error, which the browser would log
+  return file === notFound && request.url?.endsWith("?optional")
+    ? noContent
+    : file;
 }
 
 function send(
@@ -136,8 +142,11 @@ function send(
   { status, type, body }: Reply,
 ): void {
   response.writeHead(status, {
-    "Content-Type": type,
-    "Content-Length": Buffer.byteLength(body),
+    // A 204 has no body to describe
+    ...(status !== 204 && {
+      "Content-Type": type,
+      "Content-Length": Buffer.byteLength(body),
+    }),
     // Nothing comes from the Internet, and a new generation shows on reload
     "Content-Security-Policy": "default-src 'self'",
     "X-Content-Type-Options": "nosniff",

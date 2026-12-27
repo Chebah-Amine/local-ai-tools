@@ -6,9 +6,10 @@ test("lists the courses and marks a failed split", async ({ page }) => {
   await page.goto("/");
 
   const courses = page.getByRole("listitem");
+  // Each card ends with the numbers of its chapter strips
   await expect(courses).toHaveText([
-    systems,
-    "Finance d'entreprise" + "découpage échoué",
+    `${systems}12345`,
+    "Finance d'entreprisedécoupage échoué1",
   ]);
 });
 
@@ -19,12 +20,13 @@ test("shows the chapters of one course with the state of their notes", async ({
   await page.getByRole("link", { name: systems }).click();
 
   await expect(page).toHaveURL(/#\/systemes$/);
+  // Each tile starts with its big number
   await expect(page.locator("ol > li")).toHaveText([
-    "IntroductionFiche : prêt",
-    "BouclesFiche : à générer",
-    "Stocks et fluxFiche : échoué",
-    "DélaisFiche : échec de la mise à jour",
-    "ArchétypesFiche : à régénérer",
+    "1IntroductionFiche : prêt",
+    "2BouclesFiche : à générer",
+    "3Stocks et fluxFiche : échoué",
+    "4DélaisFiche : échec de la mise à jour",
+    "5ArchétypesFiche : à régénérer",
   ]);
   await expect(page.getByText("Chapitre retiré")).toHaveCount(0);
   await expect(page.getByText("Bilan")).toHaveCount(0);
@@ -40,7 +42,7 @@ test("requests nothing outside the local server", async ({ page, baseURL }) => {
   page.on("request", (request) => requested.push(request.url()));
 
   await page.goto("/#/systemes");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(systems);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(systems);
   await page.waitForLoadState("networkidle");
 
   expect(requested.length).toBeGreaterThan(0);
