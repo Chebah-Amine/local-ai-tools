@@ -1,6 +1,6 @@
 # Directions visuelles (OQ-8)
 
-Notes de travail pour le choix de l'étudiant. `DESIGN.md` sera écrit à partir de la direction choisie (AD-16). Aucun contenu de cours ici : les maquettes, faites sur de vraies fiches, sont dans `work/_design/`, hors git.
+L'étudiant a choisi la direction **B, « Pas à pas »** (OQ-8). [`DESIGN.md`](DESIGN.md) la fixe. Aucun contenu de cours ici : les maquettes, faites sur de vraies fiches, sont dans `work/_design/`, hors git.
 
 ## Maquettes
 
@@ -32,7 +32,7 @@ Notes de travail pour le choix de l'étudiant. `DESIGN.md` sera écrit à partir
 - Les mouvements s'arrêtent si le système demande de les réduire.
 - Les trois polices sont libres (SIL OFL 1.1), donc compatibles avec AD-16.
 
-## Hypothèses
+## Hypothèses des maquettes
 
 - Le thème suit celui du système, comme aujourd'hui. Le sélecteur de thème n'existe que dans le panneau « Maquette ».
 - Les écrans gardent les textes et les états de l'interface d'E01. Le chargement, l'erreur et l'écran vide gagnent seulement une mise en page.
@@ -41,6 +41,6 @@ Notes de travail pour le choix de l'étudiant. `DESIGN.md` sera écrit à partir
 - Une espace insécable est posée à l'affichage avant la ponctuation double ; les fiches ne changent pas.
 - Le titre du cours s'affiche avec une majuscule initiale ; ses accents manquent dans les données.
 
-## Recommandation
+## Choix
 
-Direction A : la fiche se relit pendant des heures, et la lecture continue avec les sources en marge y convient le mieux. Les formes de B (étapes, aplats) restent une bonne piste pour les QCM et les cartes.
+Direction B : une section par écran, dans la couleur du chapitre.
