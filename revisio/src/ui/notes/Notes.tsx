@@ -1,26 +1,10 @@
 import katex from "katex";
+import { Fragment } from "react";
 import type { Block } from "../../format/element.ts";
-import { Icon } from "../screens/Icon.tsx";
+import { Diagram } from "../diagrams/Diagram.tsx";
 import type { Sheet, SheetElement } from "./chapter.ts";
-import { parseInline } from "./inline.ts";
+import { Inline, Sources } from "./text.tsx";
 import { noBreak } from "./typography.ts";
-
-/** A text of the data: bold, code and French no-break spaces. */
-export function Inline({ text }: { text: string }) {
-  return parseInline(noBreak(text)).map((segment, index) => {
-    // Segments of one text never move
-    const key = index;
-    if (segment.kind === "code") return <code key={key}>{segment.text}</code>;
-    if (segment.kind === "bold") {
-      return (
-        <strong key={key}>
-          <Inline text={segment.text} />
-        </strong>
-      );
-    }
-    return segment.text;
-  });
-}
 
 function toMathML(latex: string): string | undefined {
   try {
@@ -145,20 +129,6 @@ function BlockView({ block }: { block: Block }) {
   }
 }
 
-function Sources({ sources }: { sources: string[] }) {
-  return (
-    <p className="sources">
-      <span className="sr">Source : </span>
-      {sources.map((source) => (
-        <span key={source} className="chip">
-          <Icon name="slide" size={14} />
-          {source}
-        </span>
-      ))}
-    </p>
-  );
-}
-
 function ElementView({ element }: { element: SheetElement }) {
   switch (element.nature) {
     case "course":
@@ -204,7 +174,12 @@ export function Section({ section }: { section: Sheet["sections"][number] }) {
         <Inline text={section.title} />
       </h2>
       {section.elements.map((element) => (
-        <ElementView key={element.id} element={element} />
+        <Fragment key={element.id}>
+          <ElementView element={element} />
+          {element.diagrams?.map((diagram) => (
+            <Diagram key={diagram.id} diagram={diagram} />
+          ))}
+        </Fragment>
       ))}
     </>
   );

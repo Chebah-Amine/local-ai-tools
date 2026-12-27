@@ -63,7 +63,7 @@ export function useHash(): string {
     const change = ({ oldURL }: HashChangeEvent) => {
       latest += 1;
       const own = latest;
-      // The styles of the transition read both, see app.css
+      // The styles of the transition read both, see transitions.css
       root.dataset.step = stepBetween(
         parseAddress(new URL(oldURL).hash),
         parseAddress(window.location.hash),

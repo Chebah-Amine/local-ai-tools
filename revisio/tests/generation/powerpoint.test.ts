@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { powerPointRenderer } from "../../src/generation/adapters/powerpoint.ts";
 import { generate } from "../../src/generation/generate.ts";
 import { fakeClaude, fakeCodeVersion, testConfig } from "../fixtures/claude.ts";
+import { fakeDiagramRenderer } from "../fixtures/diagram-renderer.ts";
 
 // Passes through, so that the export below still runs for real
 vi.mock("node:child_process", async (importOriginal) => {
@@ -83,6 +84,7 @@ describe.skipIf(!available)(
           claude: fakeClaude(),
           config: testConfig,
           renderer: powerPointRenderer,
+          diagramRenderer: fakeDiagramRenderer(),
           codeVersion: fakeCodeVersion,
           notifier: { notify: async () => ({ ok: true }) },
           log: () => {},

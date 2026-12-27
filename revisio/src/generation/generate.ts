@@ -5,11 +5,13 @@ import type { Config } from "./config.ts";
 import type {
   ClaudeClient,
   CodeVersion,
+  DiagramRenderer,
   Notifier,
   SlideRenderer,
 } from "./ports.ts";
 import { slugify } from "./slug.ts";
 import { chapterSlides, splitCourse } from "./steps/chapters.ts";
+import { writeDiagrams } from "./steps/diagrams.ts";
 import { lockCourse } from "./steps/lock.ts";
 import { writeNotes } from "./steps/notes.ts";
 import { CourseError, findCourse, prepare } from "./steps/prepare.ts";
@@ -23,6 +25,7 @@ export type GenerateContext = {
   claude: ClaudeClient;
   config: Config;
   renderer: SlideRenderer;
+  diagramRenderer: DiagramRenderer;
   notifier: Notifier;
   codeVersion: CodeVersion;
   log: (message: string) => void;
@@ -87,7 +90,7 @@ async function reportFailure(
 }
 
 const USAGE =
-  "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes] [--force] [--split-only] [--resplit]";
+  "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes|diagrams] [--force] [--split-only] [--resplit]";
 
 /** The arguments of the command; nothing when they are not understood. */
 function readArguments(args: string[]) {
@@ -105,9 +108,11 @@ function readArguments(args: string[]) {
     });
     const [argument, ...extra] = positionals;
     const slug = slugify(argument ?? "");
-    // Only the notes can be generated so far
+    // The quiz and the cards cannot be generated so far
     const supported =
-      values.support === undefined || values.support === "notes";
+      values.support === undefined ||
+      values.support === "notes" ||
+      values.support === "diagrams";
     if (!slug || extra.length > 0 || !supported || values.chapter === "") {
       return undefined;
     }
@@ -180,7 +185,7 @@ export async function generate(
     if (options["split-only"]) return 0;
     const notes = await readStudentNotes(courseDir, context.log);
     if (!notes.ok) throw new CourseError(notes.error.message);
-    const { written, skipped, failed, interrupted } = await writeNotes({
+    const input = {
       course: split.value,
       workDir: join(context.workDir, slug),
       contentDir: join(context.contentDir, slug),
@@ -192,10 +197,28 @@ export async function generate(
       config: context.config,
       log: context.log,
       logError: context.logError,
-    });
-    context.log(
-      `Fiches : ${written} écrite(s), ${skipped} déjà à jour, ${failed} en échec.`,
-    );
+    };
+    let failed = 0;
+    let interrupted = false;
+    if (options.support !== "diagrams") {
+      const tally = await writeNotes(input);
+      context.log(
+        `Fiches : ${tally.written} écrite(s), ${tally.skipped} déjà à jour, ${tally.failed} en échec.`,
+      );
+      ({ failed, interrupted } = tally);
+    }
+    // Diagrams are drawn from the notes: an interrupted run starts no other call
+    if (options.support !== "notes" && !interrupted) {
+      const tally = await writeDiagrams({
+        ...input,
+        diagramRenderer: context.diagramRenderer,
+      });
+      context.log(
+        `Schémas : ${tally.written} chapitre(s) écrit(s), ${tally.skipped} déjà à jour, ${tally.failed} en échec.`,
+      );
+      failed += tally.failed;
+      interrupted = tally.interrupted;
+    }
     if (failed === 0) return 0;
     await reportFailure(
       { course: slug, failedSupports: failed, splitFailed: false, interrupted },

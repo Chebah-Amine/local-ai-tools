@@ -106,6 +106,21 @@ const notes = {
   ],
 };
 
+const diagrams = {
+  formatVersion: 1,
+  notes: "hash",
+  diagrams: [
+    {
+      id: "d1",
+      title: "Titre",
+      idea: "Idée",
+      alt: "Alternative",
+      elements: ["e1"],
+      svg: "<svg/>",
+    },
+  ],
+};
+
 const status = (
   calls: ClaudeCall[],
   state: "ready" | "failed" = "ready",
@@ -123,7 +138,8 @@ async function support(
     `${chapter}/${name}.status.json`,
     status(calls, state, readyCalls),
   );
-  await write(`${chapter}/${name}.json`, name === "notes" ? notes : {});
+  const files: Record<string, object> = { notes, diagrams };
+  await write(`${chapter}/${name}.json`, files[name] ?? {});
 }
 
 /** Every support of both chapters ready, 1 000 output tokens each. */
@@ -225,6 +241,16 @@ describe("the score (E01-REQ-26)", () => {
     await run("mon-cours");
 
     expect(line("Objectif")).not.toContain("non comparable");
+  });
+
+  it("counts the calls of diagrams published in part", async () => {
+    await complete();
+    await support("un", "diagrams", [call(700)], "failed");
+
+    await run("mon-cours");
+
+    expect(line("- Schémas")).toBe("- Schémas : 1 700");
+    expect(logs.join("\n")).not.toContain("perdu");
   });
 
   it("signals the calls without a count", async () => {

@@ -17,6 +17,7 @@ import {
 import type { Notifier, SlideRenderer } from "../../src/generation/ports.ts";
 import { slugify } from "../../src/generation/slug.ts";
 import { fakeClaude, fakeCodeVersion, testConfig } from "../fixtures/claude.ts";
+import { fakeDiagramRenderer } from "../fixtures/diagram-renderer.ts";
 import { buildPdf } from "../fixtures/pdf.ts";
 import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
 
@@ -36,6 +37,7 @@ beforeEach(async () => {
     claude: fakeClaude(),
     config: testConfig,
     renderer: fakeRenderer,
+    diagramRenderer: fakeDiagramRenderer(),
     codeVersion: fakeCodeVersion,
     notifier: {
       notify: async (title, text) => {
@@ -292,7 +294,7 @@ describe("generate", () => {
     expect(await generate(args, context)).toBe(1);
 
     expect(errors).toEqual([
-      "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes] [--force] [--split-only] [--resplit]",
+      "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes|diagrams] [--force] [--split-only] [--resplit]",
     ]);
     expect(sent).toEqual([]);
     expect(await readdir(root)).toEqual(["cours"]);

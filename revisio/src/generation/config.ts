@@ -15,9 +15,17 @@ const configSchema = z.strictObject({
     executable: z.string().min(1).optional(),
   }),
   maxRepairs: z.int().nonnegative(),
+  /** At most this many diagrams per chapter. */
+  maxDiagrams: z.int().positive().default(3),
   /** How many chapters are generated at the same time. */
   concurrency: z.int().positive(),
-  steps: z.strictObject({ chapters: step, notes: step, review: step }),
+  steps: z.strictObject({
+    chapters: step,
+    notes: step,
+    review: step,
+    diagrams: step,
+    diagramsReview: step,
+  }),
 });
 
 export type Config = z.infer<typeof configSchema>;

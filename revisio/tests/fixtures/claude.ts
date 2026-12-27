@@ -64,17 +64,59 @@ const complementNotes: Answer = {
   },
 };
 
+/** One diagram citing the first element of the notes it may cite. */
+function oneDiagram(input: string): Answer {
+  const { notes } = JSON.parse(input) as {
+    notes: { elements: { id: string; nature: string }[] }[];
+  };
+  const cited = notes
+    .flatMap((section) => section.elements)
+    .find((element) => element.nature !== "complement");
+  return {
+    value: {
+      diagrams: [
+        {
+          title: "Schéma",
+          idea: "Idée",
+          alt: "Texte alternatif",
+          elements: [cited?.id],
+          svg: '<svg viewBox="0 0 760 100"><rect class="box" x="10" y="10" width="200" height="60"/><text x="20" y="45">Stock</text></svg>',
+        },
+      ],
+    },
+  };
+}
+
+/** Accepts every diagram it is asked to judge. */
+function acceptAll(input: string): Answer {
+  const { diagrams } = JSON.parse(input) as { diagrams: { id: string }[] };
+  return { value: { verdicts: diagrams.map(({ id }) => verdict(id)) } };
+}
+
+export const verdict = (id: string, change: object = {}) => ({
+  id,
+  idea: true,
+  exact: true,
+  readable: true,
+  beyondWords: true,
+  ...change,
+});
+
 /** What a step gets when no answer is given for it. */
 function defaultAnswer({ step, input }: ClaudeRequest<unknown>): Answer {
   if (step === "notes") return complementNotes;
   if (step === "review") return { value: { defects: [] } };
   if (step === "repair") return { value: { repairs: [] } };
+  if (step === "diagrams") return oneDiagram(input);
+  if (step === "diagrams-review") return acceptAll(input);
+  if (step === "diagrams-repair") return { value: { repairs: [] } };
   return onePerDocument(input);
 }
 
 /**
  * Gives the answers in order, then one chapter per document, notes made of one
- * complement, a review without defect and an empty repair.
+ * complement, a review without defect, an empty repair, one diagram, its
+ * acceptance and an empty diagram repair.
  */
 export function fakeClaude(
   ...answers: Answer[]

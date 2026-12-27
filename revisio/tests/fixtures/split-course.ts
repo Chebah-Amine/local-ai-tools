@@ -14,6 +14,7 @@ import {
   fakeCodeVersion,
   testConfig,
 } from "./claude.ts";
+import { fakeDiagramRenderer } from "./diagram-renderer.ts";
 import { buildPptx, type DeckOptions, fakeRenderer } from "./pptx.ts";
 
 let root: string;
@@ -147,6 +148,7 @@ beforeEach(async () => {
     claude,
     config: testConfig,
     renderer: fakeRenderer,
+    diagramRenderer: fakeDiagramRenderer(),
     codeVersion: fakeCodeVersion,
     notifier: { notify: async () => ({ ok: true }) },
     log: (message) => logs.push(message),

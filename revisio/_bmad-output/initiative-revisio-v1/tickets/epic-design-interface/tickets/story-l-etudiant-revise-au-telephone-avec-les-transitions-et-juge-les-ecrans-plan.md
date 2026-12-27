@@ -3,7 +3,7 @@ title: "L'étudiant révise en écran étroit, avec les transitions, et juge les
 type: feature
 ticket: '3'
 created: '2026-12-27'
-status: built
+status: done
 baseline_revision: '8b1ecf3f673f582810300b1a5e4c4c48014a1e02'
 route: full
 route_source: auto

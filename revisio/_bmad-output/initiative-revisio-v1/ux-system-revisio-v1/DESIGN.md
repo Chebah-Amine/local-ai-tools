@@ -76,6 +76,7 @@ typography:
   meta: { fontSize: '15px', lineHeight: 1.4 }
   chip: { fontSize: '14.5px', fontWeight: 550, lineHeight: 1.3 }
   code: { fontFamily: 'ui-monospace, "Cascadia Code", Consolas, monospace', fontSize: '0.86em' }
+  diagram: { fontFamily: 'system-ui, "Segoe UI", sans-serif', fontSize: '18px' }
 spacing:
   '1': '4px'
   '2': '6px'
@@ -209,9 +210,9 @@ Coins très arrondis, d'autant plus que la surface est grande : 9 px pour une é
 |---|---|
 | Pastille de cours | « découpage échoué » ou « à régénérer » : fond `bad`, texte `bg`, forme pilule |
 | Carte de cours | Lien entier. Au survol, la première bande s'élargit |
-| Tuile de chapitre | Aplat, numéro géant en filigrane, titre, « Fiche : *état* », bouton rond flèche. 290 px au moins (210 au téléphone). Au survol, la tuile monte de 5 px et le numéro pivote |
+| Tuile de chapitre | Aplat, numéro géant en filigrane, titre, « Fiche : *état* » et « Schémas : *état* » l'un sous l'autre, bouton rond flèche. 290 px au moins (210 au téléphone). Au survol, la tuile monte de 5 px et le numéro pivote |
 | Tuile sans fiche | Fond `tint`, contour intérieur de 2 px dans l'aplat, ni lien, ni flèche, ni survol ; « échoué » et « à régénérer » en `bad` |
-| Rail | Aplat du chapitre. Section courante en texte `white` sur fond `field-ink`. « échec de la mise à jour » en pastille inversée, sur le rail comme sur une tuile |
+| Rail | Aplat du chapitre. « Schémas : *état* » sous l'état de la fiche. Section courante en texte `white` sur fond `field-ink`. « échec de la mise à jour » en pastille inversée, sur le rail comme sur une tuile |
 | Avis de retrait | Encadré blanc à demi transparent sur le rail |
 | Barre d'étapes | Un segment par section, rempli jusqu'à la section courante. Décorative |
 | Carte « suivant » | Aplat, surtitre et titre, flèche. « Section suivante » ; à la dernière section « Chapitre suivant », dans la couleur de ce chapitre, s'il a la fiche ; sinon « Fin du chapitre — Retour aux chapitres » |
@@ -232,6 +233,26 @@ Les éléments sont espacés de 28 px. La forme et le libellé disent leur natur
 | Tableau | En-tête dans l'aplat, coins arrondis, une ligne sur deux en `soft`, première colonne en gras léger. ≤ 640 px : un bloc par ligne, titré par la première cellule sur `tint`, chaque autre cellule précédée de son en-tête |
 | Complément | Contour en tirets, libellé « Complément » à cheval sur le bord ; son contenu perd les fonds de piège et de formule, et l'en-tête de tableau passe en `soft` |
 | Correction | Cadre plein : « Énoncé du cours » (fond `soft`, texte `mute`, sources) et « Correction » (coche) côte à côte, « Raison : » sur toute la largeur. Empilés au téléphone |
+| Schéma | Après le dernier élément qu'il cite : titre en gras, image à la largeur de lecture (filet `rule` de 1 px, coins de 18 px), puis les sources des éléments cités. S'il cite une correction, mention « Correction » dans un cadre `ink` de 2 px. Image claire ou sombre selon le système, nommée par son texte alternatif |
+
+## Schémas
+
+Un schéma est un SVG de 760 unités de large, affiché par `<img>` : il ne reçoit ni le CSS ni la police de la page. `wrapDiagram` lui ajoute un fond `bg` et sa feuille de style, claire ou sombre, dans la couleur du chapitre. Texte en `diagram` (police du système), traits de 2 unités en `ink`.
+
+| Classe | Apparence |
+|---|---|
+| (aucune) | Forme sans fond, trait `ink` ; texte `ink` |
+| `box` | Fond `soft` |
+| `accent` | Aplat `chapter-n` |
+| `soft` | Zone `chapter-n-tint`, sans trait |
+| `line` | Trait ou courbe sans fond |
+| `dashed` | Trait `outline` en tirets |
+| `head` | Pointe de flèche pleine `ink` |
+| `label` | Texte secondaire `mute`, à la taille de `meta` |
+| `strong` | Graisse de `label` |
+| `on-accent` | Texte `field-ink` sur un aplat `accent` |
+
+Les classes de forme ne colorent jamais un texte.
 
 ## Navigation
 
@@ -274,6 +295,8 @@ Transitions de vue du navigateur ; sans elles, l'écran change net.
 | `course.json` illisible | « Ce cours est à régénérer. » |
 | Fiche `à générer`, `échoué`, `à régénérer` | Tuile sans fiche ; par son adresse, le rail seul et une zone de lecture vide |
 | Fiche `échec de la mise à jour` | Ancienne fiche lisible, état signalé, « Nombre d'éléments retirés inconnu. » |
+| Schémas `à générer`, `échoué`, `à régénérer` | Fiche sans schéma, état signalé ; des schémas d'une autre version de la fiche comptent pour `à générer` |
+| Schémas `échec de la mise à jour` | Schémas précédents de la fiche actuelle affichés, état signalé |
 | Éléments retirés | « *N* élément(s) retiré(s) de cette fiche, faute d'avoir passé la relecture. » |
 
 ## Accessibility
@@ -309,4 +332,4 @@ Ne fait pas partie du produit : le panneau « Maquette » (choix d'état, de th�
 
 - Le contour de focus suit la couleur du texte de la surface. La maquette garde `ink` sur le sommaire et sur la barre du téléphone, où il se voit mal ou pas.
 - Les jetons `spacing` et `rounded` nomment les valeurs principales de la maquette ; les ajustements propres à un composant se règlent sur elle et, repris dans `src/ui`, rejoignent `design.ts`.
-- La palette des schémas (E02) et les écrans de QCM et de cartes (E03, E04) se définissent dans leur épique, à partir de ces jetons.
+- Les écrans de QCM et de cartes (E03, E04) se définissent dans leur épique, à partir de ces jetons.

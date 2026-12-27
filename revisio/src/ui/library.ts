@@ -1,7 +1,12 @@
 import type { z } from "zod";
 import { catalogSchema } from "../format/catalog.ts";
 import { type Chapter, type Course, courseSchema } from "../format/course.ts";
-import { notesSchema } from "../format/notes.ts";
+import {
+  type Diagrams,
+  diagramsSchema,
+  notesHash,
+} from "../format/diagrams.ts";
+import { type Notes, notesSchema } from "../format/notes.ts";
 import {
   courseStatusSchema,
   type SupportStatus,
@@ -28,11 +33,6 @@ export type CourseView = {
   toRegenerate: boolean;
   chapters: ChapterView[];
 };
-
-/** The supports the interface can read, each with the schema of its file. */
-const READABLE: { support: Support; schema: z.ZodType }[] = [
-  { support: "notes", schema: notesSchema },
-];
 
 type Read<T> =
   { kind: "absent" } | { kind: "invalid" } | { kind: "valid"; value: T };
@@ -105,6 +105,66 @@ export async function readSupport<T>(
 export const isReadable = (state: SupportState) =>
   state === "ready" || state === "update-failed";
 
+/**
+ * The state of the diagrams of a chapter, with those of the readable sheet
+ * `notes`. `undefined` when they cannot be asked for: never fails the page.
+ */
+export async function readDiagrams(
+  fetch: Fetch,
+  folder: string,
+  notes: Notes | undefined,
+): Promise<
+  { state: SupportState; diagrams: Diagrams["diagrams"] } | undefined
+> {
+  try {
+    const { state, data } = await readSupport(
+      fetch,
+      folder,
+      "diagrams",
+      diagramsSchema,
+      // Most chapters have none: their absence is no error
+      "?optional",
+    );
+    if (!data || state === "to-regenerate") return { state, diagrams: [] };
+    // Diagrams of another version of the sheet are not shown
+    if (!notes || data.notes !== (await notesHash(notes))) {
+      return { state: "to-generate", diagrams: [] };
+    }
+    return { state, diagrams: isReadable(state) ? data.diagrams : [] };
+  } catch {
+    return undefined;
+  }
+}
+
+async function chapterView(
+  fetch: Fetch,
+  slug: string,
+  { id, title }: Chapter,
+): Promise<ChapterView> {
+  const folder = `${slug}/${id}`;
+  const { state, data } = await readSupport(
+    fetch,
+    folder,
+    "notes",
+    notesSchema,
+  );
+  const diagrams = await readDiagrams(
+    fetch,
+    folder,
+    isReadable(state) ? data : undefined,
+  );
+  return {
+    id,
+    title,
+    supports: [
+      { support: "notes", state },
+      ...(diagrams
+        ? [{ support: "diagrams" as const, state: diagrams.state }]
+        : []),
+    ],
+  };
+}
+
 /** Chapters that have slides, in the order of the documents then of the slides. */
 export function orderedChapters(course: Course): Chapter[] {
   const rank = ({ document, slides }: Chapter): [number, number] => {
@@ -135,17 +195,7 @@ async function loadCourse(fetch: Fetch, slug: string): Promise<CourseView> {
     splitFailed: status.kind === "valid" && status.value.state === "failed",
     toRegenerate: course.kind === "invalid" || status.kind === "invalid",
     chapters: await Promise.all(
-      chapters.map(async ({ id, title }) => ({
-        id,
-        title,
-        supports: await Promise.all(
-          READABLE.map(async ({ support, schema }) => ({
-            support,
-            state: (await readSupport(fetch, `${slug}/${id}`, support, schema))
-              .state,
-          })),
-        ),
-      })),
+      chapters.map((chapter) => chapterView(fetch, slug, chapter)),
     ),
   };
 }

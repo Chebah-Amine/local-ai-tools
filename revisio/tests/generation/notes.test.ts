@@ -26,6 +26,7 @@ import {
   fakeCodeVersion,
   testConfig,
 } from "../fixtures/claude.ts";
+import { fakeDiagramRenderer } from "../fixtures/diagram-renderer.ts";
 import { buildPdf } from "../fixtures/pdf.ts";
 import { buildPptx, fakeRenderer } from "../fixtures/pptx.ts";
 
@@ -47,6 +48,7 @@ beforeEach(async () => {
     claude,
     config: testConfig,
     renderer: fakeRenderer,
+    diagramRenderer: fakeDiagramRenderer(),
     codeVersion: fakeCodeVersion,
     notifier: {
       notify: async (_, text) => {

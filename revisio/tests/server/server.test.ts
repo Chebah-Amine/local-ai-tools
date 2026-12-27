@@ -103,7 +103,9 @@ describe("local server", () => {
 
     expect(got.status).toBe(200);
     expect(got.headers["content-type"]).toContain(type);
-    expect(got.headers["content-security-policy"]).toBe("default-src 'self'");
+    expect(got.headers["content-security-policy"]).toBe(
+      "default-src 'self'; img-src 'self' data:",
+    );
     expect(got.headers["x-content-type-options"]).toBe("nosniff");
     expect(got.headers["cache-control"]).toBe("no-store");
     expect(got.body).toBe(content);

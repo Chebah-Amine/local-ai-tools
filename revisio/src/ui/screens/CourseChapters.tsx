@@ -62,9 +62,11 @@ function Tile({
       </span>
       <h2 className="tile-title">{chapter.title}</h2>
       <span className="foot">
-        {chapter.supports.map(({ support, state }) => (
-          <SupportLine key={support} support={support} state={state} />
-        ))}
+        <span className="states">
+          {chapter.supports.map(({ support, state }) => (
+            <SupportLine key={support} support={support} state={state} />
+          ))}
+        </span>
         {open && (
           <span className="go">
             <Icon name="right" />

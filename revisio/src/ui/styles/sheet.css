@@ -1,378 +1,3 @@
-/*
- * "Pas à pas". Colours, fonts and durations are the custom properties set from
- * src/format/design.ts (theme.ts). `@media` cannot read them: 899px and 640px
- * are `DESIGN.breakpoints`.
- */
-:root {
-  color-scheme: light dark;
-  -webkit-text-size-adjust: 100%;
-}
-
-*,
-::before,
-::after {
-  box-sizing: border-box;
-  min-width: 0;
-}
-
-body {
-  margin: 0;
-  background: var(--color-bg);
-  color: var(--color-ink);
-  font-family: var(--type-body-font-family);
-  font-size: var(--type-body-font-size);
-  font-weight: var(--type-body-font-weight);
-  line-height: var(--type-body-line-height);
-}
-
-:focus-visible {
-  outline: 3px solid var(--color-ink);
-  outline-offset: 3px;
-}
-
-a {
-  color: inherit;
-}
-
-svg {
-  flex: none;
-}
-
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-h1,
-h2 {
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-
-code {
-  padding: 0.12em 0.38em;
-  border-radius: var(--round-xs);
-  background: var(--color-soft);
-  font-family: var(--type-code-font-family);
-  font-size: var(--type-code-font-size);
-  overflow-wrap: anywhere;
-}
-
-/* Chapter colours: --c is a solid field under field-ink, --t a tint under ink */
-.h1 {
-  --c: var(--color-chapter-1);
-  --t: var(--color-chapter-1-tint);
-}
-
-.h2 {
-  --c: var(--color-chapter-2);
-  --t: var(--color-chapter-2-tint);
-}
-
-.h3 {
-  --c: var(--color-chapter-3);
-  --t: var(--color-chapter-3-tint);
-}
-
-.h4 {
-  --c: var(--color-chapter-4);
-  --t: var(--color-chapter-4-tint);
-}
-
-.h5 {
-  --c: var(--color-chapter-5);
-  --t: var(--color-chapter-5-tint);
-}
-
-.h6 {
-  --c: var(--color-chapter-6);
-  --t: var(--color-chapter-6-tint);
-}
-
-.page {
-  max-width: var(--space-page-max);
-  margin: auto;
-  padding: var(--space-page-top) var(--space-page-x) var(--space-page-bottom);
-}
-
-.brand {
-  margin: 0 0 clamp(28px, 5vw, 56px);
-  font-size: var(--type-brand-font-size);
-  font-weight: var(--type-brand-font-weight);
-  letter-spacing: var(--type-brand-letter-spacing);
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  font-size: var(--type-nav-font-size);
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.back svg {
-  transition: transform var(--motion-hover-back) var(--motion-ease);
-}
-
-.back:hover svg {
-  transform: translateX(-4px);
-}
-
-.name {
-  display: inline-block;
-}
-
-.name::first-letter {
-  text-transform: uppercase;
-}
-
-.mark {
-  display: inline-block;
-  margin-left: var(--space-4);
-  padding: 7px var(--space-4);
-  border-radius: var(--round-full);
-  background: var(--color-bad);
-  color: var(--color-bg);
-  font-size: var(--type-meta-font-size);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0;
-  vertical-align: middle;
-}
-
-/* Messages */
-.message {
-  max-width: 640px;
-  padding-top: 4vh;
-}
-
-.message h1 {
-  margin: 0 0 16px;
-  font-size: var(--type-message-title-font-size);
-  font-weight: var(--type-message-title-font-weight);
-  line-height: var(--type-message-title-line-height);
-}
-
-.wait {
-  display: flex;
-  gap: var(--space-3);
-  margin-top: var(--space-7);
-}
-
-.wait i {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--c);
-  animation: hop var(--motion-wait) var(--motion-ease) infinite alternate;
-}
-
-.wait i:where(:nth-child(2)) {
-  animation-delay: var(--motion-wait-stagger);
-}
-
-.wait i:where(:nth-child(3)) {
-  animation-delay: calc(2 * var(--motion-wait-stagger));
-}
-
-.wait i:where(:nth-child(4)) {
-  animation-delay: calc(3 * var(--motion-wait-stagger));
-}
-
-@keyframes hop {
-  to {
-    transform: translateY(-16px);
-  }
-}
-
-/* Courses: a stack of the chapters' colours */
-.courses {
-  display: grid;
-  gap: var(--space-6);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.course {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  min-height: clamp(180px, 30vw, 340px);
-  overflow: hidden;
-  border-radius: var(--round-3xl);
-  background: var(--color-soft);
-  text-decoration: none;
-}
-
-.course-title {
-  align-self: end;
-  margin: 0;
-  padding: clamp(22px, 4vw, 44px);
-  font-size: var(--type-course-title-font-size);
-  font-weight: var(--type-course-title-font-weight);
-  line-height: var(--type-course-title-line-height);
-  letter-spacing: var(--type-course-title-letter-spacing);
-}
-
-.courses li:not(:only-child) .course {
-  min-height: 200px;
-}
-
-.courses li:not(:only-child) .course-title {
-  font-size: var(--type-course-title-many-font-size);
-}
-
-.strips {
-  display: flex;
-  flex-wrap: wrap;
-}
-
-.strips i {
-  display: flex;
-  flex: 1;
-  /* Many chapters wrap onto rows instead of being cut off */
-  min-width: 44px;
-  align-items: flex-end;
-  padding: 14px;
-  background: var(--c);
-  color: var(--color-field-ink);
-  font-size: clamp(1.2rem, 2.6vw, 2rem);
-  font-style: normal;
-  font-weight: 750;
-  line-height: 1;
-  transition: flex var(--motion-strips) var(--motion-ease);
-}
-
-.course:hover .strips i:first-child {
-  flex: 2.1;
-}
-
-/* Chapters: one tile each */
-.page-title {
-  margin: clamp(16px, 3vw, 32px) 0 clamp(24px, 4vw, 44px);
-  font-size: var(--type-page-title-font-size);
-  font-weight: var(--type-page-title-font-weight);
-  line-height: var(--type-page-title-line-height);
-  letter-spacing: var(--type-page-title-letter-spacing);
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
-  gap: var(--space-5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tiles li {
-  display: grid;
-}
-
-.tile {
-  position: relative;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: var(--space-7);
-  min-height: 290px;
-  padding: 26px;
-  overflow: hidden;
-  border-radius: var(--round-2xl);
-  background: var(--c);
-  color: var(--color-field-ink);
-  text-decoration: none;
-  transition: transform var(--motion-tile-lift) var(--motion-ease);
-}
-
-a.tile:hover {
-  transform: translateY(-5px);
-}
-
-.big {
-  position: absolute;
-  right: -0.04em;
-  bottom: -0.24em;
-  color: var(--color-white);
-  font-size: 300px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.06em;
-  opacity: 0.42;
-  pointer-events: none;
-  transition: transform var(--motion-tile-number) var(--motion-ease);
-}
-
-.tile.off {
-  background: var(--t);
-  box-shadow: inset 0 0 0 2px var(--c);
-  color: var(--color-ink);
-}
-
-.tile.off .big {
-  color: var(--c);
-  opacity: 0.35;
-}
-
-a.tile:hover .big {
-  transform: translate(-14px, -10px) rotate(-3deg);
-}
-
-.tile-title {
-  position: relative;
-  max-width: 20em;
-  margin: 0;
-  font-size: var(--type-tile-title-font-size);
-  font-weight: var(--type-tile-title-font-weight);
-  line-height: var(--type-tile-title-line-height);
-  letter-spacing: var(--type-tile-title-letter-spacing);
-}
-
-.foot {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.support {
-  font-size: var(--type-nav-font-size);
-}
-
-.support b {
-  font-weight: 750;
-}
-
-.go {
-  display: grid;
-  flex: none;
-  width: 46px;
-  height: 46px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--color-field-ink);
-  color: var(--color-white);
-}
-
-.tile.off .failed b,
-.tile.off .to-regenerate b {
-  color: var(--color-bad);
-}
-
-.tile .update-failed,
-.rail .update-failed {
-  display: inline-block;
-  padding: 5px var(--space-4);
-  border-radius: var(--round-full);
-  background: var(--color-field-ink);
-  color: var(--color-white);
-}
-
 /* Sheet: the rail of the chapter beside one section */
 .sheet {
   display: grid;
@@ -601,6 +226,37 @@ a.tile:hover .big {
   font-size: var(--type-chip-font-size);
   font-weight: var(--type-chip-font-weight);
   line-height: var(--type-chip-line-height);
+}
+
+/* A diagram: its title, the image at the reading width, its sources */
+.element.diagram {
+  margin: var(--space-7) 0 0;
+}
+
+.diagram figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+/* Outlined and worded: not told by its colour alone */
+.diagram .flag {
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--round-sm);
+  font-size: var(--type-label-font-size);
+  font-weight: var(--type-label-font-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.diagram img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--round-lg);
 }
 
 .element .label {
@@ -965,109 +621,6 @@ tbody tr:nth-child(even) td {
   font-weight: 650;
 }
 
-/*
- * View transitions (transition.ts): `data-step` says which way, `data-phase`
- * that the new screen is in place. The old and the new section have their own
- * names: each stays where it is seen, whatever was scrolled.
- */
-.rail,
-.tile {
-  view-transition-name: var(--morph, none);
-}
-
-:root:is([data-step="next"], [data-step="prev"]) {
-  .rail {
-    view-transition-name: none;
-  }
-
-  .sheet article {
-    view-transition-name: section-out;
-  }
-
-  &[data-phase="new"] .sheet article {
-    view-transition-name: section-in;
-  }
-
-  /* Named to stay above the sliding sections */
-  .steps {
-    view-transition-name: steps;
-  }
-
-  .bar {
-    view-transition-name: bar;
-  }
-}
-
-/* A drawer closed by the change of address is not part of the new screen */
-:root:active-view-transition .drawer:not(:popover-open) {
-  display: none;
-  transition: none;
-}
-
-::view-transition-group(*) {
-  animation-duration: var(--motion-morph);
-  animation-timing-function: var(--motion-ease);
-}
-
-::view-transition-group(steps),
-::view-transition-group(bar) {
-  z-index: 1;
-}
-
-/* The steps take their new place at once: no travel from the scrolled one */
-::view-transition-group(steps) {
-  animation: none;
-}
-
-::view-transition-old(*),
-::view-transition-new(*) {
-  animation-duration: var(--motion-fade);
-}
-
-::view-transition-old(section-out) {
-  animation: var(--motion-slide-out) ease both leave-left;
-}
-
-::view-transition-new(section-in) {
-  animation: var(--motion-slide-in) var(--motion-ease) both enter-right;
-}
-
-:root[data-step="prev"]::view-transition-old(section-out) {
-  animation-name: leave-right;
-}
-
-:root[data-step="prev"]::view-transition-new(section-in) {
-  animation-name: enter-left;
-}
-
-@keyframes leave-left {
-  to {
-    opacity: 0;
-    transform: translateX(-40px);
-  }
-}
-
-@keyframes enter-right {
-  from {
-    opacity: 0;
-    transform: translateX(60px);
-  }
-}
-
-@keyframes leave-right {
-  to {
-    opacity: 0;
-    transform: translateX(40px);
-  }
-}
-
-@keyframes enter-left {
-  from {
-    opacity: 0;
-    transform: translateX(-60px);
-  }
-}
-
 /* One column: the rail heads the page, the bar and drawer choose a section */
 @media (max-width: 899px) {
   /* A focused element is not left under the steps or the bar */
@@ -1126,37 +679,6 @@ tbody tr:nth-child(even) td {
 }
 
 @media (max-width: 640px) {
-  .course {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-  }
-
-  .strips {
-    order: -1;
-    min-height: 130px;
-  }
-
-  .courses li:not(:only-child) .strips {
-    min-height: 64px;
-  }
-
-  .courses li:not(:only-child) .strips:empty {
-    display: none;
-  }
-
-  .mark {
-    margin-left: var(--space-3);
-  }
-
-  .tile {
-    min-height: 210px;
-    padding: 22px;
-  }
-
-  .big {
-    font-size: 220px;
-  }
-
   .element {
     font-size: var(--type-reading-phone-font-size);
     line-height: var(--type-reading-phone-line-height);
@@ -1227,17 +749,5 @@ tbody tr:nth-child(even) td {
     color: var(--color-mute);
     font-size: var(--type-chip-font-size);
     font-weight: var(--type-chip-font-weight);
-  }
-}
-
-/* Reduced motion wins over every animation and transition */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    /* biome-ignore lint/complexity/noImportantStyles: must override every rule */
-    animation: none !important;
-    /* biome-ignore lint/complexity/noImportantStyles: must override every rule */
-    transition: none !important;
   }
 }

@@ -4,10 +4,13 @@
     "timeoutMinutes": 15
   },
   "maxRepairs": 2,
+  "maxDiagrams": 3,
   "concurrency": 2,
   "steps": {
     "chapters": { "model": "opus", "effort": "medium" },
     "notes": { "model": "opus", "effort": "medium" },
-    "review": { "model": "opus", "effort": "medium" }
+    "review": { "model": "opus", "effort": "medium" },
+    "diagrams": { "model": "opus", "effort": "medium" },
+    "diagramsReview": { "model": "opus", "effort": "medium" }
   }
 }

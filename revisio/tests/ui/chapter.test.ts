@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { DESIGN } from "../../src/format/design.ts";
+import { notesHash } from "../../src/format/diagrams.ts";
+import { notesSchema } from "../../src/format/notes.ts";
 import { loadChapter } from "../../src/ui/notes/chapter.ts";
 
 function fetchFrom(files: Record<string, unknown>, requested: string[] = []) {
@@ -166,6 +169,7 @@ describe("loadChapter", () => {
       title: "Titre one",
       document: "Cours.pptx",
       state,
+      diagramsState: "to-generate",
       rank: 0,
     });
   });
@@ -276,5 +280,180 @@ describe("loadChapter", () => {
     await expect(
       loadChapter(async () => Promise.reject(new TypeError()), "c", "one"),
     ).rejects.toThrow();
+  });
+});
+
+describe("loadChapter, diagrams", () => {
+  const cited = (
+    id: string,
+    at: string,
+    nature: "course" | "correction" = "course",
+  ) => ({
+    id,
+    nature,
+    block: paragraph,
+    sources: [source("slide", at)],
+    ...(nature === "correction" && { statement: "Faux.", reason: "Car." }),
+  });
+  const sheet = {
+    formatVersion: 1,
+    sections: [
+      { title: "A", elements: [cited("e1", "s1"), cited("e2", "s2")] },
+      {
+        title: "B",
+        elements: [
+          cited("e3", "s2", "correction"),
+          { id: "c1", nature: "complement", block: paragraph },
+        ],
+      },
+    ],
+  };
+  const two = {
+    ...course,
+    documents: [
+      { ...course.documents[0], slides: [slide("s1", 4), slide("s2", 5)] },
+    ],
+    chapters: [chapter("one", ["s1"]), chapter("two", ["s2"])],
+  };
+  const svg = '<svg viewBox="0 0 760 100"><rect class="accent"/></svg>';
+  const diagram = (id: string, elements: string[], body = svg) => ({
+    id,
+    title: `Titre ${id}`,
+    idea: "Idée",
+    alt: `Texte ${id}`,
+    elements,
+    svg: body,
+  });
+
+  async function shown(
+    diagrams: unknown[],
+    { id = "one", state = "ready", formatVersion = 1, hash = "" } = {},
+  ) {
+    const files = {
+      "c/course.json": two,
+      [`c/${id}/notes.status.json`]: status("ready"),
+      [`c/${id}/notes.json`]: sheet,
+      [`c/${id}/diagrams.status.json`]: status(state),
+      ...(diagrams.length && {
+        [`c/${id}/diagrams.json`]: {
+          formatVersion,
+          notes: hash || (await notesHash(notesSchema.parse(sheet))),
+          diagrams,
+        },
+      }),
+    };
+    const view = await loadChapter(fetchFrom(files), "c", id);
+    if (!view || view === "unreadable") throw new Error("no chapter");
+    const elements = view.sheet?.sections.flatMap((s) => s.elements) ?? [];
+    return {
+      state: view.diagramsState,
+      elements,
+      placed: elements.flatMap((element) =>
+        (element.diagrams ?? []).map((d) => [element.id, d.id]),
+      ),
+    };
+  }
+
+  it("places each diagram after the last element it cites, once", async () => {
+    const { placed, state } = await shown([
+      diagram("d1", ["e3", "e1"]),
+      diagram("d2", ["e2"]),
+      diagram("d3", ["e3"]),
+    ]);
+
+    expect(state).toBe("ready");
+    expect(placed).toEqual([
+      ["e2", "d2"],
+      ["e3", "d1"],
+      ["e3", "d3"],
+    ]);
+  });
+
+  it("gives the title, the source labels once and the correction", async () => {
+    const { elements } = await shown([
+      diagram("d1", ["e1", "e2"]),
+      diagram("d2", ["e2", "e3"]),
+    ]);
+
+    expect(elements[1]?.diagrams).toMatchObject([
+      {
+        title: "Titre d1",
+        alt: "Texte d1",
+        sources: ["diapo 4", "diapo 5"],
+        correction: false,
+      },
+    ]);
+    expect(elements[2]?.diagrams).toMatchObject([
+      { sources: ["diapo 5"], correction: true },
+    ]);
+  });
+
+  it.each([
+    ["one", DESIGN.colors["chapter-1"], DESIGN.colors["chapter-1-dark"]],
+    ["two", DESIGN.colors["chapter-2"], DESIGN.colors["chapter-2-dark"]],
+  ])("draws chapter %s in its colour, light and dark", async (id, a, b) => {
+    const { elements } = await shown([diagram("d1", ["e1"])], { id });
+    const [drawn] = elements[0]?.diagrams ?? [];
+    const prefix = "data:image/svg+xml;charset=utf-8,";
+
+    expect(drawn?.light.startsWith(prefix)).toBe(true);
+    expect(drawn?.light).not.toMatch(/[ ,]svg/);
+    expect(decodeURIComponent(drawn?.light ?? "")).toContain(`fill:${a}`);
+    expect(decodeURIComponent(drawn?.dark ?? "")).toContain(`fill:${b}`);
+  });
+
+  it.each([
+    ["an unknown element", diagram("bad", ["e1", "e9"])],
+    ["a complement", diagram("bad", ["e1", "c1"])],
+    ["no viewBox", diagram("bad", ["e1"], "<svg></svg>")],
+  ])("leaves out a diagram with %s, the others shown", async (_, bad) => {
+    const { placed } = await shown([bad, diagram("d1", ["e1"])]);
+
+    expect(placed).toEqual([["e1", "d1"]]);
+  });
+
+  it.each([
+    ["stale", { hash: "old" }, "to-generate"],
+    ["of an unknown version", { formatVersion: 999 }, "to-regenerate"],
+  ])("shows none of a file that is %s", async (_, options, expected) => {
+    const { placed, state, elements } = await shown(
+      [diagram("d1", ["e1"])],
+      options,
+    );
+
+    expect({ placed, state }).toEqual({ placed: [], state: expected });
+    expect(elements).toHaveLength(4);
+  });
+
+  it("states a failure without file", async () => {
+    const { placed, state } = await shown([], { state: "failed" });
+
+    expect({ placed, state }).toEqual({ placed: [], state: "failed" });
+  });
+
+  it("keeps the diagrams of a failed update of the current sheet", async () => {
+    const { placed, state } = await shown([diagram("d1", ["e1"])], {
+      state: "failed",
+    });
+
+    expect({ placed, state }).toEqual({
+      placed: [["e1", "d1"]],
+      state: "update-failed",
+    });
+  });
+
+  it("shows the sheet when a diagram file cannot be fetched", async () => {
+    const files = fetchFrom({
+      "c/course.json": two,
+      "c/one/notes.status.json": status("ready"),
+      "c/one/notes.json": sheet,
+    });
+    const fetch = async (url: string) =>
+      url.includes("/diagrams") ? Promise.reject(new TypeError()) : files(url);
+
+    const view = await loadChapter(fetch, "c", "one");
+
+    expect(view).toHaveProperty("sheet");
+    expect(view).not.toHaveProperty("diagramsState");
   });
 });

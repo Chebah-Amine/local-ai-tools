@@ -1,0 +1,11 @@
+/* Reduced motion wins over every animation and transition */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    /* biome-ignore lint/complexity/noImportantStyles: must override every rule */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must override every rule */
+    transition: none !important;
+  }
+}
