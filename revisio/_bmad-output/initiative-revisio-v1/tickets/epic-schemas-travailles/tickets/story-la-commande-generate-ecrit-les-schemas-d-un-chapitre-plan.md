@@ -12,7 +12,7 @@ review: quick
 review_source: pinned
 lenses_ran: ['quick']
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context:
   - '_bmad-output/initiative-revisio-v1/ux-system-revisio-v1/DESIGN.md'
   - '_bmad-output/initiative-revisio-v1/arch-spine-revisio-v1/arch-spine-revisio-v1.md'
@@ -104,6 +104,16 @@ deferred: []
   - `[medium]` `[patch]` `label` and `on-accent` fills select `text` only, so a `tspan` keeps `ink` (unreadable on `accent`) — both rules now cover `text` and `tspan`, with a test.
   - `[medium]` `[patch]` Prompt silent on `correction` elements, so a diagram could draw the erroneous statement — one line added: draw `block`, never `statement`.
 
+### 2026-12-27 — Review pass (follow-up)
+- verdicts: 6 findings — high 0, medium 5, low 1, false 0, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` Stock-and-flow template asks for thick and thin lines that no allowed attribute or class gives, inviting a refused `stroke-width` — template now uses solid flows and `dashed` information links.
+  - `[medium]` `[patch]` Prompt only forbids citing a `complement`, so its content could be drawn unlabelled (INV-3) — prompt forbids drawing it.
+  - `[medium]` `[patch]` Prompt silent on slide numbers in texts, which AD-5 forbids and which go stale after an insertion — prompt forbids them.
+  - `[low]` `[reject]` `--support diagrams` skips as « pas de fiche prête » a chapter whose sheet files are corrupt — needs hand-damaged files, the chapter is named, a full run reports or rewrites them; a fix adds a failure branch.
+  - `[medium]` `[patch]` `marker-*` could name a missing or repeated marker, losing the arrow direction — the check now refuses both, with tests.
+  - `[medium]` `[patch]` `class` on a `g` passed the check but styled wrongly (light text on light fill) — refused on `g`, `defs` and `marker`, with tests.
+
 ## Design Notes
 
 - `svg` is one `<svg viewBox="0 0 760 H">` element; the root takes only `viewBox` and `xmlns`. `wrapDiagram` adds `xmlns`, `width`, `height`, a `bg` background and the `<style>`. This keeps the five fields of E02-REQ-05.
@@ -127,11 +137,11 @@ deferred: []
 
 Status: built
 
-**Summary:** `generate` now draws diagrams from each ready sheet as restricted SVG, checked by code, written to `diagrams.json` with its status; `wrapDiagram` styles them per chapter hue and theme. `--support diagrams` draws them alone.
+**Summary:** `generate` draws diagrams from each ready sheet as restricted SVG, checked by code, written to `diagrams.json` with its status; `wrapDiagram` styles them per chapter hue and theme. `--support diagrams` draws them alone.
 
 **Files changed:**
 - `src/format/diagrams.ts` -- schemas, `notesHash`, palette classes, `wrapDiagram`.
-- `src/generation/checks/diagrams.ts` -- citation and closed-list SVG checks.
+- `src/generation/checks/diagrams.ts` -- citation and closed-list SVG checks, marker references.
 - `src/generation/steps/diagrams.ts` -- the generation step.
 - `src/generation/checks/fingerprint.ts` -- `diagramsFingerprint`.
 - `src/generation/generate.ts`, `config.ts`, `revisio.config.json` -- option, step settings, `maxDiagrams`, summed failures.
@@ -139,21 +149,21 @@ Status: built
 - `prompts/diagrams.md` -- diagram prompt.
 - `src/format/design.ts`, `DESIGN.md` -- `diagram` font token and palette.
 - `README.md` -- diagrams usage and files.
-- `tests/` -- new diagram tests, adjusted fixtures and existing tests.
+- `tests/` -- diagram tests, adjusted fixtures and existing tests.
 - Ticket of story 4 -- note on stale diagrams.
 
-**Review findings:** 2 patches applied (both medium), 0 deferred, 0 rejected.
+**Review findings (follow-up pass):** 5 patches applied (all medium), 0 deferred, 1 rejected: corrupt sheet files skipped as « pas de fiche prête » by `--support diagrams` (needs hand-damaged files, chapter named, fix adds a branch).
 
-**Follow-up review:** recommended (two medium entries patched; patched: high 0, medium 2, low 0). Unverified risk: whether a real Claude answer draws a corrected element correctly and uses `tspan` classes readably; no real call or render of real output was made.
+**Follow-up review:** not recommended (patched: high 0, medium 5, low 0).
 
 **Verification:**
 - `npm run typecheck`, `npm run lint`: exit 0.
-- `npm test`: 611 passed, 1 skipped.
-- `npm run build`, `npm run test:e2e`: exit 0, 52 passed; build warns about a chunk over 500 kB.
+- `npm test`: 615 passed, 1 skipped.
+- `npm run build`, `npm run test:e2e`: 52 passed; build warns about a large chunk.
 - Protected sheet files unchanged since the baseline (empty diff).
 
 **Residual risks:**
 - Prompt untested on real output (story 5); the narrow SVG check may refuse valid-looking answers.
 - Text overflow and overlap are not checked (story 3); the app shows no diagram yet (story 4).
-- A full run now pays one `diagrams` call per chapter with a citable sheet.
+- A full run pays one `diagrams` call per chapter with a citable sheet.
 - Changing `maxDiagrams` does not redraw existing diagrams.

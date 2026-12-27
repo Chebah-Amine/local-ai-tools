@@ -73,8 +73,10 @@ const ROOT = new Map<string, RegExp>([
   ["viewBox", viewBox],
   ["xmlns", /^http:\/\/www\.w3\.org\/2000\/svg$/],
 ]);
+// A class styles the element that draws, not what holds it
+const HOLDER = new Map([...ATTRIBUTES].filter(([key]) => key !== "class"));
 const MARKER = new Map<string, RegExp>([
-  ...ATTRIBUTES,
+  ...HOLDER,
   ["id", name],
   ["viewBox", numbers],
 ]);
@@ -154,7 +156,13 @@ function nodeDefects(nodes: XmlNode[], parent: string): string[] {
     if (isRoot ? tag !== "svg" : !TAGS.has(tag)) {
       return [`balise <${tag}> interdite`];
     }
-    const allowed = isRoot ? ROOT : tag === "marker" ? MARKER : ATTRIBUTES;
+    const allowed = isRoot
+      ? ROOT
+      : tag === "marker"
+        ? MARKER
+        : tag === "g" || tag === "defs"
+          ? HOLDER
+          : ATTRIBUTES;
     const attributes = Object.entries(node[":@"] ?? {}).flatMap(
       ([key, value]) => {
         const form = allowed.get(key);
@@ -171,6 +179,36 @@ function nodeDefects(nodes: XmlNode[], parent: string): string[] {
   });
 }
 
+const elementsOf = (nodes: XmlNode[]): XmlNode[] =>
+  nodes.flatMap((node) => [
+    node,
+    ...Object.entries(node).flatMap(([key, value]) =>
+      key !== ":@" && Array.isArray(value)
+        ? elementsOf(value as XmlNode[])
+        : [],
+    ),
+  ]);
+
+/** An arrow head that names no marker, or two, silently disappears or changes. */
+function markerDefects(nodes: XmlNode[]): string[] {
+  const elements = elementsOf(nodes);
+  const ids = elements.flatMap((node) =>
+    "marker" in node ? [node[":@"]?.id] : [],
+  );
+  const repeated = ids.filter((id, index) => id && ids.indexOf(id) !== index);
+  const missing = elements.flatMap((node) =>
+    Object.entries(node[":@"] ?? {}).flatMap(([key, value]) => {
+      if (!key.startsWith("marker-") || !reference.test(value)) return [];
+      const id = value.slice("url(#".length, -1);
+      return ids.includes(id) ? [] : [id];
+    }),
+  );
+  return [
+    ...repeated.map((id) => `marqueur « ${id} » défini deux fois`),
+    ...missing.map((id) => `marqueur « ${id} » introuvable`),
+  ];
+}
+
 /** Why a diagram body is outside the closed list; empty when it is inside. */
 export function svgDefects(svg: string): string[] {
   const source = svg.trim();
@@ -183,7 +221,7 @@ export function svgDefects(svg: string): string[] {
     // The parser refuses some names, such as `__proto__`
     return [`XML refusé : ${String(error)}`];
   }
-  return nodeDefects(nodes, "");
+  return [...nodeDefects(nodes, ""), ...markerDefects(nodes)];
 }
 
 /**
