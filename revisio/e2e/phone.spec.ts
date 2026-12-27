@@ -130,9 +130,14 @@ test("stacks the table and the correction", async ({ page }) => {
 });
 
 test("has no bar nor drawer without a sheet", async ({ page }) => {
-  for (const chapter of ["boucles", "stocks", "archetypes"]) {
+  for (const [chapter, state] of [
+    ["boucles", "à générer"],
+    ["stocks", "échoué"],
+    ["archetypes", "à régénérer"],
+  ] as const) {
     await page.goto(`/#/systemes/${chapter}`);
-    await expect(page.locator(".rail .support")).toBeVisible();
+    // The state differs per chapter: the previous screen cannot pass for it
+    await expect(page.locator(".rail .support")).toHaveText(`Fiche : ${state}`);
     await expect(bar(page)).toHaveCount(0);
     await expect(drawer(page)).toHaveCount(0);
   }

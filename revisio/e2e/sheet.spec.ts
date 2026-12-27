@@ -16,16 +16,20 @@ const toBottom = (page: Page) =>
 test("shows one section per address", async ({ page }) => {
   await serveLongSheet(page, false);
 
+  // Neighbours differ, so that no screen left over satisfies the next address
   for (const [suffix, expected] of [
     ["", "Première\u00a0: les flux"],
     ["/2", "Deuxième"],
     ["/0", "Première\u00a0: les flux"],
+    ["/99", "Troisième"],
     ["/x", "Première\u00a0: les flux"],
     ["/99", "Troisième"],
   ] as const) {
     await page.goto(`${address}${suffix}`);
+    // A view transition shows the section after "goto" returns: retried, and
+    // on textContent because toHaveText would not tell the no-break space
+    await expect.poll(() => title(page).textContent()).toBe(expected);
     await expect(title(page)).toHaveCount(1);
-    expect(await title(page).textContent()).toBe(expected);
   }
   await expect(page.getByText("Section 3 sur 3")).toBeVisible();
 });
