@@ -1,0 +1,114 @@
+/* Chapters: one tile each */
+.page-title {
+  margin: clamp(16px, 3vw, 32px) 0 clamp(24px, 4vw, 44px);
+  font-size: var(--type-page-title-font-size);
+  font-weight: var(--type-page-title-font-weight);
+  line-height: var(--type-page-title-line-height);
+  letter-spacing: var(--type-page-title-letter-spacing);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tiles li {
+  display: grid;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--space-7);
+  min-height: 290px;
+  padding: 26px;
+  overflow: hidden;
+  border-radius: var(--round-2xl);
+  background: var(--c);
+  color: var(--color-field-ink);
+  text-decoration: none;
+  transition: transform var(--motion-tile-lift) var(--motion-ease);
+}
+
+a.tile:hover {
+  transform: translateY(-5px);
+}
+
+.big {
+  position: absolute;
+  right: -0.04em;
+  bottom: -0.24em;
+  color: var(--color-white);
+  font-size: 300px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  opacity: 0.42;
+  pointer-events: none;
+  transition: transform var(--motion-tile-number) var(--motion-ease);
+}
+
+.tile.off {
+  background: var(--t);
+  box-shadow: inset 0 0 0 2px var(--c);
+  color: var(--color-ink);
+}
+
+.tile.off .big {
+  color: var(--c);
+  opacity: 0.35;
+}
+
+a.tile:hover .big {
+  transform: translate(-14px, -10px) rotate(-3deg);
+}
+
+.tile-title {
+  position: relative;
+  max-width: 20em;
+  margin: 0;
+  font-size: var(--type-tile-title-font-size);
+  font-weight: var(--type-tile-title-font-weight);
+  line-height: var(--type-tile-title-line-height);
+  letter-spacing: var(--type-tile-title-letter-spacing);
+}
+
+.foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.go {
+  display: grid;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-field-ink);
+  color: var(--color-white);
+}
+
+.tile.off .failed b,
+.tile.off .to-regenerate b {
+  color: var(--color-bad);
+}
+
+@media (max-width: 640px) {
+  .tile {
+    min-height: 210px;
+    padding: 22px;
+  }
+
+  .big {
+    font-size: 220px;
+  }
+}

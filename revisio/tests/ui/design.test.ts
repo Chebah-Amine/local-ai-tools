@@ -147,10 +147,28 @@ describe("design values", () => {
     expect((high + 0.05) / (low + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("uses the phone breakpoint in the media query", () => {
-    expect(code("app.css")).toContain(
-      `@media (max-width: ${DESIGN.breakpoints.phone})`,
+  it("imports every screen style sheet, reduced motion last", () => {
+    const imported = [
+      ...read("src/ui/main.tsx").matchAll(
+        /^import "\.\/(styles\/.+\.css)";$/gm,
+      ),
+    ].map(([, file]) => file);
+
+    expect([...imported].sort()).toEqual(
+      sources.filter((file) => file.startsWith("styles/")).sort(),
     );
+    expect(imported.at(-1)).toBe("styles/reduced-motion.css");
+  });
+
+  it("uses the two breakpoints, and no other, in the media queries", () => {
+    const widths = sources
+      .filter((file) => file.endsWith(".css"))
+      .flatMap((file) => [
+        ...code(file).matchAll(/\(max-width:\s*([^)\s]+)\s*\)/g),
+      ])
+      .map(([, width]) => width);
+
+    expect(new Set(widths)).toEqual(new Set(Object.values(DESIGN.breakpoints)));
   });
 
   it("exposes the values as CSS properties for both themes", () => {

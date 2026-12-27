@@ -1,0 +1,170 @@
+/*
+ * "Pas à pas". Colours, fonts and durations are the custom properties set from
+ * src/format/design.ts (theme.ts). `@media` cannot read them: 899px and 640px
+ * are `DESIGN.breakpoints`.
+ */
+:root {
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--type-body-font-family);
+  font-size: var(--type-body-font-size);
+  font-weight: var(--type-body-font-weight);
+  line-height: var(--type-body-line-height);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+a {
+  color: inherit;
+}
+
+svg {
+  flex: none;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+h1,
+h2 {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+code {
+  padding: 0.12em 0.38em;
+  border-radius: var(--round-xs);
+  background: var(--color-soft);
+  font-family: var(--type-code-font-family);
+  font-size: var(--type-code-font-size);
+  overflow-wrap: anywhere;
+}
+
+/* Chapter colours: --c is a solid field under field-ink, --t a tint under ink */
+.h1 {
+  --c: var(--color-chapter-1);
+  --t: var(--color-chapter-1-tint);
+}
+
+.h2 {
+  --c: var(--color-chapter-2);
+  --t: var(--color-chapter-2-tint);
+}
+
+.h3 {
+  --c: var(--color-chapter-3);
+  --t: var(--color-chapter-3-tint);
+}
+
+.h4 {
+  --c: var(--color-chapter-4);
+  --t: var(--color-chapter-4-tint);
+}
+
+.h5 {
+  --c: var(--color-chapter-5);
+  --t: var(--color-chapter-5-tint);
+}
+
+.h6 {
+  --c: var(--color-chapter-6);
+  --t: var(--color-chapter-6-tint);
+}
+
+.page {
+  max-width: var(--space-page-max);
+  margin: auto;
+  padding: var(--space-page-top) var(--space-page-x) var(--space-page-bottom);
+}
+
+.brand {
+  margin: 0 0 clamp(28px, 5vw, 56px);
+  font-size: var(--type-brand-font-size);
+  font-weight: var(--type-brand-font-weight);
+  letter-spacing: var(--type-brand-letter-spacing);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-size: var(--type-nav-font-size);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.back svg {
+  transition: transform var(--motion-hover-back) var(--motion-ease);
+}
+
+.back:hover svg {
+  transform: translateX(-4px);
+}
+
+.name {
+  display: inline-block;
+}
+
+.name::first-letter {
+  text-transform: uppercase;
+}
+
+.mark {
+  display: inline-block;
+  margin-left: var(--space-4);
+  padding: 7px var(--space-4);
+  border-radius: var(--round-full);
+  background: var(--color-bad);
+  color: var(--color-bg);
+  font-size: var(--type-meta-font-size);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+
+/* A support and its state: chapter tiles and sheet rail */
+.support {
+  font-size: var(--type-nav-font-size);
+}
+
+.support b {
+  font-weight: 750;
+}
+
+.tile .update-failed,
+.rail .update-failed {
+  display: inline-block;
+  padding: 5px var(--space-4);
+  border-radius: var(--round-full);
+  background: var(--color-field-ink);
+  color: var(--color-white);
+}
+
+@media (max-width: 640px) {
+  .mark {
+    margin-left: var(--space-3);
+  }
+}

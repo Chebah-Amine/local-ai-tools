@@ -22,6 +22,22 @@ describe("parseInline", () => {
     ["an `open backtick", [plain("an `open backtick")]],
     ["*italic* _no_ [a](b)", [plain("*italic* _no_ [a](b)")]],
     ["<b>x</b>", [plain("<b>x</b>")]],
+    ["**C**omprendre", [bold("C"), plain("omprendre")]],
+    ["le **S**ystème", [plain("le "), bold("S"), plain("ystème")]],
+    [
+      "**C**omprendre et **é**valuer **bien**",
+      [
+        bold("C"),
+        plain("omprendre et "),
+        bold("é"),
+        plain("valuer "),
+        bold("bien"),
+      ],
+    ],
+    ["(1+r)**-n", [plain("(1+r)**-n")]],
+    ["2**n et 3**m", [plain("2**n et 3**m")]],
+    ["x**n + y**m", [plain("x**n + y**m")]],
+    ["l'opérateur '**' puis x**n", [plain("l'opérateur '**' puis x**n")]],
   ])("cuts %j", (text, segments) => {
     expect(parseInline(text)).toEqual(segments);
   });
