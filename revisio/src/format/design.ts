@@ -112,6 +112,10 @@ export const DESIGN = {
       fontFamily: 'ui-monospace, "Cascadia Code", Consolas, monospace',
       fontSize: "0.86em",
     },
+    diagram: {
+      fontFamily: 'system-ui, "Segoe UI", sans-serif',
+      fontSize: "18px",
+    },
   },
   spacing: {
     "1": "4px",

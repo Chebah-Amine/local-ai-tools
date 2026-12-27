@@ -292,7 +292,7 @@ describe("generate", () => {
     expect(await generate(args, context)).toBe(1);
 
     expect(errors).toEqual([
-      "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes] [--force] [--split-only] [--resplit]",
+      "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes|diagrams] [--force] [--split-only] [--resplit]",
     ]);
     expect(sent).toEqual([]);
     expect(await readdir(root)).toEqual(["cours"]);

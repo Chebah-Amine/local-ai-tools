@@ -219,7 +219,12 @@ describe("a second run (E01-REQ-19)", () => {
       ...context,
       config: {
         ...testConfig,
-        steps: { chapters: other, notes: other, review: other },
+        steps: {
+          chapters: other,
+          notes: other,
+          review: other,
+          diagrams: other,
+        },
       },
     };
 

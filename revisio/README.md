@@ -25,13 +25,14 @@ Compléments à part, les Corrections avec leur raison et le nombre d'éléments
 fait que lire `content/`, n'est joignable que depuis ce poste et ne demande rien à Internet. Rechargez
 la page après une génération.
 
-## Générer les fiches
+## Générer les fiches et les schémas
 
 ```sh
 npm run generate -- <course-slug>
 ```
 
-Après le découpage, Claude rédige une fiche par chapitre, 2 chapitres à la fois (`concurrency`).
+Après le découpage, Claude rédige une fiche par chapitre, 2 chapitres à la fois (`concurrency`), puis
+dessine au plus 3 schémas par chapitre (`maxDiagrams`) à partir de chaque fiche prête.
 Relancer la commande ne refait que ce qui manque : une fiche valide est conservée tant que ses
 diapos, vos notes, la langue et les consignes n'ont pas changé. Un titre de chapitre, une position de
 diapo, un nom de fichier du cours, le modèle ou l'effort ne la périment pas.
@@ -39,8 +40,9 @@ diapo, un nom de fichier du cours, le modèle ou l'effort ne la périment pas.
 | Option | Effet |
 |---|---|
 | `--chapter <id>` | Ce chapitre seulement |
-| `--support notes` | Les fiches seulement, seul support généré pour l'instant |
-| `--force` | Régénère aussi les fiches à jour, sans refaire le découpage |
+| `--support notes` | Les fiches seulement |
+| `--support diagrams` | Les schémas seulement, sans rédiger de fiche |
+| `--force` | Régénère aussi les fiches et schémas à jour, sans refaire le découpage |
 | `--split-only` | S'arrête après le découpage |
 
 Un chapitre en échec n'arrête pas les autres. Si Claude est indisponible ou le quota atteint, aucun
@@ -67,6 +69,10 @@ Fichiers écrits, par chapitre, dans `content/<course-slug>/<chapter-id>/` :
 - `notes.json` : la fiche. Une version valide n'est jamais supprimée par un échec.
 - `notes.status.json` : la dernière tentative (`ready` ou `failed`, raison, éléments retirés,
   appels à Claude).
+- `diagrams.json` et `diagrams.status.json` : les schémas et leur dernière tentative. Un chapitre sans
+  fiche prête, ou dont la fiche ne contient que des Compléments, n'en a pas. Le code refuse un schéma
+  qui cite un Complément ou sort de la liste SVG permise : rien n'est alors écrit. L'application ne les
+  affiche pas encore.
 
 ## Lire le score de tokens
 

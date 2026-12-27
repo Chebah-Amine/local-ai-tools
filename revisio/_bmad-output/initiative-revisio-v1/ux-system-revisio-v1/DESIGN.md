@@ -76,6 +76,7 @@ typography:
   meta: { fontSize: '15px', lineHeight: 1.4 }
   chip: { fontSize: '14.5px', fontWeight: 550, lineHeight: 1.3 }
   code: { fontFamily: 'ui-monospace, "Cascadia Code", Consolas, monospace', fontSize: '0.86em' }
+  diagram: { fontFamily: 'system-ui, "Segoe UI", sans-serif', fontSize: '18px' }
 spacing:
   '1': '4px'
   '2': '6px'
@@ -233,6 +234,25 @@ Les éléments sont espacés de 28 px. La forme et le libellé disent leur natur
 | Complément | Contour en tirets, libellé « Complément » à cheval sur le bord ; son contenu perd les fonds de piège et de formule, et l'en-tête de tableau passe en `soft` |
 | Correction | Cadre plein : « Énoncé du cours » (fond `soft`, texte `mute`, sources) et « Correction » (coche) côte à côte, « Raison : » sur toute la largeur. Empilés au téléphone |
 
+## Schémas
+
+Un schéma est un SVG de 760 unités de large, affiché par `<img>` : il ne reçoit ni le CSS ni la police de la page. `wrapDiagram` lui ajoute un fond `bg` et sa feuille de style, claire ou sombre, dans la couleur du chapitre. Texte en `diagram` (police du système), traits de 2 unités en `ink`.
+
+| Classe | Apparence |
+|---|---|
+| (aucune) | Forme sans fond, trait `ink` ; texte `ink` |
+| `box` | Fond `soft` |
+| `accent` | Aplat `chapter-n` |
+| `soft` | Zone `chapter-n-tint`, sans trait |
+| `line` | Trait ou courbe sans fond |
+| `dashed` | Trait `outline` en tirets |
+| `head` | Pointe de flèche pleine `ink` |
+| `label` | Texte secondaire `mute`, à la taille de `meta` |
+| `strong` | Graisse de `label` |
+| `on-accent` | Texte `field-ink` sur un aplat `accent` |
+
+Les classes de forme ne colorent jamais un texte.
+
 ## Navigation
 
 | Adresse | Écran |
@@ -309,4 +329,4 @@ Ne fait pas partie du produit : le panneau « Maquette » (choix d'état, de th�
 
 - Le contour de focus suit la couleur du texte de la surface. La maquette garde `ink` sur le sommaire et sur la barre du téléphone, où il se voit mal ou pas.
 - Les jetons `spacing` et `rounded` nomment les valeurs principales de la maquette ; les ajustements propres à un composant se règlent sur elle et, repris dans `src/ui`, rejoignent `design.ts`.
-- La palette des schémas (E02) et les écrans de QCM et de cartes (E03, E04) se définissent dans leur épique, à partir de ces jetons.
+- Les écrans de QCM et de cartes (E03, E04) se définissent dans leur épique, à partir de ces jetons.

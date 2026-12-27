@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { courseSchema } from "../../format/course.ts";
+import { diagramsSchema } from "../../format/diagrams.ts";
 import { notesSchema } from "../../format/notes.ts";
 import {
   courseStatusSchema,
@@ -29,6 +30,7 @@ export type TokensContext = {
 /** Supports that have no format yet only need to be readable JSON. */
 const supportSchemas: Partial<Record<Support, z.ZodType>> = {
   notes: notesSchema,
+  diagrams: diagramsSchema,
 };
 
 async function readSupport(

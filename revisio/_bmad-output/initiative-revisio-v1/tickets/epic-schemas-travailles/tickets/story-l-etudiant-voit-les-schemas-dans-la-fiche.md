@@ -59,3 +59,4 @@ Verify: Sur le cours synthétique, la fiche montre le schéma stylé sous son é
 - Bloc de schéma : jetons et formes de `DESIGN.md`, à y décrire dans « Components » et « States ».
 - Faire relire l'accessibilité dans la revue de la story (action A4 de la rétrospective E05).
 - Après un changement d'adresse, les assertions Playwright réessaient (transition de vue).
+- Schémas périmés : comparer notesHash (src/format/diagrams.ts) à la fiche affichée ; diagrams.json reste sur le disque quand la fiche n'est plus prête ou citable.
