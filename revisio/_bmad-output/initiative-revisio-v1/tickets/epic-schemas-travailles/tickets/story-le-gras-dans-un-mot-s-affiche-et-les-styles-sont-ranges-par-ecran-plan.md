@@ -3,7 +3,7 @@ title: "Le gras dans un mot s'affiche, et les styles sont rangés par écran"
 type: 'feature'
 ticket: 'story-le-gras-dans-un-mot-s-affiche-et-les-styles-sont-ranges-par-ecran'
 created: '2026-12-27'
-status: 'built'
+status: done
 review: 'quick'
 review_source: 'pinned'
 lenses_ran: ['quick']

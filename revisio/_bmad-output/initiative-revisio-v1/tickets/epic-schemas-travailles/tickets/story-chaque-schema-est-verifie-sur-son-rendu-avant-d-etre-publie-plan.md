@@ -3,7 +3,7 @@ title: "Chaque schéma est vérifié sur son rendu avant d'être publié"
 type: 'feature'
 ticket: '3'
 created: '2026-12-27'
-status: built
+status: done
 baseline_revision: 'fe36be9387fd6e3d56794ab8bbc83acdd11bfa6a'
 route: 'full'
 route_source: 'auto'

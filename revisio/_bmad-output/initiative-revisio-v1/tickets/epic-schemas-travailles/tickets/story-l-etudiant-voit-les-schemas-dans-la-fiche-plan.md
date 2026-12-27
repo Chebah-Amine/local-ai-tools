@@ -3,7 +3,7 @@ title: "L'étudiant voit les schémas dans la fiche"
 type: 'feature'
 ticket: '4'
 created: '2026-12-27'
-status: built
+status: done
 baseline_revision: '85822d8a79261e8f221a10533cdf7ef0994d183d'
 route: 'full'
 route_source: 'auto'

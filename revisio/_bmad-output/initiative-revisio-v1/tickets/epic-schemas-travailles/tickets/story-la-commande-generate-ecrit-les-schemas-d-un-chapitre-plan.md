@@ -3,7 +3,7 @@ title: "La commande generate écrit les schémas d'un chapitre, contrôlés par 
 type: 'feature'
 ticket: '2'
 created: '2026-12-27'
-status: built
+status: done
 baseline_revision: '852e5340d9a184523e6b12b618eae1f628492d23'
 route: 'full'
 route_source: 'auto'
