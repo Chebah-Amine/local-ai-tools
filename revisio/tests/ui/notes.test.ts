@@ -2,18 +2,18 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Block } from "../../src/format/element.ts";
-import type { Sheet, SheetElement } from "../../src/ui/notes/chapter.ts";
-import { Notes } from "../../src/ui/notes/Notes.tsx";
+import type { SheetElement } from "../../src/ui/notes/chapter.ts";
+import { Section } from "../../src/ui/notes/Notes.tsx";
 
-const render = (
-  elements: SheetElement[],
-  removals: Sheet["removals"] = 0,
-  title = "Section",
-) =>
+const render = (elements: SheetElement[], title = "Section") =>
   renderToStaticMarkup(
-    createElement(Notes, {
-      sheet: { sections: [{ title, elements }], removals },
-    }),
+    createElement(Section, { section: { title, elements } }),
+  );
+
+/** The visible text of the source chips, one entry per chip. */
+const chips = (markup: string) =>
+  [...markup.matchAll(/<span class="chip"><svg.*?<\/svg>([^<]*)<\/span>/g)].map(
+    ([, label]) => label,
   );
 
 const course = (block: Block): SheetElement => ({
@@ -23,7 +23,7 @@ const course = (block: Block): SheetElement => ({
   sources: ["diapo 4", "notes de la diapo 4"],
 });
 
-describe("Notes", () => {
+describe("Section", () => {
   it.each<[Block, string]>([
     [{ kind: "paragraph", text: "Un **mot**." }, "<strong>mot</strong>"],
     [{ kind: "paragraph", text: "**`x`**" }, "<strong><code>x</code></strong>"],
@@ -36,7 +36,8 @@ describe("Notes", () => {
     const markup = render([course(block)]);
 
     expect(markup).toContain(expected);
-    expect(markup).toContain("Source : diapo 4 ; notes de la diapo 4");
+    expect(markup).toContain('<span class="sr">Source : </span>');
+    expect(chips(markup)).toEqual(["diapo 4", "notes de la diapo 4"]);
   });
 
   it("shows the LaTeX of a formula KaTeX refuses", () => {
@@ -90,12 +91,18 @@ describe("Notes", () => {
     );
   });
 
-  it("says how many elements were removed, or that it is unknown", () => {
-    expect(render([], 2)).toContain("2 élément(s) retiré(s)");
-    expect(render([], 0)).not.toContain("retiré");
-    expect(render([], "unknown")).toContain(
-      "Nombre d&#x27;éléments retirés inconnu.",
+  it("keeps punctuation with its word, outside code and formulas", () => {
+    const markup = render(
+      [course({ kind: "paragraph", text: "« Oui » : 5 % `a ? b : c`" })],
+      "Flux : entrée → sortie",
     );
+
+    expect(markup).toContain("«\u00a0Oui\u00a0»\u00a0: 5\u00a0% ");
+    expect(markup).toContain("<code>a ? b : c</code>");
+    expect(markup).toContain("Flux\u00a0: entrée\u00a0→ sortie");
+    expect(
+      render([course({ kind: "formula", latex: "\\frac{ : }" })]),
+    ).toContain("<code>\\frac{ : }</code>");
   });
 
   it("shows HTML of the data as text, without creating an element", () => {
@@ -112,7 +119,6 @@ describe("Notes", () => {
           block: { kind: "table", headers: [hostile], rows: [[hostile]] },
         },
       ],
-      0,
       hostile,
     );
 

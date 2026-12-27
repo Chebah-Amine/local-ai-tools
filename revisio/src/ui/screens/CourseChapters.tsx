@@ -1,5 +1,10 @@
 import type { Support } from "../../format/supports.ts";
-import type { ChapterView, CourseView, SupportState } from "../library.ts";
+import {
+  type ChapterView,
+  type CourseView,
+  isReadable,
+  type SupportState,
+} from "../library.ts";
 import { CourseMarks } from "./CourseList.tsx";
 import { hue } from "./hue.ts";
 import { Icon } from "./Icon.tsx";
@@ -36,8 +41,7 @@ export function SupportLine({
 
 function hasSheet({ supports }: ChapterView): boolean {
   return supports.some(
-    ({ support, state }) =>
-      support === "notes" && (state === "ready" || state === "update-failed"),
+    ({ support, state }) => support === "notes" && isReadable(state),
   );
 }
 

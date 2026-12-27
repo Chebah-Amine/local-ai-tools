@@ -57,3 +57,4 @@ Verify: À 390 px, parcourir une fiche par la barre flottante et le sommaire ; p
 - Étape humaine : l'étudiant remplit la grille après la construction ; un « non » devient un bug.
 - Captures de vraies fiches : dans `work/_design/`, jamais commitées.
 - Maquette de référence, hors git : `work/_design/direction-b.html`.
+- 5.2 laisse : sous 899 px la liste des sections reste dans le rail (à masquer avec la barre) ; correction et tableaux ne sont pas empilés sous 640 px ; Maj + flèche change aussi de section.

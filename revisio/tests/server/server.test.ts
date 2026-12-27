@@ -119,6 +119,19 @@ describe("local server", () => {
     },
   );
 
+  it("answers 204 for an absent optional file of the content only", async () => {
+    const absent = await ask("/content/first/nothing.json?optional");
+
+    expect(absent.status).toBe(204);
+    expect(absent.body).toBe("");
+    expect(absent.headers["content-length"]).toBeUndefined();
+    expect((await ask("/content/first/course.json?optional")).status).toBe(200);
+    expect((await ask("/nothing.js?optional")).status).toBe(404);
+    expect((await ask("/content/first/link/secret.json?optional")).status).toBe(
+      403,
+    );
+  });
+
   it("lists the folders that hold a course or its split status", async () => {
     const { body } = await ask("/content/index.json");
 

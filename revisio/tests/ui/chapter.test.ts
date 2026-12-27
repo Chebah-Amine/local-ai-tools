@@ -4,7 +4,7 @@ import { loadChapter } from "../../src/ui/notes/chapter.ts";
 function fetchFrom(files: Record<string, unknown>, requested: string[] = []) {
   return async (url: string) => {
     requested.push(url);
-    const file = files[url.replace("/content/", "")];
+    const file = files[url.replace("/content/", "").replace("?optional", "")];
     if (file === undefined) return new Response("", { status: 404 });
     return new Response(typeof file === "string" ? file : JSON.stringify(file));
   };
@@ -166,7 +166,82 @@ describe("loadChapter", () => {
       title: "Titre one",
       document: "Cours.pptx",
       state,
+      rank: 0,
     });
+  });
+
+  const two = {
+    ...course,
+    documents: [
+      { ...course.documents[0], slides: [slide("s1", 4), slide("s2", 5)] },
+    ],
+    // Written out of order: the slides give the ranks
+    chapters: [chapter("two", ["s2"]), chapter("one", ["s1"])],
+  };
+  const sheet = (id: string, state = "ready", file: unknown = notes()) => ({
+    [`c/${id}/notes.status.json`]: status(state),
+    [`c/${id}/notes.json`]: file,
+  });
+
+  it.each(["ready", "failed"])(
+    "gives the next chapter when it has a sheet (%s)",
+    async (state) => {
+      const requested: string[] = [];
+      const files = {
+        "c/course.json": two,
+        ...sheet("one"),
+        ...sheet("two", state),
+      };
+
+      const view = await loadChapter(fetchFrom(files, requested), "c", "one");
+
+      expect(view).toMatchObject({
+        rank: 0,
+        next: { id: "two", title: "Titre two", rank: 1 },
+      });
+      expect(requested.filter((url) => url.includes("/two/"))).toEqual([
+        "/content/c/two/notes.status.json?optional",
+        "/content/c/two/notes.json?optional",
+      ]);
+    },
+  );
+
+  it.each([
+    ["is not generated", {}],
+    ["failed", { "c/two/notes.status.json": status("failed") }],
+    ["is of an unknown version", sheet("two", "ready", notes(999))],
+  ])("gives no next chapter when its sheet %s", async (_, files) => {
+    const fetch = fetchFrom({
+      "c/course.json": two,
+      ...sheet("one"),
+      ...files,
+    });
+
+    const view = await loadChapter(fetch, "c", "one");
+
+    expect(view).toHaveProperty("sheet");
+    expect(view).not.toHaveProperty("next");
+  });
+
+  it("reads an empty answer as an absent file", async () => {
+    const files = fetchFrom({ "c/course.json": two, ...sheet("one") });
+    const fetch = async (url: string) =>
+      url.includes("/two/") ? new Response(null, { status: 204 }) : files(url);
+
+    const view = await loadChapter(fetch, "c", "one");
+
+    expect(view).not.toHaveProperty("next");
+  });
+
+  it("shows the sheet when the next chapter cannot be read", async () => {
+    const files = fetchFrom({ "c/course.json": two, ...sheet("one") });
+    const fetch = async (url: string) =>
+      url.includes("/two/") ? Promise.reject(new TypeError()) : files(url);
+
+    const view = await loadChapter(fetch, "c", "one");
+
+    expect(view).toHaveProperty("sheet");
+    expect(view).not.toHaveProperty("next");
   });
 
   it.each([

@@ -1,8 +1,15 @@
-import { type Course, courseSchema, idSchema } from "../../format/course.ts";
+import {
+  type Chapter,
+  type Course,
+  courseSchema,
+  idSchema,
+} from "../../format/course.ts";
 import type { Block, Source } from "../../format/element.ts";
 import { type Notes, notesSchema } from "../../format/notes.ts";
 import {
   type Fetch,
+  isReadable,
+  orderedChapters,
   read,
   readSupport,
   type SupportState,
@@ -26,12 +33,18 @@ export type Sheet = {
   removals: number | "unknown";
 };
 
+/** Ranks, from 0 in the ordered chapter list, give the chapters their colour. */
+export type NextChapter = { id: string; title: string; rank: number };
+
 export type ChapterView = {
   courseTitle: string;
   title: string;
   /** The course file its slide positions belong to. */
   document: string;
   state: SupportState;
+  rank: number;
+  /** The following chapter, only when a sheet with one to show has it too. */
+  next?: NextChapter;
   /** Absent when there is no readable version to show. */
   sheet?: Sheet;
 };
@@ -78,6 +91,29 @@ function sheetSections(notes: Notes, course: Course): Sheet["sections"] {
   }));
 }
 
+/** The chapter that follows, if it has a sheet. Never fails the page. */
+async function nextWithSheet(
+  fetch: Fetch,
+  slug: string,
+  chapter: Chapter | undefined,
+  rank: number,
+): Promise<NextChapter | undefined> {
+  if (!chapter) return undefined;
+  try {
+    const { state, data } = await readSupport(
+      fetch,
+      `${slug}/${chapter.id}`,
+      "notes",
+      notesSchema,
+      "?optional",
+    );
+    if (!data || !isReadable(state)) return undefined;
+    return { id: chapter.id, title: chapter.title, rank };
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * The sheet of one chapter, `undefined` when the course has no such chapter, or
  * `"unreadable"` when `course.json` cannot tell.
@@ -93,9 +129,9 @@ export async function loadChapter(
   const course = await read(fetch, `${slug}/course.json`, courseSchema);
   if (course.kind === "invalid") return "unreadable";
   if (course.kind === "absent") return undefined;
-  const chapter = course.value.chapters.find(
-    ({ id, slides }) => id === chapterId && slides.length > 0,
-  );
+  const chapters = orderedChapters(course.value);
+  const rank = chapters.findIndex(({ id }) => id === chapterId);
+  const chapter = chapters[rank];
   if (!chapter) return undefined;
   const { state, status, data } = await readSupport(
     fetch,
@@ -108,10 +144,13 @@ export async function loadChapter(
     title: chapter.title,
     document: chapter.document,
     state,
+    rank,
   };
-  if (!data || (state !== "ready" && state !== "update-failed")) return view;
+  if (!data || !isReadable(state)) return view;
+  const next = await nextWithSheet(fetch, slug, chapters[rank + 1], rank + 1);
   return {
     ...view,
+    ...(next && { next }),
     sheet: {
       sections: sheetSections(data, course.value),
       // The last attempt counted the removals of a version it did not publish

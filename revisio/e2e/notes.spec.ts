@@ -23,9 +23,10 @@ test("revises the sheet of a chapter with its sources", async ({
   await page.getByRole("link", { name: "Introduction" }).click();
 
   await expect(page).toHaveURL(/#\/systemes\/introduction$/);
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Introduction",
   );
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("Notions");
   await expect(page.getByText("Document : Livre 1.pptx")).toBeVisible();
   await expect(page.locator(".sources")).toHaveText([
     "Source : diapo 1",
@@ -92,7 +93,9 @@ test("shows the last valid sheet of a failed update", async ({ page }) => {
   const { errors } = await openCourse(page);
   await page.getByRole("link", { name: "Délais" }).click();
 
-  await expect(page.getByText("échec de la mise à jour")).toBeVisible();
+  await expect(page.locator(".rail .update-failed")).toContainText(
+    "échec de la mise à jour",
+  );
   await expect(page.getByText("Texte synthétique.")).toBeVisible();
   await expect(
     page.getByText("Nombre d'éléments retirés inconnu."),
