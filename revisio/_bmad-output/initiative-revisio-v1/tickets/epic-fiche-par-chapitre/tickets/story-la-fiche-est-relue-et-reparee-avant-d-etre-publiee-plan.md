@@ -3,7 +3,7 @@ title: "La fiche est relue et réparée avant d'être publiée"
 type: feature
 ticket: '8'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: '6dfa7d02c55bee5324d3c75311c4109b8d775b83'
 route: full
 route_source: auto

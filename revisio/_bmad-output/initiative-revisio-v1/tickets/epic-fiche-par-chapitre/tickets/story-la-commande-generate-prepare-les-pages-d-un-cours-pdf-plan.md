@@ -3,7 +3,7 @@ title: "La commande generate prépare les pages d'un cours PDF"
 type: feature
 ticket: '3'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: 'b4a9c4f52d4f03c8abcd5f8ef86ab869a2edd759'
 route: full
 route_source: auto

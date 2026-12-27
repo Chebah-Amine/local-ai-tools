@@ -3,7 +3,7 @@ title: "Une exécution en échec prévient l'étudiant par une notification Wind
 type: feature
 ticket: '4'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: 'fd954039a92b7395f4d6ad5b1042e9f11eb91d16'
 route: full
 route_source: auto

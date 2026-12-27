@@ -3,7 +3,7 @@ title: 'La CI vérifie un squelette Revisio sur chaque pull request'
 type: feature
 ticket: '1'
 created: '2026-12-22'
-status: built
+status: done
 baseline_revision: 'a2bce5470d9cda65b3b570611889ea1c7112cd18'
 route: full
 route_source: auto

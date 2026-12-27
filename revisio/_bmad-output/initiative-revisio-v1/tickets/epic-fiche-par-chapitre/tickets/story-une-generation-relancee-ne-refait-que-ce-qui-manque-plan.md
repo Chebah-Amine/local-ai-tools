@@ -3,7 +3,7 @@ title: 'A rerun of generate only redoes what is missing'
 type: feature
 ticket: '9'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: '204d5882f3e64e6021d22d636cee842d979fc135'
 route: 'full'
 route_source: 'auto'
