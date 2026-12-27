@@ -15,7 +15,7 @@ risk: high
 
 ## Description
 
-L'étudiant dépose un cours et révise une fiche sourcée par chapitre dans l'interface commune. L'épique porte le socle : format fixe, dépôt du cours, interface commune, mesure des tokens. Les trois autres épiques s'appuient sur ce socle et sur la fiche vérifiée.
+L'étudiant dépose un cours et révise une fiche sourcée par chapitre dans l'interface commune. L'épique porte le socle : format fixe, dépôt du cours, interface commune, mesure des tokens. Les quatre autres épiques s'appuient sur ce socle et sur la fiche vérifiée.
 
 ## Outcome
 
@@ -26,9 +26,9 @@ L'étudiant dépose un cours et révise une fiche sourcée par chapitre dans l'i
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Epics |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OKR-1 | Interface intacte : Cours dont tous les supports v1 sont produits sans modifier le code de l'interface | 0 | 2 cours | 3 cours de types différents (qualitatif, calcul, modélisation) | Tous les cours du semestre | Le code de l'interface est versionné (les cours ne le sont pas) : aucun commit sur ce code entre le début et la fin de la génération d'un cours. Lu après chaque cours. | E01–E04 |
-| OKR-2 | Moins de tokens : Tokens pour générer les supports d'un cours, hors schémas | ~60 000 (artefact complet, hors partiel blanc et exercices) | −30 % (≤ 42 000) | −40 % (≤ 36 000) | −50 % (≤ 30 000) | Méthode de comptage fixée à l'architecture (OQ-3). Score avec schémas relevé à part. Lu à chaque cours. | E01–E04 |
+| OKR-2 | Moins de tokens : Tokens de sortie pour générer les QCM et les cartes d'un cours, à partir de ses fiches | ~56 500 (part comparable de l'application générée en une fois) | −30 % (≤ 39 500) | −40 % (≤ 34 000) | −50 % (≤ 28 000) | Réflexion, relectures, réparations et échecs compris. Seuils du cours test (4 chapitres) ; pour un autre cours, au prorata : 9 900, 8 500 et 7 000 par chapitre. Lu à chaque cours, une fois ses QCM et ses cartes générés. | E03, E04 (mesure : E01) |
 | OKR-3 | Sources exactes : Sur 15 affirmations tirées au hasard dans une fiche, celles dont la source citée dit bien ce qui est affirmé | Erreurs constatées (Henderson et Venkatraman) | 13/15 | 15/15 | 15/15 sur chaque fiche de chaque cours | Tirage et contrôle par l'utilisateur, à chaque fiche. | E01 |
-| OKR-5 | Révision autonome : Chapitres révisés entièrement dans Revisio, sans Claude ni diapos | 0 | 1 chapitre | Tout le cours de dynamique des systèmes | Tous les cours révisés pour les examens de février 2027 | Constat de l'utilisateur, à chaque chapitre. | E01–E04 |
+| OKR-5 | Révision autonome : Chapitres révisés entièrement dans Revisio, sans Claude ni diapos | 0 | 1 chapitre | Tout le cours de dynamique des systèmes | Tous les cours révisés pour les examens de février 2027 | Constat de l'utilisateur, à chaque chapitre. | E01–E05 |
 
 ## Invariants
 
@@ -39,7 +39,7 @@ INV-1 à INV-12 de [l'initiative](../../initiative-revisio-v1.md) s'appliquent.
 - Le cours de dynamique des systèmes donne une fiche par chapitre dans l'interface, regroupée sous son cours (INV-11, INV-12).
 - Au moins 13 affirmations sur 15 tirées au hasard dans chaque fiche citent une source exacte (OKR-3).
 - Un support échoué est marqué dans l'interface et notifié par Windows (INV-7, INV-10).
-- `npm run tokens` affiche le score d'un cours, avec et sans schémas ; le score des supports livrés tient le seuil d'OKR-2.
+- `npm run tokens` affiche les tokens d'un cours, avec et sans schémas ; E01 porte la mesure d'OKR-2, sans seuil.
 
 ## Requirements
 
@@ -99,6 +99,7 @@ INV-1 à INV-12 de [l'initiative](../../initiative-revisio-v1.md) s'appliquent.
 - Non-goal : Schémas (E02).
 - Non-goal : QCM (E03).
 - Non-goal : Cartes mémoire (E04).
+- Non-goal : Design de l'interface (E05).
 
 ## References
 
@@ -118,3 +119,4 @@ INV-1 à INV-12 de [l'initiative](../../initiative-revisio-v1.md) s'appliquent.
 - Decision: (2026-12-22) La notification (4) vient avant le découpage : l'architecture demande de la prouver au début d'E01.
 - Decision: (2026-12-22) Ordre en une seule file (`after` sur la story précédente) : les stories partagent code, `package.json` et configuration.
 - Decision: (2026-12-22) Le contrôle humain du cours test est dans la story 12 (`hitl`), sans story de mise en service.
+- Source conflict: E01-REQ-26 et la story 1.12 affichent un score avec et sans schémas, fiches comprises, comparé à 42 000 ; OKR-2 et AD-10 comptent les QCM et les cartes seuls. E03 met le code au score d'AD-10.

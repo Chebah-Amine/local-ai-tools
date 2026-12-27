@@ -9,28 +9,37 @@ covers = ["E01", "CAP-1", "CAP-2", "CAP-3", "CAP-7"]
 okrs = ["OKR-1", "OKR-2", "OKR-3", "OKR-5"]
 
 [[epic]]
+id = 5
+slug = "epic-design-interface"
+title = "Design de l'interface"
+description = "L'étudiant révise ses fiches dans une interface simple, belle et dynamique, dont le design sert ensuite aux schémas, aux QCM et aux cartes."
+covers = ["E05", "CAP-8"]
+okrs = ["OKR-5", "OKR-6"]
+after = [{ epic = 1, needs = "les écrans et les fiches" }]
+
+[[epic]]
 id = 2
 slug = "epic-schemas-travailles"
 title = "Schémas travaillés"
 description = "Les fiches gagnent des schémas vérifiés qui montrent le processus, le mécanisme ou l'exemple du chapitre."
-covers = ["E02", "CAP-2", "CAP-4"]
-okrs = ["OKR-1", "OKR-2", "OKR-4", "OKR-5"]
-after = [{ epic = 1, needs = "le format fixe, la fiche vérifiée et l'interface commune" }]
+covers = ["E02", "CAP-2", "CAP-4", "CAP-8"]
+okrs = ["OKR-1", "OKR-4", "OKR-5", "OKR-6"]
+after = [{ epic = 1, needs = "le format fixe, la fiche vérifiée et l'interface commune" }, { epic = 5, needs = "le design choisi" }]
 
 [[epic]]
 id = 3
 slug = "epic-qcm"
 title = "QCM"
 description = "L'étudiant s'entraîne sur des QCM sourcés par chapitre, dans une interface QCM écrite une fois."
-covers = ["E03", "CAP-2", "CAP-5"]
-okrs = ["OKR-1", "OKR-2", "OKR-5"]
-after = [{ epic = 1, needs = "le format fixe, la fiche vérifiée et l'interface commune" }]
+covers = ["E03", "CAP-2", "CAP-5", "CAP-8"]
+okrs = ["OKR-1", "OKR-2", "OKR-5", "OKR-6"]
+after = [{ epic = 1, needs = "le format fixe, la fiche vérifiée et l'interface commune" }, { epic = 5, needs = "le design choisi" }]
 
 [[epic]]
 id = 4
 slug = "epic-cartes-memoire"
 title = "Cartes mémoire"
 description = "L'étudiant révise des cartes mémoire sourcées par chapitre, dans une interface cartes écrite une fois."
-covers = ["E04", "CAP-2", "CAP-6"]
-okrs = ["OKR-1", "OKR-2", "OKR-5"]
-after = [{ epic = 1, needs = "le format fixe, la fiche vérifiée et l'interface commune" }]
+covers = ["E04", "CAP-2", "CAP-6", "CAP-8"]
+okrs = ["OKR-1", "OKR-2", "OKR-5", "OKR-6"]
+after = [{ epic = 1, needs = "le format fixe, la fiche vérifiée et l'interface commune" }, { epic = 5, needs = "le design choisi" }]
