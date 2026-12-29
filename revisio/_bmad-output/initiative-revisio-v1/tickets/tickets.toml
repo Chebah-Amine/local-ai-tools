@@ -42,4 +42,4 @@ title = "Cartes mémoire"
 description = "L'étudiant révise des cartes mémoire sourcées par chapitre, dans une interface cartes écrite une fois."
 covers = ["E04", "CAP-2", "CAP-6", "CAP-8"]
 okrs = ["OKR-1", "OKR-2", "OKR-5", "OKR-6"]
-after = [{ epic = 1, needs = "le format fixe, la fiche vérifiée et l'interface commune" }, { epic = 5, needs = "le design choisi" }]
+after = [{ epic = 1, needs = "le format fixe, la fiche vérifiée et l'interface commune" }, { epic = 5, needs = "le design choisi" }, { epic = 3, needs = "le code de génération et l'écran des QCM, à partager, et les QCM du cours test pour le budget" }]
