@@ -3,7 +3,7 @@ title: "La commande generate écrit les cartes vérifiées d'un chapitre"
 type: feature
 ticket: '1'
 created: '2026-12-29'
-status: built
+status: done
 baseline_revision: 'c3faf7305805e2002b38c577c91c9f3bd00a82f5'
 route: full
 route_source: auto
