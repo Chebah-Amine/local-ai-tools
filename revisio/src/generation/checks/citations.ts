@@ -11,7 +11,7 @@ export function textDefect(
   limit: number,
   name: string,
 ): string | undefined {
-  if (value.trim() === "") return `${name} : texte vide`;
+  if (shownText(value) === "") return `${name} : texte vide`;
   if (value.length > limit) return `${name} : plus de ${limit} caractères`;
   return undefined;
 }

@@ -20,7 +20,7 @@ Vérifie chaque carte contre les éléments qu'elle cite, pas contre tes connais
 - le recto est ambigu, incompréhensible seul ou donne la réponse ;
 - la carte mêle plusieurs notions ;
 - le verso recopie la fiche au lieu de répondre brièvement ;
-- la carte demande la même chose qu'une autre carte de `cards`, ou ne porte sur rien d'utile ;
+- la carte demande la même chose qu'une carte placée avant elle dans `cards` (ne signale que la seconde), ou ne porte sur rien d'utile ;
 - la carte n'est pas dans la langue `language`.
 
 Ne signale ni le style, ni la difficulté, ni un oubli, ni une reformulation fidèle.

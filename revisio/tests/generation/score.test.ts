@@ -228,7 +228,7 @@ describe("the score (E01-REQ-26)", () => {
     expect(line("Objectif")).toContain("sans verdict (supports manquants)");
   });
 
-  it("counts cards written from older notes as missing (E04-REQ-19)", async () => {
+  it("counts cards written from older notes as missing (E04-REQ-20)", async () => {
     await complete();
     await write("un/cards.json", { ...cards, notes: "older" });
 
@@ -268,6 +268,17 @@ describe("the score (E01-REQ-26)", () => {
     expect(line("Objectif")).toBe(
       "Objectif pour 1 chapitre(s), Passable 9 875, Bon 8 500, Excellent 7 000 : Excellent.",
     );
+  });
+
+  it("gives no verdict when no chapter has anything to ask (E04-REQ-21)", async () => {
+    await complete();
+    for (const chapter of ["un", "deux"]) {
+      await write(`${chapter}/notes.json`, complementNotes);
+    }
+
+    expect(await run("mon-cours")).toBe(0);
+
+    expect(line("Objectif")).toContain("sans verdict (aucun chapitre");
   });
 
   it("sums the detection and the supports, and writes nothing", async () => {

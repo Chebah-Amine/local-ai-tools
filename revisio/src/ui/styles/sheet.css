@@ -120,7 +120,8 @@
 
 .steps {
   display: flex;
-  gap: 5px;
+  /* The gaps take half the width at most, so that any count fits */
+  gap: min(5px, calc(50% / var(--total)));
 }
 
 .step {

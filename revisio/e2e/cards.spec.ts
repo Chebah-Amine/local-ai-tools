@@ -408,6 +408,20 @@ for (const scheme of ["light", "dark"] as const) {
     expect(errors).toEqual([]);
   });
 
+  test(`fits a long series at 390 px in ${scheme}`, async ({ page }) => {
+    const cards = Array.from({ length: 120 }, (_, index) => ({
+      ...fixture.cards[0],
+      id: `c${index + 1}`,
+    }));
+    await serve(page, { change: { cards } });
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(address);
+
+    await expect(count(page)).toHaveText("Carte 1 sur 120");
+    expect(await overflow(page)).toBe(0);
+  });
+
   test(`fits the longest texts at 390 px in ${scheme}`, async ({ page }) => {
     await serve(page, {
       change: {

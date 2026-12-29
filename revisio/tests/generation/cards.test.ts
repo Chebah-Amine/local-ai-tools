@@ -222,7 +222,7 @@ describe("cards of a chapter", () => {
     ]);
   });
 
-  it("ignores and names the chapters with nothing to write from (E04-REQ-03)", async () => {
+  it("ignores and names the chapters with nothing to write from (E04-REQ-02)", async () => {
     await runWith(
       [split("Un", "Deux"), complementOnly, clean, failure("claude-failed")],
       "--support",
@@ -301,6 +301,7 @@ describe("cards of a chapter", () => {
     ["a long back", { back: "x".repeat(301) }],
     ["an empty front", { front: " " }],
     ["an empty back", { back: "" }],
+    ["a back of marks alone", { back: "** **" }],
     ["the front of another card", { front: " **`stock`**   ? " }],
   ])(
     "repairs only the card with %s (E04-REQ-06, 07, 08)",
@@ -314,6 +315,13 @@ describe("cards of a chapter", () => {
       expect(given("cards-repair")).toEqual([["c2"]]);
       expect(given("cards-review")).toEqual([["c1"], ["c2"]]);
       expect(claude.requests[2]?.systemPrompt).toContain("# Réparation");
+      expect(claude.requests[2]?.settings).toMatchObject({
+        model: "sonnet",
+        effort: "medium",
+      });
+      expect(JSON.parse(claude.requests[2]?.input ?? "").cards).toEqual([
+        { id: "c2", card: other(change), defects: expect.any(Array) },
+      ]);
       expect((await readCards()).cards).toHaveLength(2);
     },
   );
@@ -356,7 +364,7 @@ describe("cards of a chapter", () => {
     expect(await readStatus()).toMatchObject({ state: "ready", removals: 1 });
   });
 
-  it("fails on a review that names an unknown card (E04-REQ-11)", async () => {
+  it("fails on a review that names an unknown card (E04-REQ-09)", async () => {
     await withNotes();
 
     expect(await cards([written(card()), flagged("c9")])).toBe(1);
