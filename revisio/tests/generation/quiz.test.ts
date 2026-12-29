@@ -308,8 +308,7 @@ describe("quiz of a chapter", () => {
       expect(sent).not.toMatch(/sources|quote|Texte 2|Livre 1|Ajout hors/);
     }
     expect(request?.settings).toMatchObject({
-      model: "opus",
-      effort: "medium",
+      ...testConfig.steps.quiz,
       maxTurns: testConfig.claude.maxTurns,
     });
   });
@@ -366,7 +365,7 @@ describe("quiz of a chapter", () => {
     await quiz();
 
     expect(claude.requests.map(({ settings }) => settings.model)).toEqual([
-      "opus",
+      testConfig.steps.quiz.model,
       "sonnet",
     ]);
   });

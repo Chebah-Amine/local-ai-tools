@@ -13,7 +13,7 @@
     "review": { "model": "opus", "effort": "medium" },
     "diagrams": { "model": "opus", "effort": "medium" },
     "diagramsReview": { "model": "opus", "effort": "medium" },
-    "quiz": { "model": "opus", "effort": "medium" },
+    "quiz": { "model": "sonnet", "effort": "medium" },
     "quizReview": { "model": "opus", "effort": "medium" }
   }
 }
