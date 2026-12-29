@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { loadSession, saveSession } from "../../src/ui/cards/progress.ts";
 import {
   clearAnswers,
   loadAnswers,
@@ -66,5 +67,47 @@ describe("stored answers", () => {
     expect(loadAnswers("c", "one", "h", 3)).toEqual([]);
     expect(() => saveAnswers("c", "one", "h", [1])).not.toThrow();
     expect(() => clearAnswers("c", "one")).not.toThrow();
+  });
+});
+
+describe("stored cards session", () => {
+  const session = { judged: [true, false, null], series: [0, 1, 2], done: 2 };
+  const fresh = { judged: [null, null, null], series: [0, 1, 2], done: 0 };
+  const cardsKey = "revisio:c:one:cards";
+  const value = (change: object) =>
+    JSON.stringify({ cards: "h", ...session, ...change });
+
+  it("is kept by course and chapter, with the hash of the cards", () => {
+    saveSession("c", "one", "h", session);
+
+    expect(stored.get(cardsKey)).toBe(value({}));
+    expect(loadSession("c", "one", "h", 3)).toEqual(session);
+    expect(loadSession("c", "two", "h", 3)).toEqual(fresh);
+  });
+
+  it.each([
+    ["other cards", value({ cards: "old" })],
+    ["another number of cards", value({ judged: [true, false] })],
+    ["a card out of range", value({ series: [0, 1, 3] })],
+    ["a card twice", value({ series: [0, 2, 2] })],
+    ["an empty series", value({ series: [], done: 0 })],
+    ["more judged than the series", value({ done: 4 })],
+    ["a card never to be judged", value({ done: 3 })],
+    ["another shape", '{"cards":"h"}'],
+    ["no JSON", "{"],
+  ])("starts afresh with %s", (_, text) => {
+    stored.set(cardsKey, text);
+
+    expect(loadSession("c", "one", "h", 3)).toEqual(fresh);
+  });
+
+  it("works without a storage that refuses everything", () => {
+    const refuse = () => {
+      throw new Error("refused");
+    };
+    vi.stubGlobal("localStorage", { getItem: refuse, setItem: refuse });
+
+    expect(loadSession("c", "one", "h", 3)).toEqual(fresh);
+    expect(() => saveSession("c", "one", "h", session)).not.toThrow();
   });
 });

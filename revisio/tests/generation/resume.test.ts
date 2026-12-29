@@ -231,6 +231,8 @@ describe("a second run (E01-REQ-19)", () => {
           diagramsReview: other,
           quiz: other,
           quizReview: other,
+          cards: other,
+          cardsReview: other,
         },
       },
     };

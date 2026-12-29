@@ -287,14 +287,14 @@ describe("generate", () => {
     ["a missing value", ["mon-cours", "--chapter"]],
     ["an option as a value", ["mon-cours", "--chapter", "--force"]],
     ["an empty value", ["mon-cours", "--chapter="]],
-    ["an unsupported support", ["mon-cours", "--support", "cards"]],
+    ["an unsupported support", ["mon-cours", "--support", "slides"]],
   ])("shows the usage without notifying on %s", async (_, args) => {
     await addCourse("vide", {});
 
     expect(await generate(args, context)).toBe(1);
 
     expect(errors).toEqual([
-      "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes|diagrams|quiz] [--force] [--split-only] [--resplit]",
+      "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes|diagrams|quiz|cards] [--force] [--split-only] [--resplit]",
     ]);
     expect(sent).toEqual([]);
     expect(await readdir(root)).toEqual(["cours"]);

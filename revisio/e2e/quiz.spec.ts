@@ -182,6 +182,7 @@ test("leads from the sheet to the quiz and back", async ({ page }) => {
     "Fiche : prêt",
     "Schémas : à générer",
     "QCM : prêt",
+    "Cartes : prêt",
   ]);
   await expect(
     page.locator(".rail").getByRole("link", { name: "Faire le QCM" }),
@@ -236,7 +237,10 @@ test("says there is no quiz for a chapter without one", async ({ page }) => {
       `#/systemes/${chapter}`,
     );
     await expect(page.getByText("Aucun QCM à afficher")).toBeVisible();
-    await expect(railState(page)).toHaveText(["QCM : à générer"]);
+    // The sheet of "delais" holds complements alone: no state to tell
+    await expect(railState(page)).toHaveText(
+      chapter === "boucles" ? ["QCM : à générer"] : [],
+    );
   }
   await page.waitForLoadState("networkidle");
   expect(errors).toEqual([]);
@@ -289,7 +293,7 @@ for (const [name, served, state, readable] of [
     await expect(page.locator(".choice")).toHaveCount(readable ? 4 : 0);
 
     await page.goto(sheet);
-    await expect(railState(page).last()).toHaveText(`QCM : ${state}`);
+    await expect(railState(page).nth(2)).toHaveText(`QCM : ${state}`);
     await expect(page.getByRole("link", { name: "Faire le QCM" })).toHaveCount(
       readable ? 2 : 0,
     );
@@ -309,6 +313,7 @@ test("shows the pages without a QCM line when its request fails", async ({
   await expect(railState(page)).toHaveText([
     "Fiche : prêt",
     "Schémas : à générer",
+    "Cartes : prêt",
   ]);
 
   await page.goto("/#/systemes");

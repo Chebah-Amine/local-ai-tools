@@ -171,6 +171,7 @@ const draw = (answers: Answer[] = [], ...options: string[]) =>
 const drawAndReview = ["diagrams", "diagrams-review"];
 /** What a full run adds after the diagrams of a chapter. */
 const quizAndReview = ["quiz", "quiz-review"];
+const cardsAndReview = ["cards", "cards-review"];
 
 const contentFile = (file: string) =>
   join(context.contentDir, "mon-cours", file);
@@ -198,6 +199,7 @@ describe("diagrams of a chapter", () => {
       "diagrams",
       "diagrams-review",
       ...quizAndReview,
+      ...cardsAndReview,
     ]);
     expect(logs).toContain(
       "Schémas : 1 chapitre(s) écrit(s), 0 déjà à jour, 0 en échec.",
@@ -210,7 +212,11 @@ describe("diagrams of a chapter", () => {
 
     expect(await runWith([])).toBe(0);
 
-    expect(steps()).toEqual([...drawAndReview, ...quizAndReview]);
+    expect(steps()).toEqual([
+      ...drawAndReview,
+      ...quizAndReview,
+      ...cardsAndReview,
+    ]);
     expect(await readFile(contentFile("un/notes.json"))).toEqual(before);
   });
 
@@ -437,7 +443,12 @@ describe("diagrams of a chapter", () => {
       await runWith([failure("claude-failed"), failure("claude-failed")]),
     ).toBe(1);
 
-    expect(steps()).toEqual(["notes", "diagrams", ...quizAndReview]);
+    expect(steps()).toEqual([
+      "notes",
+      "diagrams",
+      ...quizAndReview,
+      ...cardsAndReview,
+    ]);
     expect(sent).toEqual([
       "Revisio : échec pour « mon-cours ». Supports échoués : 2.",
     ]);

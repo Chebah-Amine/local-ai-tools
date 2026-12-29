@@ -22,8 +22,14 @@ export type SupportState = {
   status: SupportStatus | "invalid" | undefined;
   /** A valid support file is there. */
   hasFile: boolean;
-  /** Questions of a valid quiz file. */
-  questions?: number | undefined;
+  /** Questions of a valid quiz file, or cards of a valid cards file. */
+  items?: number | undefined;
+};
+
+export type ChapterState = {
+  supports: Record<Support, SupportState>;
+  /** Its ready sheet holds Compléments only: no quiz nor cards to expect. */
+  complementsOnly: boolean;
 };
 
 export type SupportScore = {
@@ -44,8 +50,11 @@ export type Score = {
   supports: Record<Support, SupportScore>;
   /** Questions of the quiz of the chapters. */
   questions: number;
+  /** Cards of the chapters. */
+  cards: number;
   /** Output of quiz and cards. */
   total: number;
+  /** Chapters the objective is about: those with something to ask. */
   chapters: number;
   /** The tiers, prorated to the number of chapters. */
   tiers: { name: string; tokens: number }[];
@@ -68,19 +77,21 @@ function countSupport(
   { status, hasFile }: SupportState,
   score: SupportScore,
   support: Support,
+  expected: boolean,
 ): ClaudeCall[] {
+  const missing = expected ? 1 : 0;
   if (status === "invalid") {
     score.unreadable++;
-    if (!hasFile) score.missing++;
+    if (!hasFile) score.missing += missing;
     return [];
   }
   // Without a status, the support is still to generate (AD-11)
   if (!status) {
-    score.missing++;
+    score.missing += missing;
     return [];
   }
   if (!hasFile) {
-    score.missing++;
+    score.missing += missing;
     return [...(status.readyCalls ?? []), ...status.calls];
   }
   if (status.state === "ready") return status.calls;
@@ -94,7 +105,7 @@ function countSupport(
 /** The token score of a course, from the states of its current chapters. */
 export function computeScore(
   split: CourseStatus | undefined,
-  chapters: Record<Support, SupportState>[],
+  chapters: ChapterState[],
 ): Score {
   const detectionCalls = split?.calls.slice(split.fullSplitStart ?? 0) ?? [];
   const counted = [...detectionCalls];
@@ -108,8 +119,9 @@ export function computeScore(
       unreadable: 0,
       pending: 0,
     };
-    for (const chapter of chapters) {
-      const calls = countSupport(chapter[support], score, support);
+    for (const { supports: states, complementsOnly } of chapters) {
+      const expected = !(complementsOnly && SCORED.includes(support));
+      const calls = countSupport(states[support], score, support, expected);
       score.output += total(calls, "outputTokens");
       counted.push(...calls);
       if (SCORED.includes(support)) scored.push(...calls);
@@ -123,9 +135,15 @@ export function computeScore(
     apart: unknown(counted) - unknown(scored),
   };
   const output = total(scored, "outputTokens");
+  const asked = chapters.filter((chapter) => !chapter.complementsOnly).length;
+  const items = (support: Support) =>
+    chapters.reduce((sum, { supports: states }) => {
+      const { status, items: count } = states[support];
+      return sum + (status ? (count ?? 0) : 0);
+    }, 0);
   const tiers = TIERS.map(({ name, tokens }) => ({
     name,
-    tokens: Math.floor((tokens * chapters.length) / 4),
+    tokens: Math.floor((tokens * asked) / 4),
   }));
 
   const blockers: string[] = [];
@@ -133,7 +151,7 @@ export function computeScore(
   else if (split.pendingDocuments.length > 0) {
     blockers.push("découpage en attente");
   }
-  if (chapters.length === 0) blockers.push("aucun chapitre");
+  if (asked === 0) blockers.push("aucun chapitre");
   const objective = SCORED.map((support) => supports[support]);
   if (objective.some((item) => item.missing > 0)) {
     blockers.push("supports manquants");
@@ -146,12 +164,10 @@ export function computeScore(
   return {
     detection: split && total(detectionCalls, "outputTokens"),
     supports,
-    questions: chapters.reduce(
-      (sum, { quiz }) => sum + (quiz.status ? (quiz.questions ?? 0) : 0),
-      0,
-    ),
+    questions: items("quiz"),
+    cards: items("cards"),
     total: output,
-    chapters: chapters.length,
+    chapters: asked,
     tiers,
     // From the strictest tier
     reached: tiers.findLast((tier) => output <= tier.tokens)?.name,

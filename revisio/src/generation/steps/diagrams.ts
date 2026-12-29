@@ -8,7 +8,7 @@ import {
   diagramsSchema,
   notesHash,
 } from "../../format/diagrams.ts";
-import type { Notes } from "../../format/notes.ts";
+import { isCitable, type Notes } from "../../format/notes.ts";
 import { diagramsFingerprint } from "../checks/fingerprint.ts";
 import { notesFor } from "../checks/notes.ts";
 import type { ClaudeError, DiagramRenderer } from "../ports.ts";
@@ -16,7 +16,7 @@ import { type CheckedDiagrams, checkDiagrams } from "./diagram-check.ts";
 import { prepareRequest, slideFingerprints } from "./diagram-material.ts";
 import { readJson, writeJson } from "./files.ts";
 import type { NotesInput } from "./notes.ts";
-import { isCitable, readyNotes } from "./sheet.ts";
+import { readyNotes } from "./sheet.ts";
 import {
   attempt,
   type Done,

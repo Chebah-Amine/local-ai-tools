@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { CARDS_FORMAT_VERSION } from "../../format/cards.ts";
 import { DIAGRAMS_FORMAT_VERSION } from "../../format/diagrams.ts";
 import { NOTES_FORMAT_VERSION } from "../../format/notes.ts";
 import { QUIZ_FORMAT_VERSION } from "../../format/quiz.ts";
@@ -63,7 +64,7 @@ export function diagramsFingerprint({
   ]);
 }
 
-export type QuizFingerprintInput = {
+export type DerivedFingerprintInput = {
   /** Fingerprints of the slides of the chapter, in order. */
   slides: string[];
   studentNotes: StudentNotes[];
@@ -73,20 +74,27 @@ export type QuizFingerprintInput = {
   notes: string;
 };
 
-/** What the quiz of a chapter was written from (AD-11). */
-export function quizFingerprint({
-  slides,
-  studentNotes,
-  language,
-  prompts,
-  notes,
-}: QuizFingerprintInput): string {
+/** A support written from the sheet, in the format of the given version. */
+function derivedFingerprint(
+  { slides, studentNotes, language, prompts, notes }: DerivedFingerprintInput,
+  version: number,
+): string {
   return hashOf([
     slides,
     studentNotes.map(({ file, text }) => [file, text]),
     language,
     [prompts.write, prompts.review, prompts.repair].map(lines),
-    QUIZ_FORMAT_VERSION,
+    version,
     notes,
   ]);
+}
+
+/** What the quiz of a chapter was written from (AD-11). */
+export function quizFingerprint(input: DerivedFingerprintInput): string {
+  return derivedFingerprint(input, QUIZ_FORMAT_VERSION);
+}
+
+/** What the cards of a chapter were written from (AD-11). */
+export function cardsFingerprint(input: DerivedFingerprintInput): string {
+  return derivedFingerprint(input, CARDS_FORMAT_VERSION);
 }

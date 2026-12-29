@@ -171,6 +171,7 @@ describe("loadChapter", () => {
       state,
       diagramsState: "to-generate",
       quizState: "to-generate",
+      cardsState: "to-generate",
       rank: 0,
     });
   });
@@ -587,6 +588,99 @@ describe("loadChapter, quiz", () => {
     const view = await loadChapter(fetch, "c", "one");
 
     expect(view).toHaveProperty("sheet");
+    expect(view).not.toHaveProperty("quizState");
+  });
+});
+
+describe("loadChapter, cards", () => {
+  const sheet = notes();
+  const complements = {
+    formatVersion: 1,
+    sections: [
+      {
+        title: "A",
+        elements: [{ id: "c1", nature: "complement", block: paragraph }],
+      },
+    ],
+  };
+  const card = (elements: string[]) => ({
+    id: "c1",
+    front: "Recto",
+    back: "Verso",
+    elements,
+  });
+
+  async function cardsOf({
+    elements = [["e1"]],
+    state = "ready",
+    formatVersion = 1,
+    hash = "",
+    file = sheet as unknown,
+  } = {}) {
+    const view = await loadChapter(
+      fetchFrom({
+        "c/course.json": course,
+        "c/one/notes.status.json": status("ready"),
+        "c/one/notes.json": file,
+        "c/one/cards.status.json": status(state),
+        "c/one/cards.json": {
+          formatVersion,
+          notes: hash || (await notesHash(notesSchema.parse(file))),
+          cards: elements.map(card),
+        },
+      }),
+      "c",
+      "one",
+    );
+    if (!view || view === "unreadable") throw new Error("no chapter");
+    return view;
+  }
+
+  it("gives each card the sources of the cited elements once", async () => {
+    const { cards, cardsState } = await cardsOf({
+      elements: [["e1"], ["e3", "e3", "e2", "e9"], ["e2", "e9"]],
+    });
+
+    expect(cardsState).toBe("ready");
+    expect(cards?.cards[0]).toMatchObject({ front: "Recto", back: "Verso" });
+    expect(
+      cards?.cards.slice(1).map(({ sources, correction }) => ({
+        sources,
+        correction,
+      })),
+    ).toEqual([
+      { sources: ["diapo 4"], correction: true },
+      { sources: [], correction: false },
+    ]);
+  });
+
+  it("tells changed cards by their hash", async () => {
+    const [first, again, changed] = await Promise.all([
+      cardsOf(),
+      cardsOf(),
+      cardsOf({ elements: [["e2"]] }),
+    ]);
+
+    expect(again.cards?.hash).toBe(first.cards?.hash);
+    expect(changed.cards?.hash).not.toBe(first.cards?.hash);
+  });
+
+  it.each([
+    ["of another sheet", { hash: "old" }, "to-generate"],
+    ["of an unknown version", { formatVersion: 999 }, "to-regenerate"],
+  ])("gives no card of cards %s", async (_, options, expected) => {
+    const view = await cardsOf(options);
+
+    expect(view.cardsState).toBe(expected);
+    expect(view).not.toHaveProperty("cards");
+  });
+
+  it("tells nothing of quiz nor cards for complements only", async () => {
+    const view = await cardsOf({ file: complements });
+
+    expect(view).toHaveProperty("sheet");
+    expect(view).not.toHaveProperty("cardsState");
+    expect(view).not.toHaveProperty("cards");
     expect(view).not.toHaveProperty("quizState");
   });
 });

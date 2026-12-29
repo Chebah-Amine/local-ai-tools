@@ -27,10 +27,16 @@ Depuis la fiche, « Faire le QCM » pose les questions du chapitre une par une :
 avec explication et sources, score à la fin, et « Recommencer ». Vos réponses restent dans le
 navigateur jusqu'à ce que le QCM change.
 
+« Réviser les cartes » montre les cartes du chapitre une par une : « Retourner » affiche le verso, ses
+sources et « Correction » le cas échéant, puis vous jugez « Je savais » ou « À revoir ». À la fin, le
+compte des cartes sues et à revoir, et la reprise des seules cartes à revoir ou de toutes. La série en
+cours reste dans le navigateur jusqu'à ce que les cartes changent. Une fiche faite de compléments seuls
+n'a ni QCM ni cartes.
+
 L'application ne fait que lire `content/`, n'est joignable que depuis ce poste et ne demande rien à
 Internet. Rechargez la page après une génération.
 
-## Générer les fiches, les schémas et les QCM
+## Générer les fiches, les schémas, les QCM et les cartes
 
 ```sh
 npm run generate -- <course-slug>
@@ -38,7 +44,8 @@ npm run generate -- <course-slug>
 
 Après le découpage, Claude rédige une fiche par chapitre, 2 chapitres à la fois (`concurrency`), puis
 dessine au plus 3 schémas par chapitre (`maxDiagrams`) à partir de chaque fiche prête, puis rédige un
-QCM d'au plus 18 questions (`maxQuestions`) par chapitre à partir de la fiche seule.
+QCM d'au plus 18 questions (`maxQuestions`) par chapitre à partir de la fiche seule, puis au plus 36
+cartes mémoire (`maxCards`), elles aussi à partir de la fiche seule.
 Relancer la commande ne refait que ce qui manque : une fiche valide est conservée tant que ses
 diapos, vos notes, la langue et les consignes n'ont pas changé. Un titre de chapitre, une position de
 diapo, un nom de fichier du cours, le modèle ou l'effort ne la périment pas.
@@ -49,6 +56,7 @@ diapo, un nom de fichier du cours, le modèle ou l'effort ne la périment pas.
 | `--support notes` | Les fiches seulement |
 | `--support diagrams` | Les schémas seulement, sans rédiger de fiche |
 | `--support quiz` | Les QCM seulement, à partir des fiches prêtes |
+| `--support cards` | Les cartes seulement, à partir des fiches prêtes |
 | `--force` | Régénère aussi les supports à jour, sans refaire le découpage |
 | `--split-only` | S'arrête après le découpage |
 
@@ -74,7 +82,7 @@ Chaque schéma est vérifié sur son rendu, dans Microsoft Edge (installé, sans
 4. un schéma encore refusé n'est pas publié et les schémas du chapitre sont en échec. Les schémas
    acceptés ne sont écrits que s'il n'existe aucune version valide pour la fiche actuelle.
 
-Sans Edge, aucun schéma n'est publié et les schémas s'arrêtent ; les QCM sont quand même rédigés.
+Sans Edge, aucun schéma n'est publié et les schémas s'arrêtent ; les QCM et les cartes sont quand même rédigés.
 
 Chaque question de QCM a 4 choix, un seul juste, et une explication. Elle est contrôlée ainsi :
 
@@ -85,6 +93,10 @@ Chaque question de QCM a 4 choix, un seul juste, et une explication. Elle est co
 4. une question encore en défaut est retirée. Le QCM échoue s'il n'en reste aucune.
 
 Le code fixe l'ordre des choix d'après leurs textes, pour que la bonne réponse change de place.
+
+Chaque carte mémoire a un recto et un verso courts, sans explication ni source. Elle suit le même
+contrôle : le code vérifie ses longueurs, les éléments de la fiche qu'elle cite et refuse deux cartes
+de même recto, puis relecture, réparation et retrait.
 
 PowerPoint reçoit une copie sans macro ni lien externe : une image liée d'un
 `.pptx` n'apparaît pas sur la diapo, insérez-la dans le fichier.
@@ -102,6 +114,7 @@ Fichiers écrits, par chapitre, dans `content/<course-slug>/<chapter-id>/` :
   fiche prête, ou dont la fiche ne contient que des Compléments, n'en a pas. La fiche affiche chaque
   schéma après le dernier élément qu'il cite.
 - `quiz.json` et `quiz.status.json` : le QCM et sa dernière tentative (questions retirées comprises).
+- `cards.json` et `cards.status.json` : les cartes et leur dernière tentative.
 
 ## Lire le score de tokens
 
@@ -113,9 +126,10 @@ La commande lit `content/`, n'écrit rien et n'appelle pas Claude. Elle affiche 
 
 - le score : les tokens de sortie des QCM et des cartes des chapitres actuels, réparations et échecs
   compris ;
-- le nombre de questions de QCM, face aux 74 de la référence ;
+- le nombre de questions de QCM et de cartes, face aux 74 et 142 de la référence ;
 - le palier atteint. Pour 4 chapitres : Passable 39 500 tokens au plus, Bon 34 000, Excellent
-  28 000 ; au prorata des chapitres ailleurs. Le verdict attend les QCM et les cartes de tous les
+  28 000 ; au prorata des chapitres ailleurs, sans ceux dont la fiche ne contient que des
+  Compléments. Le verdict attend les QCM et les cartes de tous les
   chapitres, avec des comptes complets ;
 - hors score, la détection des chapitres, les fiches, les schémas et les tokens d'entrée et de cache ;
 - si l'interface et le format de données (`src/ui`, `src/format`) sont restés identiques pendant les

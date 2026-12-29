@@ -51,7 +51,7 @@ const status = (state: string, formatVersion = 1) => ({
 
 const split = (state: string) => ({ ...status(state), pendingDocuments: [] });
 
-const notes = (formatVersion = 1) => ({
+const notes = (formatVersion = 1, nature = "course") => ({
   formatVersion,
   sections: [
     {
@@ -59,8 +59,13 @@ const notes = (formatVersion = 1) => ({
       elements: [
         {
           id: "e1",
-          nature: "complement",
+          nature,
           block: { kind: "paragraph", text: "T" },
+          ...(nature === "course" && {
+            sources: [
+              { document: "A", location: "slide", slide: "a1", quote: "T" },
+            ],
+          }),
         },
       ],
     },
@@ -157,6 +162,7 @@ describe("library", () => {
       { support: "notes", state },
       { support: "diagrams", state: "to-generate" },
       { support: "quiz", state: "to-generate" },
+      { support: "cards", state: "to-generate" },
     ]);
   });
 
@@ -216,6 +222,42 @@ describe("library", () => {
     expect(supports?.[2]).toEqual({ support: "quiz", state });
   });
 
+  const cards = (hash: string, formatVersion = 1) => ({
+    formatVersion,
+    notes: hash,
+    cards: [{ id: "c1", front: "F", back: "B", elements: ["e1"] }],
+  });
+
+  it.each([
+    ["no file", undefined, undefined, "to-generate"],
+    ["a current file", ready, cards(current), "ready"],
+    ["a stale file", ready, cards("old"), "to-generate"],
+    ["a failure without file", failed, undefined, "failed"],
+    ["a failed update", failed, cards(current), "update-failed"],
+    ["an unknown version", ready, cards(current, 999), "to-regenerate"],
+  ])("states the cards with %s", async (_, statusFile, file, state) => {
+    const supports = await supportsOf({
+      "c/one/notes.status.json": ready,
+      "c/one/notes.json": notes(),
+      "c/one/cards.status.json": statusFile,
+      "c/one/cards.json": file,
+    });
+
+    expect(supports?.[3]).toEqual({ support: "cards", state });
+  });
+
+  it("has no quiz nor cards line for a sheet of complements alone", async () => {
+    const supports = await supportsOf({
+      "c/one/notes.status.json": ready,
+      "c/one/notes.json": notes(1, "complement"),
+    });
+
+    expect(supports?.map(({ support }) => support)).toEqual([
+      "notes",
+      "diagrams",
+    ]);
+  });
+
   it("states diagrams without a readable sheet as to generate", async () => {
     const supports = await supportsOf({
       "c/one/diagrams.status.json": ready,
@@ -239,6 +281,7 @@ describe("library", () => {
     expect(loaded?.chapters[0]?.supports).toEqual([
       { support: "notes", state: "ready" },
       { support: "quiz", state: "to-generate" },
+      { support: "cards", state: "to-generate" },
     ]);
   });
 

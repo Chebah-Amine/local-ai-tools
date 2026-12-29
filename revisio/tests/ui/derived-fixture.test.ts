@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, expect, it } from "vitest";
 import { courseSchema } from "../../src/format/course.ts";
+import { writeCards } from "../../src/generation/steps/cards.ts";
 import { writeQuizzes } from "../../src/generation/steps/quiz.ts";
 import { fakeClaude, testConfig } from "../fixtures/claude.ts";
 
@@ -53,41 +54,64 @@ const questions = [
   },
 ];
 
+/** And its cards. */
+const cards = [
+  {
+    front: "Système",
+    back: "Des éléments reliés par des `flux`.",
+    elements: ["e1", "e4"],
+  },
+  { front: "Stock", back: "Une quantité accumulée.", elements: ["e3", "e2"] },
+  {
+    front: "Comment un stock change-t-il ?",
+    back: "Progressivement, par ses flux.",
+    elements: ["e8"],
+  },
+];
+
 let root: string;
 
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-it("writes the quiz of the synthetic course as the interface gets it", async () => {
-  root = await mkdtemp(join(tmpdir(), "revisio-fixture-"));
-  const contentDir = join(root, "content");
-  await mkdir(join(contentDir, "introduction"), { recursive: true });
-  for (const file of ["notes.json", "notes.status.json"]) {
-    await copyFile(
-      join(fixtures, "introduction", file),
-      join(contentDir, "introduction", file),
+it.each([
+  ["quiz", writeQuizzes, { questions }],
+  ["cards", writeCards, { cards }],
+])(
+  "writes the %s of the synthetic course as the interface gets it",
+  async (support, write, answer) => {
+    root = await mkdtemp(join(tmpdir(), "revisio-fixture-"));
+    const contentDir = join(root, "content");
+    await mkdir(join(contentDir, "introduction"), { recursive: true });
+    for (const file of ["notes.json", "notes.status.json"]) {
+      await copyFile(
+        join(fixtures, "introduction", file),
+        join(contentDir, "introduction", file),
+      );
+    }
+
+    const tally = await write({
+      course: courseSchema.parse(await fixture("course.json")),
+      chapter: "introduction",
+      workDir: join(root, "work"),
+      contentDir,
+      documents: [],
+      studentNotes: [],
+      force: false,
+      claude: fakeClaude({ value: answer }),
+      config: testConfig,
+      log: () => {},
+      logError: () => {},
+    });
+
+    expect(tally).toMatchObject({ written: 1, failed: 0 });
+    const written = await readFile(
+      join(contentDir, "introduction", `${support}.json`),
+      "utf8",
     );
-  }
-
-  const tally = await writeQuizzes({
-    course: courseSchema.parse(await fixture("course.json")),
-    chapter: "introduction",
-    workDir: join(root, "work"),
-    contentDir,
-    documents: [],
-    studentNotes: [],
-    force: false,
-    claude: fakeClaude({ value: { questions } }),
-    config: testConfig,
-    log: () => {},
-    logError: () => {},
-  });
-
-  expect(tally).toMatchObject({ written: 1, failed: 0 });
-  const written = await readFile(
-    join(contentDir, "introduction", "quiz.json"),
-    "utf8",
-  );
-  expect(JSON.parse(written)).toEqual(await fixture("introduction/quiz.json"));
-});
+    expect(JSON.parse(written)).toEqual(
+      await fixture(`introduction/${support}.json`),
+    );
+  },
+);

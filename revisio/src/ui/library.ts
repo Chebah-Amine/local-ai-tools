@@ -1,8 +1,9 @@
 import type { z } from "zod";
+import { cardsSchema } from "../format/cards.ts";
 import { catalogSchema } from "../format/catalog.ts";
 import { type Chapter, type Course, courseSchema } from "../format/course.ts";
 import { diagramsSchema, notesHash } from "../format/diagrams.ts";
-import { type Notes, notesSchema } from "../format/notes.ts";
+import { isCitable, type Notes, notesSchema } from "../format/notes.ts";
 import { quizSchema } from "../format/quiz.ts";
 import {
   courseStatusSchema,
@@ -147,9 +148,16 @@ async function chapterView(
     notesSchema,
   );
   const readable = isReadable(state) ? data : undefined;
-  const [diagrams, quiz] = await Promise.all([
+  // A sheet of complements alone has no quiz nor cards to tell about
+  const citable = !readable || isCitable(readable);
+  const [diagrams, quiz, cards] = await Promise.all([
     readDerived(fetch, folder, "diagrams", diagramsSchema, readable),
-    readDerived(fetch, folder, "quiz", quizSchema, readable),
+    citable
+      ? readDerived(fetch, folder, "quiz", quizSchema, readable)
+      : undefined,
+    citable
+      ? readDerived(fetch, folder, "cards", cardsSchema, readable)
+      : undefined,
   ]);
   return {
     id,
@@ -160,6 +168,7 @@ async function chapterView(
         ? [{ support: "diagrams" as const, state: diagrams.state }]
         : []),
       ...(quiz ? [{ support: "quiz" as const, state: quiz.state }] : []),
+      ...(cards ? [{ support: "cards" as const, state: cards.state }] : []),
     ],
   };
 }
