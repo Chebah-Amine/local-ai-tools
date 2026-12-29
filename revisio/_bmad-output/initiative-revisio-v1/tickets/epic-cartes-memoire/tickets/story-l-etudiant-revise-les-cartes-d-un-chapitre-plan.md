@@ -3,7 +3,7 @@ title: 'L''étudiant révise les cartes d''un chapitre'
 type: feature
 ticket: '2'
 created: '2026-12-29'
-status: built
+status: done
 baseline_revision: '676e6814e97907088666b234bc71b5648def3e2d'
 route: full
 route_source: auto
