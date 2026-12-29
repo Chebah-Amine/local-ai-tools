@@ -93,12 +93,23 @@ test("slides the sections one way or the other", async ({ page }) => {
   );
 });
 
+test("changes screen, not section, towards the quiz", async ({ page }) => {
+  await record(page);
+  await serveLongSheet(page, false);
+  await page.goto(`${address}/3`);
+  await expect(count(page)).toHaveText("Section 3 sur 3");
+
+  await go(page, "#/systemes/introduction/qcm");
+
+  expect((await transition(page, 0)).step).toBe("screen");
+});
+
 test("turns a tile into the rail and back, once the data is there", async ({
   page,
 }) => {
   await record(page);
   await page.route(
-    "**/content/systemes/introduction/notes.json",
+    "**/content/systemes/introduction/notes.json*",
     async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 300));
       await route.fallback();

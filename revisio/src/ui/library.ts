@@ -1,12 +1,9 @@
 import type { z } from "zod";
 import { catalogSchema } from "../format/catalog.ts";
 import { type Chapter, type Course, courseSchema } from "../format/course.ts";
-import {
-  type Diagrams,
-  diagramsSchema,
-  notesHash,
-} from "../format/diagrams.ts";
+import { diagramsSchema, notesHash } from "../format/diagrams.ts";
 import { type Notes, notesSchema } from "../format/notes.ts";
+import { quizSchema } from "../format/quiz.ts";
 import {
   courseStatusSchema,
   type SupportStatus,
@@ -106,31 +103,32 @@ export const isReadable = (state: SupportState) =>
   state === "ready" || state === "update-failed";
 
 /**
- * The state of the diagrams of a chapter, with those of the readable sheet
- * `notes`. `undefined` when they cannot be asked for: never fails the page.
+ * The state of a support derived from the sheet, with its data when it can be
+ * shown beside the readable sheet `notes`. `undefined` when it cannot be asked
+ * for: never fails the page.
  */
-export async function readDiagrams(
+export async function readDerived<T extends { notes: string }>(
   fetch: Fetch,
   folder: string,
+  support: Support,
+  schema: z.ZodType<T>,
   notes: Notes | undefined,
-): Promise<
-  { state: SupportState; diagrams: Diagrams["diagrams"] } | undefined
-> {
+): Promise<{ state: SupportState; data?: T } | undefined> {
   try {
     const { state, data } = await readSupport(
       fetch,
       folder,
-      "diagrams",
-      diagramsSchema,
-      // Most chapters have none: their absence is no error
+      support,
+      schema,
+      // Many chapters have none: their absence is no error
       "?optional",
     );
-    if (!data || state === "to-regenerate") return { state, diagrams: [] };
-    // Diagrams of another version of the sheet are not shown
+    if (!data || state === "to-regenerate") return { state };
+    // What comes from another version of the sheet is not shown
     if (!notes || data.notes !== (await notesHash(notes))) {
-      return { state: "to-generate", diagrams: [] };
+      return { state: "to-generate" };
     }
-    return { state, diagrams: isReadable(state) ? data.diagrams : [] };
+    return isReadable(state) ? { state, data } : { state };
   } catch {
     return undefined;
   }
@@ -148,11 +146,11 @@ async function chapterView(
     "notes",
     notesSchema,
   );
-  const diagrams = await readDiagrams(
-    fetch,
-    folder,
-    isReadable(state) ? data : undefined,
-  );
+  const readable = isReadable(state) ? data : undefined;
+  const [diagrams, quiz] = await Promise.all([
+    readDerived(fetch, folder, "diagrams", diagramsSchema, readable),
+    readDerived(fetch, folder, "quiz", quizSchema, readable),
+  ]);
   return {
     id,
     title,
@@ -161,6 +159,7 @@ async function chapterView(
       ...(diagrams
         ? [{ support: "diagrams" as const, state: diagrams.state }]
         : []),
+      ...(quiz ? [{ support: "quiz" as const, state: quiz.state }] : []),
     ],
   };
 }

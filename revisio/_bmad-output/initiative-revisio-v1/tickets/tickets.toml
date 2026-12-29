@@ -33,7 +33,7 @@ title = "QCM"
 description = "L'étudiant s'entraîne sur des QCM sourcés par chapitre, dans une interface QCM écrite une fois."
 covers = ["E03", "CAP-2", "CAP-5", "CAP-8"]
 okrs = ["OKR-1", "OKR-2", "OKR-5", "OKR-6"]
-after = [{ epic = 1, needs = "le format fixe, la fiche vérifiée et l'interface commune" }, { epic = 5, needs = "le design choisi" }]
+after = [{ epic = 1, needs = "le format fixe, la fiche vérifiée et l'interface commune" }, { epic = 5, needs = "le design choisi" }, { epic = 2, needs = "le code de génération des schémas, à mettre en commun" }]
 
 [[epic]]
 id = 4

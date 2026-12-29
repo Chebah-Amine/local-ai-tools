@@ -6,8 +6,15 @@ import type {
 } from "../../format/status.ts";
 import { SUPPORTS, type Support } from "../../format/supports.ts";
 
-/** OKR-2: output tokens of a course, diagrams left out (AD-10). */
-export const TOKEN_OBJECTIVE = 42_000;
+/** OKR-2: output tokens of quiz and cards for four chapters (AD-10). */
+const TIERS = [
+  { name: "Passable", tokens: 39_500 },
+  { name: "Bon", tokens: 34_000 },
+  { name: "Excellent", tokens: 28_000 },
+] as const;
+
+/** The supports the score counts; the others are shown apart. */
+const SCORED: readonly Support[] = ["quiz", "cards"];
 
 /** What `content/` holds for one support of one chapter. */
 export type SupportState = {
@@ -15,6 +22,8 @@ export type SupportState = {
   status: SupportStatus | "invalid" | undefined;
   /** A valid support file is there. */
   hasFile: boolean;
+  /** Questions of a valid quiz file. */
+  questions?: number | undefined;
 };
 
 export type SupportScore = {
@@ -33,13 +42,20 @@ export type Score = {
   /** Absent when `course.status.json` cannot be read. */
   detection: number | undefined;
   supports: Record<Support, SupportScore>;
-  withoutDiagrams: number;
-  withDiagrams: number;
+  /** Questions of the quiz of the chapters. */
+  questions: number;
+  /** Output of quiz and cards. */
+  total: number;
+  chapters: number;
+  /** The tiers, prorated to the number of chapters. */
+  tiers: { name: string; tokens: number }[];
+  /** The best tier the total reaches; none when all are exceeded. */
+  reached: string | undefined;
   input: number;
   cacheRead: number;
   cacheCreation: number;
-  /** Counted calls for which Claude reported no token count. */
-  unknownCalls: number;
+  /** Calls for which Claude reported no token count, in and out of the score. */
+  unknownCalls: { scored: number; apart: number };
   /** Why the score cannot be compared to the objective; empty when it can. */
   blockers: string[];
 };
@@ -83,8 +99,7 @@ export function computeScore(
   const detectionCalls = split?.calls.slice(split.fullSplitStart ?? 0) ?? [];
   const counted = [...detectionCalls];
   const supports = {} as Record<Support, SupportScore>;
-  // Unknown diagram calls leave the score compared to the objective exact
-  let unknownDiagrams = 0;
+  const scored: ClaudeCall[] = [];
   for (const support of SUPPORTS) {
     const score = {
       output: 0,
@@ -97,14 +112,21 @@ export function computeScore(
       const calls = countSupport(chapter[support], score, support);
       score.output += total(calls, "outputTokens");
       counted.push(...calls);
-      if (support === "diagrams") {
-        unknownDiagrams += calls.filter((call) => call.unknown).length;
-      }
+      if (SCORED.includes(support)) scored.push(...calls);
     }
     supports[support] = score;
   }
-  const withDiagrams = total(counted, "outputTokens");
-  const unknownCalls = counted.filter((call) => call.unknown).length;
+  const unknown = (calls: ClaudeCall[]) =>
+    calls.filter((call) => call.unknown).length;
+  const unknownCalls = {
+    scored: unknown(scored),
+    apart: unknown(counted) - unknown(scored),
+  };
+  const output = total(scored, "outputTokens");
+  const tiers = TIERS.map(({ name, tokens }) => ({
+    name,
+    tokens: Math.floor((tokens * chapters.length) / 4),
+  }));
 
   const blockers: string[] = [];
   if (!split) blockers.push("détection illisible");
@@ -112,22 +134,27 @@ export function computeScore(
     blockers.push("découpage en attente");
   }
   if (chapters.length === 0) blockers.push("aucun chapitre");
-  const objective = (["notes", "quiz", "cards"] as const).map(
-    (support) => supports[support],
-  );
+  const objective = SCORED.map((support) => supports[support]);
   if (objective.some((item) => item.missing > 0)) {
     blockers.push("supports manquants");
   }
   if (objective.some((item) => item.lost + item.unreadable > 0)) {
     blockers.push("comptes perdus ou illisibles");
   }
-  if (unknownCalls > unknownDiagrams) blockers.push("appels sans compte");
+  if (unknownCalls.scored > 0) blockers.push("appels sans compte");
 
   return {
     detection: split && total(detectionCalls, "outputTokens"),
     supports,
-    withoutDiagrams: withDiagrams - supports.diagrams.output,
-    withDiagrams,
+    questions: chapters.reduce(
+      (sum, { quiz }) => sum + (quiz.status ? (quiz.questions ?? 0) : 0),
+      0,
+    ),
+    total: output,
+    chapters: chapters.length,
+    tiers,
+    // From the strictest tier
+    reached: tiers.findLast((tier) => output <= tier.tokens)?.name,
     input: total(counted, "inputTokens"),
     cacheRead: counted.reduce((sum, call) => sum + call.cacheReadTokens, 0),
     cacheCreation: counted.reduce(

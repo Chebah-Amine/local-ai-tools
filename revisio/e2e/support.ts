@@ -25,7 +25,7 @@ export const element = (id: string, block: object) => ({
 });
 
 /** A sheet of three sections, long enough to scroll. */
-const long = {
+export const long = {
   formatVersion: 1,
   sections: [
     {
@@ -61,7 +61,7 @@ const long = {
  * the second chapter, "Boucles", a sheet when `nextToo`.
  */
 export async function serveLongSheet(page: Page, nextToo: boolean) {
-  await page.route("**/content/systemes/introduction/notes.json", (route) =>
+  await page.route("**/content/systemes/introduction/notes.json*", (route) =>
     route.fulfill({ json: long }),
   );
   if (!nextToo) return;

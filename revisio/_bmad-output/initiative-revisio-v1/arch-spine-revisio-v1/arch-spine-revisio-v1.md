@@ -595,7 +595,6 @@ Ceux d'E01 existent ; les autres sont à créer par leur épique.
 | Notes de l'étudiant en `.docx` | E01 | Dès qu'il en dépose ; `.md`, `.txt` et `.pdf` d'abord |
 | Direction visuelle (OQ-8) | L'étudiant | Au début d'E05, sur deux maquettes, avant tout code |
 | Thème choisi dans l'interface ou suivi du système, et où le garder | E05 | Conception d'E05 |
-| Mise en code du score d'AD-10 : `npm run tokens` compte encore fiches et détection, au seuil de 42 000 | E03 | Avant la première génération de QCM |
 | Liste fermée des balises SVG, classes de la palette, police des schémas, grille de relecture | E02 | Conception d'E02, sur les jetons d'E05 |
 | Règle de répétition des cartes | E04 | Conception d'E04 |
 | Lancer une génération depuis l'interface | Après la v1 | Si le terminal gêne l'usage quotidien ; demandera une route `POST` protégée |

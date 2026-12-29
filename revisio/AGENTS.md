@@ -48,6 +48,10 @@ Run from `revisio/`.
 
 <!-- /bmad:context -->
 
+## End-to-end tests
+
+After an address change (`goto` to another hash, a link), a view transition may show the new screen late: assert with retrying `expect` calls.
+
 ## Documentation style
 
 - Keep documents concise: rules, decisions and their reasons, without repetition.

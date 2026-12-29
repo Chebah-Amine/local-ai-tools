@@ -59,6 +59,14 @@
   font-weight: 650;
 }
 
+.quiz-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--type-nav-font-size);
+  font-weight: 750;
+}
+
 /* The padding leaves room for the focus outlines, which the scroll would cut */
 .rail nav {
   position: relative;
@@ -478,6 +486,11 @@ tbody tr:nth-child(even) td {
   background: var(--c);
   color: var(--color-field-ink);
   text-decoration: none;
+}
+
+/* The quiz card, then the one that leads on */
+.next + .next {
+  margin-top: var(--space-4);
 }
 
 .next span {

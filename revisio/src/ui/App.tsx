@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { type CourseView, type Fetch, loadLibrary } from "./library.ts";
 import { type ChapterView, loadChapter } from "./notes/chapter.ts";
 import { SheetScreen } from "./notes/SheetScreen.tsx";
+import { QuizScreen } from "./quiz/QuizScreen.tsx";
 import { CourseChapters } from "./screens/CourseChapters.tsx";
 import { CourseList } from "./screens/CourseList.tsx";
 import { Loading, Message, Unreachable } from "./screens/Message.tsx";
@@ -29,10 +30,15 @@ function Page({ library, slug }: { library: Library; slug: string }) {
 type Chapter =
   ChapterView | "loading" | "unreachable" | "unreadable" | "unknown";
 
-type ChapterPageProps = { slug: string; chapterId: string; section: number };
+type ChapterPageProps = {
+  slug: string;
+  chapterId: string;
+  section: number;
+  quiz: boolean;
+};
 
 /** Loaded when it opens, so that a new generation shows. */
-function ChapterPage({ slug, chapterId, section }: ChapterPageProps) {
+function ChapterPage({ slug, chapterId, section, quiz }: ChapterPageProps) {
   const [chapter, setChapter] = useState<Chapter>("loading");
 
   useEffect(() => {
@@ -43,7 +49,9 @@ function ChapterPage({ slug, chapterId, section }: ChapterPageProps) {
   }, [slug, chapterId]);
 
   if (typeof chapter !== "string") {
-    return (
+    return quiz ? (
+      <QuizScreen slug={slug} chapterId={chapterId} chapter={chapter} />
+    ) : (
       <SheetScreen
         slug={slug}
         chapterId={chapterId}
@@ -74,7 +82,7 @@ function ChapterPage({ slug, chapterId, section }: ChapterPageProps) {
 
 export function App() {
   const [library, setLibrary] = useState<Library>("loading");
-  const { slug, chapterId, section } = parseAddress(useHash());
+  const { slug, chapterId, section, quiz } = parseAddress(useHash());
 
   // A chapter page does not load the list: its absent files log console errors
   const onList = !chapterId;
@@ -89,6 +97,7 @@ export function App() {
       slug={slug}
       chapterId={chapterId}
       section={section}
+      quiz={quiz}
     />
   ) : (
     <main className="page">

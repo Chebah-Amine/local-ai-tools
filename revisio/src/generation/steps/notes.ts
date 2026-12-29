@@ -6,12 +6,6 @@ import {
   notesAnswerSchema,
   notesSchema,
 } from "../../format/notes.ts";
-import {
-  type ClaudeCall,
-  STATUS_FORMAT_VERSION,
-  type SupportStatus,
-  supportStatusSchema,
-} from "../../format/status.ts";
 import { notesFingerprint } from "../checks/fingerprint.ts";
 import { notesFor, type StudentNotes } from "../checks/notes.ts";
 import type { Config } from "../config.ts";
@@ -19,6 +13,15 @@ import type { ClaudeClient, ClaudeError } from "../ports.ts";
 import { readJson, writeJson } from "./files.ts";
 import type { PreparedDocument } from "./prepare.ts";
 import { reviewNotes } from "./review.ts";
+import {
+  attempt,
+  type Done,
+  type Failed,
+  runQueue,
+  type StatusKeeper,
+  type Tally,
+} from "./support.ts";
+import { askAndRecord } from "./verify.ts";
 
 export type NotesInput = {
   /** The frozen split, only read. */
@@ -39,28 +42,8 @@ export type NotesInput = {
   logError: (message: string) => void;
 };
 
-export type NotesTally = {
-  written: number;
-  skipped: number;
-  failed: number;
-  /** Claude became unavailable: the chapters left were not started. */
-  interrupted: boolean;
-};
-
-type NotesError = {
-  code:
-    | ClaudeError["code"]
-    | "invalid-state"
-    | "preparation-failed"
-    | "refused-notes"
-    | "unexpected"
-    | "write-failed";
-  message: string;
-};
-
-type Failed = { ok: false; error: NotesError };
-type Written =
-  { ok: true; skipped: true } | { ok: true; skipped: false; removals: number };
+type NotesErrorCode =
+  ClaudeError["code"] | "preparation-failed" | "refused-notes" | "write-failed";
 
 type Prompts = { notes: string; review: string; repair: string };
 
@@ -155,192 +138,114 @@ async function followRename(notes: Notes, document: string, folder: string) {
 }
 
 /**
- * Writes the notes of one chapter and the state of this attempt, unless the
- * notes there were written from the same inputs.
+ * Writes the notes of one chapter, unless the notes there were written from the
+ * same inputs.
  */
 async function writeChapter(
   chapter: Chapter,
+  folder: string,
+  status: StatusKeeper,
   prompts: Prompts,
   input: NotesInput,
-): Promise<Written | Failed> {
-  const folder = join(input.contentDir, chapter.id);
-  const statusPath = join(folder, "notes.status.json");
-  const previous = await readJson(statusPath, supportStatusSchema);
-  // Left as it is: overwriting it would lose the tokens already counted
-  if (!previous.ok) {
-    return {
-      ok: false,
-      error: {
-        code: "invalid-state",
-        message: `notes.status.json illisible : ${previous.error.message}`,
-      },
-    };
+): Promise<Done | Failed<NotesErrorCode>> {
+  const slides = slidesOf(chapter, input);
+  const studentNotes = notesFor(chapter, input.course, input.studentNotes);
+  status.fingerprint = notesFingerprint({
+    slides: slides.map((slide) => slide.fingerprint),
+    studentNotes,
+    language: input.course.language,
+    prompts,
+  });
+  if (
+    !input.force &&
+    status.last?.state === "ready" &&
+    status.last.fingerprint === status.fingerprint
+  ) {
+    const current = await readJson(join(folder, "notes.json"), notesSchema);
+    if (current.ok && current.value) {
+      await followRename(current.value, chapter.document, folder);
+      return {
+        ok: true,
+        outcome: "up-to-date",
+        log: `Fiche déjà à jour : [${chapter.id}]`,
+      };
+    }
   }
-  const last = previous.value;
-  const calls = last?.state === "failed" ? [...last.calls] : [];
-  // What the version still on disk cost, for the token score
-  const readyCalls = last?.state === "ready" ? last.calls : last?.readyCalls;
-  let removals: number | undefined;
-  let fingerprint: string | undefined;
-  const writeStatus = (state: SupportStatus["state"], reason?: string) =>
-    writeJson(statusPath, {
-      formatVersion: STATUS_FORMAT_VERSION,
-      state,
-      ...(reason !== undefined && { reason }),
-      ...(removals !== undefined && { removals }),
-      ...(fingerprint !== undefined && { fingerprint }),
-      calls,
-      ...(state === "failed" && readyCalls !== undefined && { readyCalls }),
-    } satisfies SupportStatus);
-  const fail = async (
-    code: NotesError["code"],
-    message: string,
-  ): Promise<Failed> => {
-    await writeStatus("failed", message);
-    return { ok: false, error: { code, message } };
-  };
 
-  // Written at once: a run stopped before the end keeps the tokens it spent
-  const record = async (call: ClaudeCall) => {
-    calls.push(call);
-    await writeStatus("failed", "Génération interrompue.");
-  };
+  input.log(`Fiche : Claude rédige « ${chapter.title} » [${chapter.id}]…`);
+  let prepared: Awaited<ReturnType<typeof prepareRequest>>;
+  try {
+    prepared = await prepareRequest(chapter, slides, studentNotes, input);
+  } catch (error) {
+    return status.fail(
+      "preparation-failed",
+      `Préparation de la fiche impossible : ${String(error)}`,
+    );
+  }
+  const { cwd, sources, material, limits } = prepared;
+  const call = { claude: input.claude, onCall: status.record };
+  const result = await askAndRecord(call, {
+    step: "notes",
+    support: "notes",
+    cwd,
+    systemPrompt: prompts.notes,
+    input: JSON.stringify(material),
+    schema: notesAnswerSchema,
+    settings: { ...input.config.steps.notes, ...limits },
+  });
+  if (!result.ok) return status.fail(result.error.code, result.error.message);
 
-  const generateNotes = async (): Promise<Written | Failed> => {
-    const slides = slidesOf(chapter, input);
-    const studentNotes = notesFor(chapter, input.course, input.studentNotes);
-    fingerprint = notesFingerprint({
-      slides: slides.map((slide) => slide.fingerprint),
-      studentNotes,
-      language: input.course.language,
-      prompts,
-    });
-    if (
-      !input.force &&
-      previous.value?.state === "ready" &&
-      previous.value.fingerprint === fingerprint
-    ) {
-      const current = await readJson(join(folder, "notes.json"), notesSchema);
-      if (current.ok && current.value) {
-        await followRename(current.value, chapter.document, folder);
-        return { ok: true, skipped: true };
-      }
-    }
-
-    input.log(`Fiche : Claude rédige « ${chapter.title} » [${chapter.id}]…`);
-    let prepared: Awaited<ReturnType<typeof prepareRequest>>;
-    try {
-      prepared = await prepareRequest(chapter, slides, studentNotes, input);
-    } catch (error) {
-      return fail(
-        "preparation-failed",
-        `Préparation de la fiche impossible : ${String(error)}`,
-      );
-    }
-    const { cwd, sources, material, limits } = prepared;
-    const result = await input.claude.ask({
-      step: "notes",
-      support: "notes",
-      cwd,
-      systemPrompt: prompts.notes,
-      input: JSON.stringify(material),
-      schema: notesAnswerSchema,
-      settings: { ...input.config.steps.notes, ...limits },
-    });
-    await record(result.call);
-    if (!result.ok) return fail(result.error.code, result.error.message);
-
-    const reviewed = await reviewNotes(result.value, {
-      claude: input.claude,
-      config: input.config,
-      cwd,
-      sources,
-      material,
-      prompts,
-      limits,
-      onCall: record,
-      // Chapters run side by side: each line says which one it is about
-      log: (message) => input.log(`[${chapter.id}] ${message}`),
-    });
-    if (!reviewed.ok) return fail(reviewed.error.code, reviewed.error.message);
-    removals = reviewed.removals;
-    const { notes } = reviewed;
-    if (!notes) {
-      return fail(
-        "refused-notes",
-        `Fiche vide : ${removals} élément(s) retiré(s), encore en défaut après ${input.config.maxRepairs} réparation(s). ${reviewed.defects.join(" ")}`,
-      );
-    }
-
-    try {
-      await writeJson(join(folder, "notes.json"), notes);
-    } catch (error) {
-      return fail(
-        "write-failed",
-        `Écriture de notes.json impossible : ${String(error)}`,
-      );
-    }
-    await writeStatus("ready");
-    return { ok: true, skipped: false, removals };
-  };
+  const reviewed = await reviewNotes(result.value, {
+    claude: input.claude,
+    config: input.config,
+    cwd,
+    sources,
+    material,
+    prompts,
+    limits,
+    onCall: status.record,
+    // Chapters run side by side: each line says which one it is about
+    log: (message) => input.log(`[${chapter.id}] ${message}`),
+  });
+  if (!reviewed.ok)
+    return status.fail(reviewed.error.code, reviewed.error.message);
+  const { removals } = reviewed;
+  status.removals = removals;
+  const { notes } = reviewed;
+  if (!notes) {
+    return status.fail(
+      "refused-notes",
+      `Fiche vide : ${removals} élément(s) retiré(s), encore en défaut après ${input.config.maxRepairs} réparation(s). ${reviewed.defects.join(" ")}`,
+    );
+  }
 
   try {
-    return await generateNotes();
+    await writeJson(join(folder, "notes.json"), notes);
   } catch (error) {
-    // The support is under way: an unexpected error marks it failed too
-    return fail("unexpected", `Échec inattendu : ${String(error)}`);
+    return status.fail(
+      "write-failed",
+      `Écriture de notes.json impossible : ${String(error)}`,
+    );
   }
+  await status.write("ready");
+  const removed = removals > 0 ? ` (${removals} élément(s) retiré(s))` : "";
+  return {
+    ok: true,
+    outcome: "written",
+    log: `Fiche écrite : content/${input.course.slug}/${chapter.id}/notes.json${removed}`,
+  };
 }
 
 /**
  * Writes the notes of the chapters that have slides, a few at a time. A failed
  * chapter does not stop the others, unless Claude is unavailable.
  */
-export async function writeNotes(input: NotesInput): Promise<NotesTally> {
-  const { course, config, log, logError } = input;
+export async function writeNotes(input: NotesInput): Promise<Tally> {
   const prompts = await readPrompts();
-  const queue = course.chapters.filter(
-    (chapter) =>
-      chapter.slides.length > 0 &&
-      (input.chapter === undefined || chapter.id === input.chapter),
-  );
-  const tally = { written: 0, skipped: 0, failed: 0, interrupted: false };
-
-  const write = async (chapter: Chapter) => {
-    const result = await writeChapter(chapter, prompts, input);
-    if (!result.ok) {
-      const { code, message } = result.error;
-      tally.failed++;
-      tally.interrupted ||=
-        code === "claude-unavailable" || code === "claude-not-found";
-      logError(`[${chapter.id}] ${message}`);
-    } else if (result.skipped) {
-      tally.skipped++;
-      log(`Fiche déjà à jour : [${chapter.id}]`);
-    } else {
-      tally.written++;
-      const removed =
-        result.removals > 0 ? ` (${result.removals} élément(s) retiré(s))` : "";
-      log(
-        `Fiche écrite : content/${course.slug}/${chapter.id}/notes.json${removed}`,
-      );
-    }
-  };
-
-  // The calls of a chapter follow one another: one call per worker at a time
-  const work = async () => {
-    while (!tally.interrupted) {
-      const chapter = queue.shift();
-      if (!chapter) return;
-      // Caught here so that no worker outlives the run and its lock
-      try {
-        await write(chapter);
-      } catch (error) {
-        tally.failed++;
-        logError(`[${chapter.id}] Échec inattendu : ${String(error)}`);
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: config.concurrency }, work));
-  return tally;
+  return runQueue(input, (chapter) => {
+    const folder = join(input.contentDir, chapter.id);
+    return attempt(folder, "notes", (status) =>
+      writeChapter(chapter, folder, status, prompts, input),
+    );
+  });
 }

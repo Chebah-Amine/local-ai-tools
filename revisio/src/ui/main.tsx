@@ -9,6 +9,7 @@ import "./styles/message.css";
 import "./styles/course-list.css";
 import "./styles/chapters.css";
 import "./styles/sheet.css";
+import "./styles/quiz.css";
 import "./styles/transitions.css";
 import "./styles/reduced-motion.css";
 

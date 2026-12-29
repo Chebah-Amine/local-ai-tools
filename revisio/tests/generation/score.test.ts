@@ -10,6 +10,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { notesHash } from "../../src/format/diagrams.ts";
+import { notesSchema } from "../../src/format/notes.ts";
 import type { ClaudeCall } from "../../src/format/status.ts";
 import { compareRuns } from "../../src/generation/checks/score.ts";
 import { tokens } from "../../src/generation/steps/score.ts";
@@ -127,6 +129,19 @@ const status = (
   readyCalls?: ClaudeCall[],
 ) => ({ formatVersion: 1, state, calls, readyCalls });
 
+const quiz = {
+  formatVersion: 1,
+  notes: await notesHash(notesSchema.parse(notes)),
+  questions: [1, 2].map((n) => ({
+    id: `q${n}`,
+    statement: "Question ?",
+    choices: ["Un", "Deux", "Trois", "Quatre"],
+    answer: 0,
+    explanation: "Explication.",
+    elements: ["e1"],
+  })),
+};
+
 async function support(
   chapter: string,
   name: string,
@@ -138,8 +153,10 @@ async function support(
     `${chapter}/${name}.status.json`,
     status(calls, state, readyCalls),
   );
-  const files: Record<string, object> = { notes, diagrams };
+  const files: Record<string, object> = { notes, diagrams, quiz };
   await write(`${chapter}/${name}.json`, files[name] ?? {});
+  // A quiz counts only beside the notes it was written from
+  if (name === "quiz") await write(`${chapter}/notes.json`, notes);
 }
 
 /** Every support of both chapters ready, 1 000 output tokens each. */
@@ -169,6 +186,17 @@ async function snapshot() {
 const line = (start: string) => logs.find((item) => item.startsWith(start));
 
 describe("the score (E01-REQ-26)", () => {
+  it("counts a quiz written from older notes as missing (E03-REQ-04)", async () => {
+    await complete();
+    await write("un/quiz.json", { ...quiz, notes: "older" });
+
+    expect(await run("mon-cours")).toBe(0);
+
+    expect(line("- QCM")).toBe("- QCM : 2 000 (chapitres sans ce support : 1)");
+    expect(logs).toContain("  questions : 2 (référence 74)");
+    expect(line("Objectif")).toContain("sans verdict (supports manquants)");
+  });
+
   it("sums the detection and the supports, and writes nothing", async () => {
     await complete();
     // A retired chapter is not counted
@@ -183,28 +211,122 @@ describe("the score (E01-REQ-26)", () => {
 
     expect(logs).toEqual([
       "Tokens de sortie de « mon-cours »",
+      "- QCM : 2 000",
+      "  questions : 4 (référence 74)",
+      "- Cartes : 2 000",
+      "Score (QCM et cartes) : 4 000",
+      "Objectif pour 2 chapitre(s), Passable 19 750, Bon 17 000, Excellent 14 000 : Excellent.",
+      "Hors score :",
       "- Détection des chapitres : 300",
       "- Fiches : 2 000",
       "- Schémas : 2 000",
-      "- QCM : 2 000",
-      "- Cartes : 2 000",
-      "Score sans les schémas : 6 300",
-      "Score avec les schémas : 8 300",
-      "Entrée, hors objectif : 100 tokens, 20 lus en cache, 10 écrits en cache.",
-      "Objectif (42 000 au plus, sans les schémas) : atteint.",
+      "- Entrée : 100 tokens, 20 lus en cache, 10 écrits en cache.",
       "OKR-1 : interface inchangée.",
     ]);
     expect(errors).toEqual([]);
     expect(await snapshot()).toEqual(before);
   });
 
-  it("says when the objective is exceeded", async () => {
+  /** `count` chapters, whose quiz and cards output `total` in all. */
+  async function scored(count: number, total: number) {
+    const ids = Array.from({ length: count }, (_, index) => `c${index + 1}`);
+    await write("course.json", {
+      ...course,
+      chapters: ids.map((id) => ({ ...course.chapters[0], id, title: id })),
+    });
+    await write("course.status.json", splitStatus());
+    for (const [index, id] of ids.entries()) {
+      await support(id, "quiz", [call(index === 0 ? total : 0)]);
+      await support(id, "cards", [call(0)]);
+    }
+  }
+
+  it.each<[number, number, string]>([
+    [4, 28_000, "Excellent"],
+    [4, 28_001, "Bon"],
+    [4, 34_000, "Bon"],
+    [4, 34_001, "Passable"],
+    [4, 39_500, "Passable"],
+    [4, 39_501, "dépassé"],
+    [2, 14_000, "Excellent"],
+    [2, 17_000, "Bon"],
+    [2, 19_750, "Passable"],
+    [2, 19_751, "dépassé"],
+  ])(
+    "names the tier of %i chapters at %i tokens (E03-REQ-02)",
+    async (count, total, tier) => {
+      await scored(count, total);
+
+      await run("mon-cours");
+
+      const thresholds =
+        count === 4
+          ? "Passable 39 500, Bon 34 000, Excellent 28 000"
+          : "Passable 19 750, Bon 17 000, Excellent 14 000";
+      expect(line("Objectif")).toBe(
+        `Objectif pour ${count} chapitre(s), ${thresholds} : ${tier}.`,
+      );
+    },
+  );
+
+  it("gives no verdict without cards, sheets or not (E03-REQ-04)", async () => {
     await complete();
-    await support("un", "quiz", [call(40_000)]);
+    await rm(join(root, "mon-cours", "un", "cards.status.json"));
+    await rm(join(root, "mon-cours", "un", "cards.json"));
 
-    await run("mon-cours");
+    expect(await run("mon-cours")).toBe(0);
 
-    expect(line("Objectif")).toMatch(/: dépassé\.$/);
+    expect(line("Objectif")).toContain("sans verdict (supports manquants)");
+  });
+
+  it.each(["notes", "diagrams"])(
+    "gives a verdict without %s (E03-REQ-03)",
+    async (name) => {
+      await complete();
+      await rm(join(root, "mon-cours", "un", `${name}.status.json`));
+
+      await run("mon-cours");
+
+      expect(line("Objectif")).toMatch(/: Excellent\.$/);
+    },
+  );
+
+  it.each(["quiz", "cards"])(
+    "gives no verdict on an unknown %s call (E03-REQ-04)",
+    async (name) => {
+      await complete();
+      await support("un", name, [call(0, { unknown: true })]);
+
+      expect(await run("mon-cours")).toBe(0);
+
+      expect(line("Objectif")).toContain("sans verdict (appels sans compte)");
+    },
+  );
+
+  it.each(["notes", "diagrams"])(
+    "gives a verdict despite an unknown %s call (E03-REQ-04)",
+    async (name) => {
+      await complete();
+      await support("un", name, [call(0, { unknown: true })]);
+
+      expect(await run("mon-cours")).toBe(0);
+
+      expect(line("Objectif")).toMatch(/: Excellent\.$/);
+      expect(line("- Appels sans compte")).toBe(
+        "- Appels sans compte de tokens : 1. Les comptes hors score sont sous-estimés.",
+      );
+      expect(line("Appels sans compte")).toBeUndefined();
+    },
+  );
+
+  it("counts the questions of the readable quizzes (E03-REQ-22)", async () => {
+    await complete();
+    await write("un/quiz.json", "{");
+
+    expect(await run("mon-cours")).toBe(0);
+
+    expect(line("  questions")).toBe("  questions : 2 (référence 74)");
+    expect(line("- QCM")).toBe("- QCM : 2 000 (chapitres sans ce support : 1)");
   });
 
   it("counts the detection from the last full split", async () => {
@@ -214,7 +336,7 @@ describe("the score (E01-REQ-26)", () => {
     await run("mon-cours");
 
     expect(line("- Détection")).toBe("- Détection des chapitres : 200");
-    expect(line("Score sans")).toBe("Score sans les schémas : 6 200");
+    expect(line("Score")).toBe("Score (QCM et cartes) : 4 000");
   });
 
   it.each(["absent", "invalid"])(
@@ -227,21 +349,10 @@ describe("the score (E01-REQ-26)", () => {
 
       expect(await run("mon-cours")).toBe(0);
 
-      expect(line("- Détection")).toContain("illisible, score incomplet");
-      expect(line("Objectif")).toContain(
-        "non comparable (détection illisible)",
-      );
+      expect(line("- Détection")).toContain("illisible, compte incomplet");
+      expect(line("Objectif")).toContain("sans verdict (détection illisible)");
     },
   );
-
-  it("compares to the objective despite a diagram call without a count", async () => {
-    await complete();
-    await support("un", "diagrams", [call(0, { unknown: true })]);
-
-    await run("mon-cours");
-
-    expect(line("Objectif")).not.toContain("non comparable");
-  });
 
   it("counts the calls of diagrams published in part", async () => {
     await complete();
@@ -255,14 +366,14 @@ describe("the score (E01-REQ-26)", () => {
 
   it("signals the calls without a count", async () => {
     await complete();
-    await support("un", "notes", [call(0, { unknown: true }), call(500)]);
+    await support("un", "cards", [call(0, { unknown: true }), call(500)]);
 
     await run("mon-cours");
 
     expect(line("Appels sans compte")).toBe(
       "Appels sans compte de tokens : 1. Le score est sous-estimé.",
     );
-    expect(line("Objectif")).toContain("non comparable (appels sans compte)");
+    expect(line("Objectif")).toContain("sans verdict (appels sans compte)");
   });
 
   it("counts the chapters without each support", async () => {
@@ -283,32 +394,30 @@ describe("the score (E01-REQ-26)", () => {
     expect(line("- Cartes")).toBe(
       "- Cartes : 0 (chapitres sans ce support : 2)",
     );
-    expect(line("Objectif")).toContain("non comparable (supports manquants)");
+    expect(line("Objectif")).toContain("sans verdict (supports manquants)");
   });
 
   it("counts the current version of a failed update", async () => {
     await complete();
-    await support("un", "notes", [call(300)], "failed", [call(800)]);
+    await support("un", "quiz", [call(300)], "failed", [call(800)]);
 
     await run("mon-cours");
 
-    expect(line("- Fiches")).toBe(
-      "- Fiches : 1 800 (échecs depuis la version actuelle, comptés avec la suivante : 300)",
+    expect(line("- QCM")).toBe(
+      "- QCM : 1 800 (échecs depuis la version actuelle, comptés avec la suivante : 300)",
     );
-    expect(line("Objectif")).toMatch(/: atteint\.$/);
+    expect(line("Objectif")).toMatch(/: Excellent\.$/);
   });
 
   it("says when the count of the current version is lost", async () => {
     await complete();
-    await support("un", "notes", [call(300)], "failed");
+    await support("un", "quiz", [call(300)], "failed");
 
     await run("mon-cours");
 
-    expect(line("- Fiches")).toContain("- Fiches : 1 000");
-    expect(line("- Fiches")).toContain(
-      "version actuelle perdu : 1 chapitre(s)",
-    );
-    expect(line("Objectif")).toContain("comptes perdus");
+    expect(line("- QCM")).toContain("- QCM : 1 000");
+    expect(line("- QCM")).toContain("version actuelle perdu : 1 chapitre(s)");
+    expect(line("Objectif")).toContain("sans verdict (comptes perdus");
   });
 
   it("says when a status cannot be read", async () => {
@@ -330,7 +439,7 @@ describe("the score (E01-REQ-26)", () => {
 
     await run("mon-cours");
 
-    expect(line("Objectif")).toContain("non comparable (découpage en attente)");
+    expect(line("Objectif")).toContain("sans verdict (découpage en attente)");
   });
 
   it.each<[string, string[]]>([

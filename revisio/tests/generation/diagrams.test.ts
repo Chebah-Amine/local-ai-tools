@@ -169,6 +169,8 @@ const withNotes = () =>
 const draw = (answers: Answer[] = [], ...options: string[]) =>
   runWith(answers, "--support", "diagrams", ...options);
 const drawAndReview = ["diagrams", "diagrams-review"];
+/** What a full run adds after the diagrams of a chapter. */
+const quizAndReview = ["quiz", "quiz-review"];
 
 const contentFile = (file: string) =>
   join(context.contentDir, "mon-cours", file);
@@ -195,6 +197,7 @@ describe("diagrams of a chapter", () => {
       "review",
       "diagrams",
       "diagrams-review",
+      ...quizAndReview,
     ]);
     expect(logs).toContain(
       "Schémas : 1 chapitre(s) écrit(s), 0 déjà à jour, 0 en échec.",
@@ -207,7 +210,7 @@ describe("diagrams of a chapter", () => {
 
     expect(await runWith([])).toBe(0);
 
-    expect(steps()).toEqual(drawAndReview);
+    expect(steps()).toEqual([...drawAndReview, ...quizAndReview]);
     expect(await readFile(contentFile("un/notes.json"))).toEqual(before);
   });
 
@@ -434,7 +437,7 @@ describe("diagrams of a chapter", () => {
       await runWith([failure("claude-failed"), failure("claude-failed")]),
     ).toBe(1);
 
-    expect(steps()).toEqual(["notes", "diagrams"]);
+    expect(steps()).toEqual(["notes", "diagrams", ...quizAndReview]);
     expect(sent).toEqual([
       "Revisio : échec pour « mon-cours ». Supports échoués : 2.",
     ]);
@@ -488,8 +491,8 @@ describe("diagrams of a chapter", () => {
 
     // 100 output tokens per call: detection, notes, review, drawing and review
     expect(lines).toContain("- Schémas : 200");
-    expect(lines).toContain("Score sans les schémas : 300");
-    expect(lines).toContain("Score avec les schémas : 500");
+    expect(lines).toContain("- Fiches : 200");
+    expect(lines).toContain("Score (QCM et cartes) : 0");
   });
 });
 

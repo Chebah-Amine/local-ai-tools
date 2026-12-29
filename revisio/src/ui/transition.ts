@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 
-export type Address = { slug: string; chapterId: string; section: number };
+export type Address = {
+  slug: string;
+  chapterId: string;
+  section: number;
+  /** The quiz of the chapter, rather than a section of its sheet. */
+  quiz: boolean;
+};
 
 /** The section of an address, from 1: anything but a number is the first. */
 function sectionNumber(text: string): number {
@@ -12,7 +18,13 @@ export function parseAddress(hash: string): Address {
   const [slug = "", chapterId = "", ...rest] = hash
     .replace(/^#\/?/, "")
     .split("/");
-  return { slug, chapterId, section: sectionNumber(rest.join("/")) };
+  const tail = rest.join("/");
+  return {
+    slug,
+    chapterId,
+    section: sectionNumber(tail),
+    quiz: tail === "qcm",
+  };
 }
 
 /** Sections of one chapter slide one way or the other, screens fade. */
@@ -21,7 +33,9 @@ function stepBetween(from: Address, to: Address): "next" | "prev" | "screen" {
     to.chapterId !== "" &&
     from.slug === to.slug &&
     from.chapterId === to.chapterId;
-  if (!sameChapter || from.section === to.section) return "screen";
+  if (!sameChapter || from.quiz !== to.quiz || from.section === to.section) {
+    return "screen";
+  }
   return to.section > from.section ? "next" : "prev";
 }
 

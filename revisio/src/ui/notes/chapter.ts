@@ -7,19 +7,22 @@ import {
 import {
   type DiagramHue,
   type Diagrams,
+  diagramsSchema,
   wrapDiagram,
 } from "../../format/diagrams.ts";
 import type { Block, Source } from "../../format/element.ts";
 import { type Notes, notesSchema } from "../../format/notes.ts";
+import { type Quiz, quizSchema } from "../../format/quiz.ts";
 import {
   type Fetch,
   isReadable,
   orderedChapters,
   read,
-  readDiagrams,
+  readDerived,
   readSupport,
   type SupportState,
 } from "../library.ts";
+import { quizHash } from "../quiz/progress.ts";
 import { hueNumber } from "../screens/hue.ts";
 
 /** A diagram ready to display, its two themes as image addresses. */
@@ -58,6 +61,22 @@ export type Sheet = {
   removals: number | "unknown";
 };
 
+/** A question ready to display, with what its cited elements tell. */
+export type SheetQuestion = {
+  statement: string;
+  choices: string[];
+  /** 0-based index of the right choice. */
+  answer: number;
+  explanation: string;
+  /** Labels of the sources of the cited elements. */
+  sources: string[];
+  /** Whether it cites a correction. */
+  correction: boolean;
+};
+
+/** The hash of the data tells the stored answers of another quiz apart. */
+export type SheetQuiz = { hash: string; questions: SheetQuestion[] };
+
 /** Ranks, from 0 in the ordered chapter list, give the chapters their colour. */
 export type NextChapter = { id: string; title: string; rank: number };
 
@@ -69,6 +88,10 @@ export type ChapterView = {
   state: SupportState;
   /** Absent when they cannot be asked for. */
   diagramsState?: SupportState;
+  /** Absent when it cannot be asked for. */
+  quizState?: SupportState;
+  /** Absent when there is no quiz of this sheet to show. */
+  quiz?: SheetQuiz;
   rank: number;
   /** The following chapter, only when a sheet with one to show has it too. */
   next?: NextChapter;
@@ -102,6 +125,16 @@ function sourceLabel(
   return location === "slide" ? place : `notes de la ${place}`;
 }
 
+/** What cited elements say of their origin; a complement has no source. */
+function origin(elements: SheetElement[]) {
+  const sourced = elements.filter((element) => element.nature !== "complement");
+  return {
+    sourced,
+    sources: [...new Set(sourced.flatMap((element) => element.sources))],
+    correction: sourced.some((element) => element.nature === "correction"),
+  };
+}
+
 const imageUrl = (svg: string) =>
   `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
@@ -118,15 +151,15 @@ function placeDiagrams(
   for (const { id, title, alt, svg, elements: cited } of diagrams) {
     const found = elements.filter((element) => cited.includes(element.id));
     const last = found.at(-1);
-    const sourced = found.filter((element) => element.nature !== "complement");
+    const { sourced, sources, correction } = origin(found);
     if (!last || sourced.length !== new Set(cited).size) continue;
     try {
       const diagram: SheetDiagram = {
         id,
         title,
         alt,
-        sources: [...new Set(sourced.flatMap((element) => element.sources))],
-        correction: sourced.some((element) => element.nature === "correction"),
+        sources,
+        correction,
         light: imageUrl(wrapDiagram(svg, hue, "light")),
         dark: imageUrl(wrapDiagram(svg, hue, "dark")),
       };
@@ -151,6 +184,28 @@ function sheetSections(notes: Notes, course: Course): Sheet["sections"] {
         : { ...element, sources: labels(element.sources) },
     ),
   }));
+}
+
+function sheetQuestions(
+  sections: Sheet["sections"],
+  questions: Quiz["questions"],
+): SheetQuestion[] {
+  const elements = sections.flatMap((section) => section.elements);
+  return questions.map(
+    ({ statement, choices, answer, explanation, elements: cited }) => {
+      const { sources, correction } = origin(
+        elements.filter((element) => cited.includes(element.id)),
+      );
+      return {
+        statement,
+        choices,
+        answer,
+        explanation,
+        sources,
+        correction,
+      };
+    },
+  );
 }
 
 /** The chapter that follows, if it has a sheet. Never fails the page. */
@@ -200,24 +255,36 @@ export async function loadChapter(
     `${slug}/${chapter.id}`,
     "notes",
     notesSchema,
+    // The quiz address of a chapter without sheet logs no error
+    "?optional",
   );
   const readable = data && isReadable(state) ? data : undefined;
-  const diagrams = await readDiagrams(fetch, `${slug}/${chapter.id}`, readable);
+  const folder = `${slug}/${chapter.id}`;
+  const [diagrams, quiz] = await Promise.all([
+    readDerived(fetch, folder, "diagrams", diagramsSchema, readable),
+    readDerived(fetch, folder, "quiz", quizSchema, readable),
+  ]);
   const view = {
     courseTitle: course.value.title,
     title: chapter.title,
     document: chapter.document,
     state,
     ...(diagrams && { diagramsState: diagrams.state }),
+    ...(quiz && { quizState: quiz.state }),
     rank,
   };
   if (!readable) return view;
   const sections = sheetSections(readable, course.value);
-  placeDiagrams(sections, diagrams?.diagrams ?? [], hueNumber(rank));
+  placeDiagrams(sections, diagrams?.data?.diagrams ?? [], hueNumber(rank));
+  const questions = quiz?.data && {
+    hash: await quizHash(quiz.data),
+    questions: sheetQuestions(sections, quiz.data.questions),
+  };
   const next = await nextWithSheet(fetch, slug, chapters[rank + 1], rank + 1);
   return {
     ...view,
     ...(next && { next }),
+    ...(questions && { quiz: questions }),
     sheet: {
       sections,
       // The last attempt counted the removals of a version it did not publish

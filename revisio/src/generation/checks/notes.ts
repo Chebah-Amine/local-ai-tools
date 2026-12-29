@@ -36,7 +36,7 @@ type Checked = { source: Source } | { defect: string };
 const MIN_QUOTE_LENGTH = 3;
 
 /** Spacing, case and apostrophe shape do not make a quote wrong. */
-function normalize(text: string): string {
+export function normalize(text: string): string {
   return text
     .normalize("NFC")
     .replace(/[’‘]/g, "'")
