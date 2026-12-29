@@ -226,6 +226,8 @@ describe("quiz of a chapter", () => {
       "diagrams",
       "diagrams-review",
       ...quizAndReview,
+      "cards",
+      "cards-review",
     ]);
   });
 
@@ -273,7 +275,12 @@ describe("quiz of a chapter", () => {
 
     expect(await runWith([])).toBe(1);
 
-    expect(steps()).toEqual(["diagrams", ...quizAndReview]);
+    expect(steps()).toEqual([
+      "diagrams",
+      ...quizAndReview,
+      "cards",
+      "cards-review",
+    ]);
     expect((await readQuiz()).questions).toHaveLength(1);
     expect(sent).toEqual([
       "Revisio : échec pour « mon-cours ». Exécution interrompue, supports échoués : 1.",

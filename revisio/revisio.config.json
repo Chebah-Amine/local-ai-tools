@@ -6,6 +6,7 @@
   "maxRepairs": 2,
   "maxDiagrams": 3,
   "maxQuestions": 18,
+  "maxCards": 36,
   "concurrency": 2,
   "steps": {
     "chapters": { "model": "opus", "effort": "medium" },
@@ -14,6 +15,8 @@
     "diagrams": { "model": "opus", "effort": "medium" },
     "diagramsReview": { "model": "opus", "effort": "medium" },
     "quiz": { "model": "sonnet", "effort": "medium" },
-    "quizReview": { "model": "opus", "effort": "medium" }
+    "quizReview": { "model": "opus", "effort": "medium" },
+    "cards": { "model": "sonnet", "effort": "medium" },
+    "cardsReview": { "model": "opus", "effort": "medium" }
   }
 }

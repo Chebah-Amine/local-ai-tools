@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { z } from "zod";
+import type { z } from "zod";
+import { cardsSchema } from "../../format/cards.ts";
 import { courseSchema } from "../../format/course.ts";
 import { diagramsSchema, notesHash } from "../../format/diagrams.ts";
 import { notesSchema } from "../../format/notes.ts";
@@ -12,6 +13,7 @@ import {
 } from "../../format/status.ts";
 import { SUPPORTS, type Support } from "../../format/supports.ts";
 import {
+  type ChapterState,
   compareRuns,
   computeScore,
   type InterfaceProof,
@@ -20,6 +22,7 @@ import {
 } from "../checks/score.ts";
 import { slugify } from "../slug.ts";
 import { readJson } from "./files.ts";
+import { isCitable, readyNotes } from "./sheet.ts";
 
 export type TokensContext = {
   contentDir: string;
@@ -27,12 +30,25 @@ export type TokensContext = {
   logError: (message: string) => void;
 };
 
-/** Supports that have no format yet only need to be readable JSON. */
-const supportSchemas: Partial<Record<Support, z.ZodType>> = {
+const supportSchemas: Record<Support, z.ZodType> = {
   notes: notesSchema,
   diagrams: diagramsSchema,
   quiz: quizSchema,
+  cards: cardsSchema,
 };
+
+/** A support written from the sheet, when it is a quiz or cards file. */
+function derived(support: Support, value: unknown) {
+  if (support === "quiz") {
+    const quiz = quizSchema.safeParse(value).data;
+    return quiz && { notes: quiz.notes, items: quiz.questions.length };
+  }
+  if (support === "cards") {
+    const cards = cardsSchema.safeParse(value).data;
+    return cards && { notes: cards.notes, items: cards.cards.length };
+  }
+  return undefined;
+}
 
 async function readSupport(
   folder: string,
@@ -44,18 +60,16 @@ async function readSupport(
   );
   const file = await readJson(
     join(folder, `${support}.json`),
-    supportSchemas[support] ?? z.unknown(),
+    supportSchemas[support],
   );
-  const quiz =
-    support === "quiz" && file.ok
-      ? quizSchema.safeParse(file.value).data
-      : undefined;
-  // A quiz written from older notes is not shown to the student: it is missing
-  const stale = quiz !== undefined && !(await writtenFrom(folder, quiz.notes));
+  const written = file.ok ? derived(support, file.value) : undefined;
+  // Written from older notes, it is not shown to the student: it is missing
+  const stale =
+    written !== undefined && !(await writtenFrom(folder, written.notes));
   return {
     status: status.ok ? status.value : "invalid",
     hasFile: file.ok && file.value !== undefined && !stale,
-    questions: stale ? undefined : quiz?.questions.length,
+    items: stale ? undefined : written?.items,
   };
 }
 
@@ -65,14 +79,18 @@ async function writtenFrom(folder: string, hash: string): Promise<boolean> {
   return notes.ok && !!notes.value && (await notesHash(notes.value)) === hash;
 }
 
-async function readChapter(folder: string) {
+async function readChapter(folder: string): Promise<ChapterState> {
   const states = await Promise.all(
     SUPPORTS.map(async (support) => [
       support,
       await readSupport(folder, support),
     ]),
   );
-  return Object.fromEntries(states) as Record<Support, SupportState>;
+  const sheet = await readyNotes(folder);
+  return {
+    supports: Object.fromEntries(states) as Record<Support, SupportState>,
+    complementsOnly: sheet !== undefined && !isCitable(sheet),
+  };
 }
 
 const LABELS: Record<Support, string> = {
@@ -83,8 +101,9 @@ const LABELS: Record<Support, string> = {
 };
 
 const format = new Intl.NumberFormat("fr-FR");
-/** Questions of the test course in the reference (AD-10). */
+/** Questions and cards of the test course in the reference (AD-10). */
 const REFERENCE_QUESTIONS = 74;
+const REFERENCE_CARDS = 142;
 /** Plain spaces between thousands: every terminal shows them. */
 const number = (value: number) => format.format(value).replace(/\s/g, " ");
 
@@ -132,6 +151,7 @@ function report(slug: string, score: Score, proof: InterfaceProof): string[] {
     supportLine("quiz", score),
     `  questions : ${number(score.questions)} (référence ${REFERENCE_QUESTIONS})`,
     supportLine("cards", score),
+    `  cartes : ${number(score.cards)} (référence ${REFERENCE_CARDS})`,
     `Score (QCM et cartes) : ${number(score.total)}`,
     ...(scored > 0
       ? [`Appels sans compte de tokens : ${scored}. Le score est sous-estimé.`]

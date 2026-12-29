@@ -5,7 +5,7 @@ label: "Architecture Spine"
 version: 1.4.0
 status: final
 created: "2026-12-22"
-updated: "2026-12-27"
+updated: "2026-12-29"
 sources:
   - "../prd-revisio-v1/prd-revisio-v1.md (Initiative PRD v1.7.0, final)"
   - "../brief-revisio/brief-revisio.md (Product Brief v1.5.0, final)"
@@ -169,7 +169,7 @@ flowchart LR
 | Tours par appel (`--max-turns`) | 20 |
 | Durée d'un appel | 15 min, puis arrêt du processus |
 | Appels simultanés | 2 |
-| Modèle et effort, par étape | Un alias, jamais un identifiant daté : `opus`, effort `medium`, en détection, rédaction et relecture |
+| Modèle et effort, par étape | Un alias, jamais un identifiant daté : `opus`, effort `medium`, en détection, rédaction et relecture, sauf les QCM et les cartes, rédigés avec `sonnet` et relus avec `opus` |
 
 **Panne et quota.** Si Claude est indisponible ou le quota atteint, l'exécution s'arrête et notifie ; relancer la commande reprend où elle s'est arrêtée (AD-11). L'interface et les supports déjà générés fonctionnent sans Claude.
 
@@ -280,7 +280,7 @@ Les appels réels à Claude ne tournent jamais en CI, car ils consomment l'abonn
 - **Prevents:** des scores non comparables ; des tentatives ratées oubliées.
 - **Rule:** `ClaudeClient` enregistre pour chaque appel : support (ou `course` pour la détection), étape, modèle, effort, `output_tokens`, `thinking_tokens`, entrée, cache et durée. Un appel échoué sans compte rapporté vaut zéro, avec la marque `unknown`.
   - **Score OKR-2 d'un cours** = `output_tokens` de `quiz` et `cards` pour ses chapitres actuels. Par support, le compte va de la version `ready` précédente à l'actuelle : réflexion, relectures, réparations et échecs compris.
-  - **Seuils** pour n chapitres : Passable 39 500 × n / 4, Bon 34 000 × n / 4, Excellent 28 000 × n / 4. Le nombre de questions et de cartes s'affiche avec le score, à côté de la référence du cours test (74 et 142).
+  - **Seuils** pour n chapitres, sans compter ceux dont la fiche prête ne contient que des Compléments (ils n'ont ni QCM ni cartes à produire, et les tokens déjà dépensés restent comptés) : Passable 39 500 × n / 4, Bon 34 000 × n / 4, Excellent 28 000 × n / 4. Le nombre de questions et de cartes s'affiche avec le score, à côté de la référence du cours test (74 et 142).
   - **Relevés à part**, hors score : `notes`, `diagrams`, la détection des chapitres et les tokens d'entrée.
   - **Détection** : comptée une fois par cours et tenue dans `course.status.json`. Le compte part du dernier découpage complet (première détection ou dernier `--resplit`), réparations et échecs compris, et ajoute chaque détection partielle. Un cours entièrement découpé par `revisio.json` compte zéro.
   - **OKR-1** : chaque exécution note l'empreinte git de `src/ui` et `src/format`, au début et à la fin ; deux empreintes égales le prouvent pour ce cours.

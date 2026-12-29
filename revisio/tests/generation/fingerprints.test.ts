@@ -81,7 +81,7 @@ const fingerprint = async (support: string) => {
 };
 
 describe("fingerprints (E03-REQ-06)", () => {
-  it("keeps those of ready sheets and diagrams, without a call", async () => {
+  it("keeps those of ready sheets, diagrams and quizzes, without a call", async () => {
     context.claude = fakeClaude(split, sheet, { value: { defects: [] } });
     expect(await generate(["mon-cours"], context)).toBe(0);
 
@@ -91,6 +91,9 @@ describe("fingerprints (E03-REQ-06)", () => {
     );
     expect(await fingerprint("diagrams")).toBe(
       "36145a82b50388e12dcc429d183b8802a5b7c8fad4a7b9607f42bf760e594a1f",
+    );
+    expect(await fingerprint("quiz")).toBe(
+      "2e4e69d302902a71cb8a619eea203d12c4506b1e040f72494fe5dc7c4e3e70af",
     );
 
     const claude = fakeClaude();

@@ -1,6 +1,7 @@
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import type { Course } from "../format/course.ts";
+import { SUPPORTS } from "../format/supports.ts";
 import type { Config } from "./config.ts";
 import type {
   ClaudeClient,
@@ -10,6 +11,7 @@ import type {
   SlideRenderer,
 } from "./ports.ts";
 import { slugify } from "./slug.ts";
+import { writeCards } from "./steps/cards.ts";
 import { chapterSlides, splitCourse } from "./steps/chapters.ts";
 import { writeDiagrams } from "./steps/diagrams.ts";
 import { lockCourse } from "./steps/lock.ts";
@@ -91,7 +93,7 @@ async function reportFailure(
 }
 
 const USAGE =
-  "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes|diagrams|quiz] [--force] [--split-only] [--resplit]";
+  "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes|diagrams|quiz|cards] [--force] [--split-only] [--resplit]";
 
 /** The arguments of the command; nothing when they are not understood. */
 function readArguments(args: string[]) {
@@ -109,10 +111,9 @@ function readArguments(args: string[]) {
     });
     const [argument, ...extra] = positionals;
     const slug = slugify(argument ?? "");
-    // The cards cannot be generated so far
     const supported =
       values.support === undefined ||
-      ["notes", "diagrams", "quiz"].includes(values.support);
+      (SUPPORTS as readonly string[]).includes(values.support);
     if (!slug || extra.length > 0 || !supported || values.chapter === "") {
       return undefined;
     }
@@ -222,11 +223,20 @@ export async function generate(
       failed += tally.failed;
       ({ interrupted, claudeDown } = tally);
     }
-    // The quiz needs no browser: a missing Edge does not stop it
+    // Quiz and cards need no browser: a missing Edge does not stop them
     if (wanted("quiz") && !claudeDown) {
       const tally = await writeQuizzes(input);
       context.log(
         `QCM : ${tally.written} chapitre(s) écrit(s), ${tally.skipped} déjà à jour, ${tally.failed} en échec.`,
+      );
+      failed += tally.failed;
+      interrupted ||= tally.interrupted;
+      ({ claudeDown } = tally);
+    }
+    if (wanted("cards") && !claudeDown) {
+      const tally = await writeCards(input);
+      context.log(
+        `Cartes : ${tally.written} chapitre(s) écrit(s), ${tally.skipped} déjà à jour, ${tally.failed} en échec.`,
       );
       failed += tally.failed;
       interrupted ||= tally.interrupted;

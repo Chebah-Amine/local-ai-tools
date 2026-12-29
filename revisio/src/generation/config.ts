@@ -19,6 +19,8 @@ const configSchema = z.strictObject({
   maxDiagrams: z.int().positive().default(3),
   /** At most this many questions per chapter. */
   maxQuestions: z.int().positive().default(18),
+  /** At most this many cards per chapter. */
+  maxCards: z.int().positive().default(36),
   /** How many chapters are generated at the same time. */
   concurrency: z.int().positive(),
   steps: z.strictObject({
@@ -29,6 +31,8 @@ const configSchema = z.strictObject({
     diagramsReview: step,
     quiz: step,
     quizReview: step,
+    cards: step,
+    cardsReview: step,
   }),
 });
 

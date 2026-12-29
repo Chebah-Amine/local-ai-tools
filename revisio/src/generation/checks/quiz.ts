@@ -5,7 +5,7 @@ import {
   QUIZ_LIMITS,
   type QuizAnswerQuestion,
 } from "../../format/quiz.ts";
-import { normalize } from "./notes.ts";
+import { citationDefects, shownText, textDefect } from "./citations.ts";
 
 const NAMES =
   "(?:[Rr]éponse|[Cc]hoix|[Oo]ption|[Pp]roposition|[Aa]nswer|[Cc]hoice)s?";
@@ -22,33 +22,6 @@ const BY_LABEL = new RegExp(
 const BY_RANK =
   /(?<!\p{L})(?:[1-4](?:re|er|e|ème|st|nd|rd|th)|premi(?:er|ère)|deuxième|seconde?|troisième|quatrième|derni(?:er|ère)|first|second|third|fourth|last)s?\s+(?:réponse|choix|option|proposition|answer|choice)s?(?!\p{L})/iu;
 
-function textDefect(
-  value: string,
-  limit: number,
-  name: string,
-): string | undefined {
-  if (value.trim() === "") return `${name} : texte vide`;
-  if (value.length > limit) return `${name} : plus de ${limit} caractères`;
-  return undefined;
-}
-
-function citationDefects(elements: string[], sheet: Notes): string[] {
-  if (elements.length === 0) return ["aucun élément de la fiche cité"];
-  const natures = new Map(
-    sheet.sections.flatMap((section) =>
-      section.elements.map(({ id, nature }) => [id, nature] as const),
-    ),
-  );
-  return elements.flatMap((element) => {
-    const nature = natures.get(element);
-    if (nature === undefined) return [`élément inconnu : « ${element} »`];
-    if (nature === "complement") {
-      return [`élément « ${element} » cité : c'est un Complément`];
-    }
-    return [];
-  });
-}
-
 /** What the code refuses on one question, each prefixed with its identifier. */
 export function findQuestionDefects(
   id: string,
@@ -63,10 +36,7 @@ export function findQuestionDefects(
   if (choices.length !== QUIZ_CHOICES) {
     defects.push(`${choices.length} choix au lieu de ${QUIZ_CHOICES}`);
   }
-  // Compared as displayed: the bold and code marks do not tell choices apart
-  const shown = choices.map((choice) =>
-    normalize(choice.replace(/\*\*|`/g, "")),
-  );
+  const shown = choices.map(shownText);
   if (new Set(shown).size !== choices.length) {
     defects.push("deux choix identiques");
   }

@@ -100,6 +100,24 @@ const notes = {
       elements: [
         {
           id: "e1",
+          nature: "course",
+          block: { kind: "paragraph", text: "Un stock" },
+          sources: [{ document: "a.pptx", location: "slide", slide: "s1" }],
+        },
+      ],
+    },
+  ],
+};
+
+/** A ready sheet that no quiz nor cards can come from. */
+const complementNotes = {
+  formatVersion: 1,
+  sections: [
+    {
+      title: "Section",
+      elements: [
+        {
+          id: "e1",
           nature: "complement",
           block: { kind: "paragraph", text: "Explication" },
         },
@@ -142,6 +160,17 @@ const quiz = {
   })),
 };
 
+const cards = {
+  formatVersion: 1,
+  notes: quiz.notes,
+  cards: [1, 2, 3].map((n) => ({
+    id: `c${n}`,
+    front: `Terme ${n} ?`,
+    back: "Réponse.",
+    elements: ["e1"],
+  })),
+};
+
 async function support(
   chapter: string,
   name: string,
@@ -153,10 +182,12 @@ async function support(
     `${chapter}/${name}.status.json`,
     status(calls, state, readyCalls),
   );
-  const files: Record<string, object> = { notes, diagrams, quiz };
+  const files: Record<string, object> = { notes, diagrams, quiz, cards };
   await write(`${chapter}/${name}.json`, files[name] ?? {});
-  // A quiz counts only beside the notes it was written from
-  if (name === "quiz") await write(`${chapter}/notes.json`, notes);
+  // A quiz or cards count only beside the notes they were written from
+  if (name === "quiz" || name === "cards") {
+    await write(`${chapter}/notes.json`, notes);
+  }
 }
 
 /** Every support of both chapters ready, 1 000 output tokens each. */
@@ -197,6 +228,48 @@ describe("the score (E01-REQ-26)", () => {
     expect(line("Objectif")).toContain("sans verdict (supports manquants)");
   });
 
+  it("counts cards written from older notes as missing (E04-REQ-19)", async () => {
+    await complete();
+    await write("un/cards.json", { ...cards, notes: "older" });
+
+    expect(await run("mon-cours")).toBe(0);
+
+    expect(line("- Cartes")).toBe(
+      "- Cartes : 2 000 (chapitres sans ce support : 1)",
+    );
+    expect(line("  cartes")).toBe("  cartes : 3 (référence 142)");
+    expect(line("Objectif")).toContain("sans verdict (supports manquants)");
+  });
+
+  it("counts an unreadable cards file as missing (E04-REQ-20)", async () => {
+    await complete();
+    await write("un/cards.json", "{");
+
+    expect(await run("mon-cours")).toBe(0);
+
+    expect(line("- Cartes")).toContain("chapitres sans ce support : 1");
+    expect(line("  cartes")).toBe("  cartes : 3 (référence 142)");
+  });
+
+  it("expects no quiz nor cards from complements only (E04-REQ-21)", async () => {
+    await complete();
+    for (const name of ["quiz", "cards"]) {
+      await rm(join(root, "mon-cours", "deux", `${name}.json`));
+      await rm(join(root, "mon-cours", "deux", `${name}.status.json`));
+    }
+    await write("deux/notes.json", complementNotes);
+    // Tokens spent on it before are still counted
+    await write("deux/quiz.status.json", status([call(70)], "failed"));
+
+    expect(await run("mon-cours")).toBe(0);
+
+    expect(line("- QCM")).toBe("- QCM : 1 070");
+    expect(line("- Cartes")).toBe("- Cartes : 1 000");
+    expect(line("Objectif")).toBe(
+      "Objectif pour 1 chapitre(s), Passable 9 875, Bon 8 500, Excellent 7 000 : Excellent.",
+    );
+  });
+
   it("sums the detection and the supports, and writes nothing", async () => {
     await complete();
     // A retired chapter is not counted
@@ -214,6 +287,7 @@ describe("the score (E01-REQ-26)", () => {
       "- QCM : 2 000",
       "  questions : 4 (référence 74)",
       "- Cartes : 2 000",
+      "  cartes : 6 (référence 142)",
       "Score (QCM et cartes) : 4 000",
       "Objectif pour 2 chapitre(s), Passable 19 750, Bon 17 000, Excellent 14 000 : Excellent.",
       "Hors score :",
