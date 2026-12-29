@@ -202,6 +202,7 @@ test("shows the rail alone without a sheet", async ({ page }) => {
       `Fiche : ${state}`,
       "Schémas : à générer",
       "QCM : à générer",
+      "Cartes : à générer",
     ]);
     await expect(page.locator(".rail nav")).toHaveCount(0);
     await expect(page.getByRole("main")).toBeEmpty();

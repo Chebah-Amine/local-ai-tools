@@ -5,9 +5,14 @@ export type Address = {
   slug: string;
   chapterId: string;
   section: number;
-  /** The quiz of the chapter, rather than a section of its sheet. */
-  quiz: boolean;
+  /** A derived support of the chapter, rather than a section of its sheet. */
+  support?: "quiz" | "cards";
 };
+
+const SUPPORT_PATHS = new Map<string, Address["support"]>([
+  ["qcm", "quiz"],
+  ["cartes", "cards"],
+]);
 
 /** The section of an address, from 1: anything but a number is the first. */
 function sectionNumber(text: string): number {
@@ -19,11 +24,12 @@ export function parseAddress(hash: string): Address {
     .replace(/^#\/?/, "")
     .split("/");
   const tail = rest.join("/");
+  const support = SUPPORT_PATHS.get(tail);
   return {
     slug,
     chapterId,
     section: sectionNumber(tail),
-    quiz: tail === "qcm",
+    ...(support && { support }),
   };
 }
 
@@ -33,7 +39,11 @@ function stepBetween(from: Address, to: Address): "next" | "prev" | "screen" {
     to.chapterId !== "" &&
     from.slug === to.slug &&
     from.chapterId === to.chapterId;
-  if (!sameChapter || from.quiz !== to.quiz || from.section === to.section) {
+  if (
+    !sameChapter ||
+    from.support !== to.support ||
+    from.section === to.section
+  ) {
     return "screen";
   }
   return to.section > from.section ? "next" : "prev";

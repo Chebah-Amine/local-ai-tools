@@ -1,25 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type {
   ChapterView,
   SheetQuestion,
   SheetQuiz,
 } from "../notes/chapter.ts";
-import { Inline, Sources } from "../notes/text.tsx";
-import { SupportLine } from "../screens/CourseChapters.tsx";
-import { hue, morphName } from "../screens/hue.ts";
-import { Icon } from "../screens/Icon.tsx";
+import { Inline } from "../notes/text.tsx";
+import { DerivedScreen } from "../screens/DerivedScreen.tsx";
+import { Origin } from "../screens/Origin.tsx";
+import { Steps } from "../screens/Steps.tsx";
+import { useFocusAfterRender } from "../screens/useFocusAfterRender.ts";
 import { clearAnswers, loadAnswers, saveAnswers } from "./progress.ts";
-
-function Steps({ total, reached }: { total: number; reached: number }) {
-  return (
-    <div className="steps" aria-hidden="true">
-      {Array.from({ length: total }, (_, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: static content
-        <i key={index} className={index < reached ? "step on" : "step"} />
-      ))}
-    </div>
-  );
-}
 
 type ChoiceProps = {
   text: string;
@@ -55,8 +45,7 @@ function Correction({ question }: { question: SheetQuestion }) {
       <p className="explanation">
         <Inline text={question.explanation} />
       </p>
-      {question.sources.length > 0 && <Sources sources={question.sources} />}
-      {question.correction && <p className="flag">Correction</p>}
+      <Origin sources={question.sources} correction={question.correction} />
     </>
   );
 }
@@ -76,25 +65,18 @@ function Questions({ slug, chapterId, quiz }: QuestionsProps) {
   const chosen = answers[at];
   const answered = chosen !== undefined;
 
-  // Where the keyboard goes once the screen shows what was asked for
-  const focus = useRef<"verdict" | "question">(undefined);
+  const focusAfterRender = useFocusAfterRender();
   const verdict = useRef<HTMLOutputElement>(null);
   const statement = useRef<HTMLHeadingElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on each step
-  useEffect(() => {
-    if (focus.current === "verdict") verdict.current?.focus();
-    if (focus.current === "question") statement.current?.focus();
-    focus.current = undefined;
-  }, [at, answers]);
 
   const choose = (choice: number) => {
     const given = [...answers, choice];
-    focus.current = "verdict";
+    focusAfterRender(verdict);
     setAnswers(given);
     saveAnswers(slug, chapterId, hash, given);
   };
   const show = (index: number) => {
-    focus.current = "question";
+    focusAfterRender(statement);
     setAt(index);
   };
   const restart = () => {
@@ -188,43 +170,18 @@ function Questions({ slug, chapterId, quiz }: QuestionsProps) {
 
 type Props = { slug: string; chapterId: string; chapter: ChapterView };
 
-/** The quiz of a chapter, beside its rail. */
+/** The quiz of a chapter. */
 export function QuizScreen({ slug, chapterId, chapter }: Props) {
-  const sheet = `#/${slug}/${chapterId}`;
   const { quiz } = chapter;
-
   return (
-    <div className={`sheet quiz ${hue(chapter.rank)}`}>
-      <header className="rail" style={morphName(chapter.rank)}>
-        <a className="back" href={sheet}>
-          <Icon name="left" />
-          La fiche
-        </a>
-        <h1>
-          <Inline text={chapter.title} />
-        </h1>
-        {chapter.quizState && (
-          <div className="info">
-            <p>
-              <SupportLine support="quiz" state={chapter.quizState} />
-            </p>
-          </div>
-        )}
-      </header>
-      <main>
-        {quiz ? (
-          <Questions slug={slug} chapterId={chapterId} quiz={quiz} />
-        ) : (
-          <article>
-            <p>Aucun QCM à afficher pour ce chapitre.</p>
-            <a className="next" href={sheet}>
-              <span>Ce chapitre</span>
-              <b className="next-title">Retour à la fiche</b>
-              <Icon name="right" />
-            </a>
-          </article>
-        )}
-      </main>
-    </div>
+    <DerivedScreen
+      slug={slug}
+      chapterId={chapterId}
+      chapter={chapter}
+      support="quiz"
+      empty="Aucun QCM à afficher pour ce chapitre."
+    >
+      {quiz && <Questions slug={slug} chapterId={chapterId} quiz={quiz} />}
+    </DerivedScreen>
   );
 }

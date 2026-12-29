@@ -1,3 +1,4 @@
+import { type Cards, cardsSchema } from "../../format/cards.ts";
 import {
   type Chapter,
   type Course,
@@ -11,7 +12,7 @@ import {
   wrapDiagram,
 } from "../../format/diagrams.ts";
 import type { Block, Source } from "../../format/element.ts";
-import { type Notes, notesSchema } from "../../format/notes.ts";
+import { isCitable, type Notes, notesSchema } from "../../format/notes.ts";
 import { type Quiz, quizSchema } from "../../format/quiz.ts";
 import {
   type Fetch,
@@ -22,7 +23,7 @@ import {
   readSupport,
   type SupportState,
 } from "../library.ts";
-import { quizHash } from "../quiz/progress.ts";
+import { dataHash } from "../progress.ts";
 import { hueNumber } from "../screens/hue.ts";
 
 /** A diagram ready to display, its two themes as image addresses. */
@@ -77,6 +78,19 @@ export type SheetQuestion = {
 /** The hash of the data tells the stored answers of another quiz apart. */
 export type SheetQuiz = { hash: string; questions: SheetQuestion[] };
 
+/** A card ready to display, with what its cited elements tell. */
+export type SheetCard = {
+  front: string;
+  back: string;
+  /** Labels of the sources of the cited elements. */
+  sources: string[];
+  /** Whether it cites a correction. */
+  correction: boolean;
+};
+
+/** The hash of the data tells the stored judgments of other cards apart. */
+export type SheetCards = { hash: string; cards: SheetCard[] };
+
 /** Ranks, from 0 in the ordered chapter list, give the chapters their colour. */
 export type NextChapter = { id: string; title: string; rank: number };
 
@@ -88,10 +102,14 @@ export type ChapterView = {
   state: SupportState;
   /** Absent when they cannot be asked for. */
   diagramsState?: SupportState;
-  /** Absent when it cannot be asked for. */
+  /** Absent when it cannot be asked for, or with complements alone. */
   quizState?: SupportState;
   /** Absent when there is no quiz of this sheet to show. */
   quiz?: SheetQuiz;
+  /** Absent when they cannot be asked for, or with complements alone. */
+  cardsState?: SupportState;
+  /** Absent when there are no cards of this sheet to show. */
+  cards?: SheetCards;
   rank: number;
   /** The following chapter, only when a sheet with one to show has it too. */
   next?: NextChapter;
@@ -186,26 +204,39 @@ function sheetSections(notes: Notes, course: Course): Sheet["sections"] {
   }));
 }
 
+/** What the elements of the sheet that are cited by identifier tell. */
+function cited(sections: Sheet["sections"], ids: string[]) {
+  const elements = sections.flatMap((section) => section.elements);
+  const { sources, correction } = origin(
+    elements.filter((element) => ids.includes(element.id)),
+  );
+  return { sources, correction };
+}
+
 function sheetQuestions(
   sections: Sheet["sections"],
   questions: Quiz["questions"],
 ): SheetQuestion[] {
-  const elements = sections.flatMap((section) => section.elements);
   return questions.map(
-    ({ statement, choices, answer, explanation, elements: cited }) => {
-      const { sources, correction } = origin(
-        elements.filter((element) => cited.includes(element.id)),
-      );
-      return {
-        statement,
-        choices,
-        answer,
-        explanation,
-        sources,
-        correction,
-      };
-    },
+    ({ statement, choices, answer, explanation, elements }) => ({
+      statement,
+      choices,
+      answer,
+      explanation,
+      ...cited(sections, elements),
+    }),
   );
+}
+
+function sheetCards(
+  sections: Sheet["sections"],
+  cards: Cards["cards"],
+): SheetCard[] {
+  return cards.map(({ front, back, elements }) => ({
+    front,
+    back,
+    ...cited(sections, elements),
+  }));
 }
 
 /** The chapter that follows, if it has a sheet. Never fails the page. */
@@ -260,9 +291,16 @@ export async function loadChapter(
   );
   const readable = data && isReadable(state) ? data : undefined;
   const folder = `${slug}/${chapter.id}`;
-  const [diagrams, quiz] = await Promise.all([
+  // A sheet of complements alone has no quiz nor cards to tell about
+  const citable = !readable || isCitable(readable);
+  const [diagrams, quiz, cards] = await Promise.all([
     readDerived(fetch, folder, "diagrams", diagramsSchema, readable),
-    readDerived(fetch, folder, "quiz", quizSchema, readable),
+    citable
+      ? readDerived(fetch, folder, "quiz", quizSchema, readable)
+      : undefined,
+    citable
+      ? readDerived(fetch, folder, "cards", cardsSchema, readable)
+      : undefined,
   ]);
   const view = {
     courseTitle: course.value.title,
@@ -271,20 +309,26 @@ export async function loadChapter(
     state,
     ...(diagrams && { diagramsState: diagrams.state }),
     ...(quiz && { quizState: quiz.state }),
+    ...(cards && { cardsState: cards.state }),
     rank,
   };
   if (!readable) return view;
   const sections = sheetSections(readable, course.value);
   placeDiagrams(sections, diagrams?.data?.diagrams ?? [], hueNumber(rank));
   const questions = quiz?.data && {
-    hash: await quizHash(quiz.data),
+    hash: await dataHash(quiz.data),
     questions: sheetQuestions(sections, quiz.data.questions),
+  };
+  const deck = cards?.data && {
+    hash: await dataHash(cards.data),
+    cards: sheetCards(sections, cards.data.cards),
   };
   const next = await nextWithSheet(fetch, slug, chapters[rank + 1], rank + 1);
   return {
     ...view,
     ...(next && { next }),
     ...(questions && { quiz: questions }),
+    ...(deck && { cards: deck }),
     sheet: {
       sections,
       // The last attempt counted the removals of a version it did not publish

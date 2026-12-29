@@ -1,5 +1,5 @@
-/* Quiz: the layout of the sheet, one question at a time */
-.quiz h2 {
+/* Quiz and cards: the layout of the sheet, one question or card at a time */
+.derived h2 {
   margin: var(--space-2) 0 var(--space-7);
   font-size: var(--type-rail-title-font-size);
   font-weight: var(--type-rail-title-font-weight);
@@ -78,14 +78,14 @@
   margin: var(--space-3) 0 0;
 }
 
-.quiz .sources {
+.derived .sources {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: var(--space-3) 0 0;
 }
 
-.quiz .flag {
+.derived .flag {
   width: max-content;
   margin: var(--space-4) 0 0;
   padding: var(--space-1) var(--space-3);
@@ -94,6 +94,24 @@
   font-size: var(--type-label-font-size);
   font-weight: var(--type-label-font-weight);
   line-height: var(--type-label-line-height);
+}
+
+/* The back of a flipped card, under its front */
+.answer {
+  display: block;
+  font-size: var(--type-reading-font-size);
+  line-height: var(--type-reading-line-height);
+}
+
+.answer:not(:empty) {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-rule);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
 }
 
 .score {
@@ -109,6 +127,7 @@
   font-weight: 700;
 }
 
-.score + .proceed {
+.score + .proceed,
+.score + .actions .proceed {
   margin-top: var(--space-4);
 }

@@ -141,6 +141,7 @@ test("has no bar nor drawer without a sheet", async ({ page }) => {
       `Fiche : ${state}`,
       "Schémas : à générer",
       "QCM : à générer",
+      "Cartes : à générer",
     ]);
     await expect(bar(page)).toHaveCount(0);
     await expect(drawer(page)).toHaveCount(0);

@@ -1,0 +1,34 @@
+{
+  "formatVersion": 1,
+  "state": "ready",
+  "removals": 0,
+  "fingerprint": "5b42ce49de20eab43fd0c1f75e1b5ba92f84482e5ff1de173899d4cc698308a3",
+  "calls": [
+    {
+      "support": "cards",
+      "step": "cards",
+      "model": "opus",
+      "effort": "medium",
+      "outputTokens": 100,
+      "thinkingTokens": 10,
+      "inputTokens": 1000,
+      "cacheReadTokens": 0,
+      "cacheCreationTokens": 0,
+      "durationMs": 5,
+      "unknown": false
+    },
+    {
+      "support": "cards",
+      "step": "cards-review",
+      "model": "opus",
+      "effort": "medium",
+      "outputTokens": 100,
+      "thinkingTokens": 10,
+      "inputTokens": 1000,
+      "cacheReadTokens": 0,
+      "cacheCreationTokens": 0,
+      "durationMs": 5,
+      "unknown": false
+    }
+  ]
+}

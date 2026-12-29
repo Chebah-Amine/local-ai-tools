@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { SupportLine } from "../screens/CourseChapters.tsx";
 import { hue, morphName } from "../screens/hue.ts";
 import { Icon } from "../screens/Icon.tsx";
+import { Steps } from "../screens/Steps.tsx";
 import type { ChapterView, Sheet } from "./chapter.ts";
 import { Section } from "./Notes.tsx";
 import { Inline } from "./text.tsx";
@@ -200,9 +201,19 @@ export function SheetScreen({ slug, chapterId, chapter, section }: Props) {
               <SupportLine support="quiz" state={chapter.quizState} />
             </p>
           )}
+          {chapter.cardsState && (
+            <p>
+              <SupportLine support="cards" state={chapter.cardsState} />
+            </p>
+          )}
           {chapter.quiz && (
-            <a className="quiz-link" href={`${address}/qcm`}>
+            <a className="support-link" href={`${address}/qcm`}>
               Faire le QCM
+            </a>
+          )}
+          {chapter.cards && (
+            <a className="support-link" href={`${address}/cartes`}>
+              Réviser les cartes
             </a>
           )}
           {sheet && <Removals removals={sheet.removals} />}
@@ -216,12 +227,7 @@ export function SheetScreen({ slug, chapterId, chapter, section }: Props) {
       <main>
         {current && (
           <>
-            <div className="steps" aria-hidden="true">
-              {sections.map((_, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: static content
-                <i key={index} className={index < at ? "step on" : "step"} />
-              ))}
-            </div>
+            <Steps total={total} reached={at} />
             {/* A new article per section: no scroll is carried over */}
             <article
               key={at}
@@ -237,6 +243,13 @@ export function SheetScreen({ slug, chapterId, chapter, section }: Props) {
                 <a className="next" href={`${address}/qcm`}>
                   <span>Pour vérifier</span>
                   <b className="next-title">Faire le QCM</b>
+                  <Icon name="right" />
+                </a>
+              )}
+              {!following && chapter.cards && (
+                <a className="next" href={`${address}/cartes`}>
+                  <span>Pour mémoriser</span>
+                  <b className="next-title">Réviser les cartes</b>
                   <Icon name="right" />
                 </a>
               )}

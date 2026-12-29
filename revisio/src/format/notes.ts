@@ -64,6 +64,13 @@ export const notesSchema = z.strictObject({
   sections: sections(elementSchema(sourceSchema, { id: text })),
 });
 
+/** Whether the notes hold an element a derived support may cite (INV-1). */
+export function isCitable({ sections }: Notes): boolean {
+  return sections.some((section) =>
+    section.elements.some((element) => element.nature !== "complement"),
+  );
+}
+
 export type NotesAnswer = z.infer<typeof notesAnswerSchema>;
 export type Citation = z.infer<typeof citationSchema>;
 export type Notes = z.infer<typeof notesSchema>;

@@ -59,7 +59,7 @@
   font-weight: 650;
 }
 
-.quiz-link {
+.support-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -488,7 +488,7 @@ tbody tr:nth-child(even) td {
   text-decoration: none;
 }
 
-/* The quiz card, then the one that leads on */
+/* The quiz and cards cards, then the one that leads on */
 .next + .next {
   margin-top: var(--space-4);
 }

@@ -27,6 +27,12 @@ Depuis la fiche, « Faire le QCM » pose les questions du chapitre une par une :
 avec explication et sources, score à la fin, et « Recommencer ». Vos réponses restent dans le
 navigateur jusqu'à ce que le QCM change.
 
+« Réviser les cartes » montre les cartes du chapitre une par une : « Retourner » affiche le verso, ses
+sources et « Correction » le cas échéant, puis vous jugez « Je savais » ou « À revoir ». À la fin, le
+compte des cartes sues et à revoir, et la reprise des seules cartes à revoir ou de toutes. La série en
+cours reste dans le navigateur jusqu'à ce que les cartes changent. Une fiche faite de compléments seuls
+n'a ni QCM ni cartes.
+
 L'application ne fait que lire `content/`, n'est joignable que depuis ce poste et ne demande rien à
 Internet. Rechargez la page après une génération.
 

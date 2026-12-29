@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CardsScreen } from "./cards/CardsScreen.tsx";
 import { type CourseView, type Fetch, loadLibrary } from "./library.ts";
 import { type ChapterView, loadChapter } from "./notes/chapter.ts";
 import { SheetScreen } from "./notes/SheetScreen.tsx";
@@ -6,7 +7,7 @@ import { QuizScreen } from "./quiz/QuizScreen.tsx";
 import { CourseChapters } from "./screens/CourseChapters.tsx";
 import { CourseList } from "./screens/CourseList.tsx";
 import { Loading, Message, Unreachable } from "./screens/Message.tsx";
-import { parseAddress, useHash } from "./transition.ts";
+import { type Address, parseAddress, useHash } from "./transition.ts";
 
 const FETCH_TIMEOUT_MS = 10_000;
 
@@ -30,15 +31,10 @@ function Page({ library, slug }: { library: Library; slug: string }) {
 type Chapter =
   ChapterView | "loading" | "unreachable" | "unreadable" | "unknown";
 
-type ChapterPageProps = {
-  slug: string;
-  chapterId: string;
-  section: number;
-  quiz: boolean;
-};
+type ChapterPageProps = Address;
 
 /** Loaded when it opens, so that a new generation shows. */
-function ChapterPage({ slug, chapterId, section, quiz }: ChapterPageProps) {
+function ChapterPage({ slug, chapterId, section, support }: ChapterPageProps) {
   const [chapter, setChapter] = useState<Chapter>("loading");
 
   useEffect(() => {
@@ -49,16 +45,10 @@ function ChapterPage({ slug, chapterId, section, quiz }: ChapterPageProps) {
   }, [slug, chapterId]);
 
   if (typeof chapter !== "string") {
-    return quiz ? (
-      <QuizScreen slug={slug} chapterId={chapterId} chapter={chapter} />
-    ) : (
-      <SheetScreen
-        slug={slug}
-        chapterId={chapterId}
-        chapter={chapter}
-        section={section}
-      />
-    );
+    const of = { slug, chapterId, chapter };
+    if (support === "quiz") return <QuizScreen {...of} />;
+    if (support === "cards") return <CardsScreen {...of} />;
+    return <SheetScreen {...of} section={section} />;
   }
   return (
     <main className="page">
@@ -82,7 +72,7 @@ function ChapterPage({ slug, chapterId, section, quiz }: ChapterPageProps) {
 
 export function App() {
   const [library, setLibrary] = useState<Library>("loading");
-  const { slug, chapterId, section, quiz } = parseAddress(useHash());
+  const { slug, chapterId, section, support } = parseAddress(useHash());
 
   // A chapter page does not load the list: its absent files log console errors
   const onList = !chapterId;
@@ -97,7 +87,7 @@ export function App() {
       slug={slug}
       chapterId={chapterId}
       section={section}
-      quiz={quiz}
+      {...(support && { support })}
     />
   ) : (
     <main className="page">

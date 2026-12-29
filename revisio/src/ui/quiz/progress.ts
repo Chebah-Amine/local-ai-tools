@@ -1,8 +1,14 @@
 import { z } from "zod";
-import { QUIZ_CHOICES, type Quiz } from "../../format/quiz.ts";
+import { QUIZ_CHOICES } from "../../format/quiz.ts";
+import {
+  progressKey,
+  readStored,
+  removeStored,
+  writeStored,
+} from "../progress.ts";
 
 const storedSchema = z.strictObject({
-  /** `quizHash` of the quiz the answers were given to. */
+  /** `dataHash` of the quiz the answers were given to. */
   quiz: z.string(),
   /** The chosen choices, in question order. */
   answers: z.array(
@@ -14,22 +20,11 @@ const storedSchema = z.strictObject({
 });
 
 const key = (slug: string, chapterId: string) =>
-  `revisio:${slug}:${chapterId}:quiz`;
-
-/** SHA-256 of the data of a quiz. */
-export async function quizHash(quiz: Quiz): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(JSON.stringify(quiz)),
-  );
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-}
+  progressKey(slug, chapterId, "quiz");
 
 /**
  * The stored answers to this quiz of `total` questions; none when there are
- * none to trust. The storage may be refused: the quiz works without it.
+ * none to trust.
  */
 export function loadAnswers(
   slug: string,
@@ -37,15 +32,9 @@ export function loadAnswers(
   hash: string,
   total: number,
 ): number[] {
-  try {
-    const stored = storedSchema.parse(
-      JSON.parse(localStorage.getItem(key(slug, chapterId)) ?? "null"),
-    );
-    const fits = stored.quiz === hash && stored.answers.length <= total;
-    return fits ? stored.answers : [];
-  } catch {
-    return [];
-  }
+  const stored = readStored(key(slug, chapterId), storedSchema);
+  const fits = stored?.quiz === hash && stored.answers.length <= total;
+  return fits ? stored.answers : [];
 }
 
 export function saveAnswers(
@@ -54,20 +43,9 @@ export function saveAnswers(
   hash: string,
   answers: number[],
 ): void {
-  try {
-    localStorage.setItem(
-      key(slug, chapterId),
-      JSON.stringify({ quiz: hash, answers }),
-    );
-  } catch {
-    // The answers last as long as the screen
-  }
+  writeStored(key(slug, chapterId), { quiz: hash, answers });
 }
 
 export function clearAnswers(slug: string, chapterId: string): void {
-  try {
-    localStorage.removeItem(key(slug, chapterId));
-  } catch {
-    // Nothing could be stored either
-  }
+  removeStored(key(slug, chapterId));
 }

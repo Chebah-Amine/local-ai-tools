@@ -4,7 +4,7 @@ import type { z } from "zod";
 import { cardsSchema } from "../../format/cards.ts";
 import { courseSchema } from "../../format/course.ts";
 import { diagramsSchema, notesHash } from "../../format/diagrams.ts";
-import { notesSchema } from "../../format/notes.ts";
+import { isCitable, notesSchema } from "../../format/notes.ts";
 import { quizSchema } from "../../format/quiz.ts";
 import {
   courseStatusSchema,
@@ -22,7 +22,7 @@ import {
 } from "../checks/score.ts";
 import { slugify } from "../slug.ts";
 import { readJson } from "./files.ts";
-import { isCitable, readyNotes } from "./sheet.ts";
+import { readyNotes } from "./sheet.ts";
 
 export type TokensContext = {
   contentDir: string;

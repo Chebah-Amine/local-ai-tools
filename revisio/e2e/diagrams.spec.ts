@@ -127,6 +127,7 @@ test("shows each diagram under its element, styled in both themes", async ({
     "Fiche : prêt",
     "Schémas : prêt",
     "QCM : à générer",
+    "Cartes : à générer",
   ]);
 
   await expect
@@ -201,6 +202,7 @@ for (const [name, served, file, state, shown] of [
       "Fiche : prêt",
       `Schémas : ${state}`,
       "QCM : à générer",
+      "Cartes : à générer",
     ]);
     await expect(page.locator(".correction")).toBeVisible();
     await expect(page.locator(".diagram")).toHaveCount(shown);
