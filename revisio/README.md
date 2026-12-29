@@ -21,18 +21,24 @@ npm start
 
 L'application liste les cours, puis les chapitres de chaque cours avec l'état de leur fiche. Ouvrir
 un chapitre affiche sa fiche : la source de chaque élément avec la position actuelle de la diapo, les
-Compléments à part, les Corrections avec leur raison et le nombre d'éléments retirés. Elle ne
-fait que lire `content/`, n'est joignable que depuis ce poste et ne demande rien à Internet. Rechargez
-la page après une génération.
+Compléments à part, les Corrections avec leur raison et le nombre d'éléments retirés.
 
-## Générer les fiches et les schémas
+Depuis la fiche, « Faire le QCM » pose les questions du chapitre une par une : correction immédiate
+avec explication et sources, score à la fin, et « Recommencer ». Vos réponses restent dans le
+navigateur jusqu'à ce que le QCM change.
+
+L'application ne fait que lire `content/`, n'est joignable que depuis ce poste et ne demande rien à
+Internet. Rechargez la page après une génération.
+
+## Générer les fiches, les schémas et les QCM
 
 ```sh
 npm run generate -- <course-slug>
 ```
 
 Après le découpage, Claude rédige une fiche par chapitre, 2 chapitres à la fois (`concurrency`), puis
-dessine au plus 3 schémas par chapitre (`maxDiagrams`) à partir de chaque fiche prête.
+dessine au plus 3 schémas par chapitre (`maxDiagrams`) à partir de chaque fiche prête, puis rédige un
+QCM d'au plus 18 questions (`maxQuestions`) par chapitre à partir de la fiche seule.
 Relancer la commande ne refait que ce qui manque : une fiche valide est conservée tant que ses
 diapos, vos notes, la langue et les consignes n'ont pas changé. Un titre de chapitre, une position de
 diapo, un nom de fichier du cours, le modèle ou l'effort ne la périment pas.
@@ -42,7 +48,8 @@ diapo, un nom de fichier du cours, le modèle ou l'effort ne la périment pas.
 | `--chapter <id>` | Ce chapitre seulement |
 | `--support notes` | Les fiches seulement |
 | `--support diagrams` | Les schémas seulement, sans rédiger de fiche |
-| `--force` | Régénère aussi les fiches et schémas à jour, sans refaire le découpage |
+| `--support quiz` | Les QCM seulement, à partir des fiches prêtes |
+| `--force` | Régénère aussi les supports à jour, sans refaire le découpage |
 | `--split-only` | S'arrête après le découpage |
 
 Un chapitre en échec n'arrête pas les autres. Si Claude est indisponible ou le quota atteint, aucun
@@ -67,7 +74,17 @@ Chaque schéma est vérifié sur son rendu, dans Microsoft Edge (installé, sans
 4. un schéma encore refusé n'est pas publié et les schémas du chapitre sont en échec. Les schémas
    acceptés ne sont écrits que s'il n'existe aucune version valide pour la fiche actuelle.
 
-Sans Edge, aucun schéma n'est publié et l'exécution s'arrête.
+Sans Edge, aucun schéma n'est publié et les schémas s'arrêtent ; les QCM sont quand même rédigés.
+
+Chaque question de QCM a 4 choix, un seul juste, et une explication. Elle est contrôlée ainsi :
+
+1. le code vérifie sa forme, ses longueurs, les éléments de la fiche qu'elle cite (jamais un
+   Complément) et refuse une explication qui désigne un choix par sa lettre ou son rang ;
+2. un appel Claude neuf la relit avec la fiche ;
+3. Claude réécrit les seules questions en défaut, 2 fois au plus (`maxRepairs`) ;
+4. une question encore en défaut est retirée. Le QCM échoue s'il n'en reste aucune.
+
+Le code fixe l'ordre des choix d'après leurs textes, pour que la bonne réponse change de place.
 
 PowerPoint reçoit une copie sans macro ni lien externe : une image liée d'un
 `.pptx` n'apparaît pas sur la diapo, insérez-la dans le fichier.
@@ -84,6 +101,7 @@ Fichiers écrits, par chapitre, dans `content/<course-slug>/<chapter-id>/` :
 - `diagrams.json` et `diagrams.status.json` : les schémas et leur dernière tentative. Un chapitre sans
   fiche prête, ou dont la fiche ne contient que des Compléments, n'en a pas. La fiche affiche chaque
   schéma après le dernier élément qu'il cite.
+- `quiz.json` et `quiz.status.json` : le QCM et sa dernière tentative (questions retirées comprises).
 
 ## Lire le score de tokens
 
@@ -93,11 +111,13 @@ npm run tokens -- <course-slug>
 
 La commande lit `content/`, n'écrit rien et n'appelle pas Claude. Elle affiche :
 
-- les tokens de sortie de la détection des chapitres et de chaque support des chapitres actuels,
-  réparations et échecs compris, puis le score avec et sans les schémas ;
-- les tokens d'entrée et de cache, hors objectif ;
-- la comparaison à l'objectif de 42 000 tokens sans les schémas, une fois les fiches, QCM et cartes
-  de tous les chapitres générés et leurs comptes complets ;
+- le score : les tokens de sortie des QCM et des cartes des chapitres actuels, réparations et échecs
+  compris ;
+- le nombre de questions de QCM, face aux 74 de la référence ;
+- le palier atteint. Pour 4 chapitres : Passable 39 500 tokens au plus, Bon 34 000, Excellent
+  28 000 ; au prorata des chapitres ailleurs. Le verdict attend les QCM et les cartes de tous les
+  chapitres, avec des comptes complets ;
+- hors score, la détection des chapitres, les fiches, les schémas et les tokens d'entrée et de cache ;
 - si l'interface et le format de données (`src/ui`, `src/format`) sont restés identiques pendant les
   générations du cours, d'après les empreintes git notées dans `content/<course-slug>/runs.json`.
 

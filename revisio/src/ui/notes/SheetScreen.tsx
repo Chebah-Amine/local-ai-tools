@@ -195,6 +195,16 @@ export function SheetScreen({ slug, chapterId, chapter, section }: Props) {
               <SupportLine support="diagrams" state={chapter.diagramsState} />
             </p>
           )}
+          {chapter.quizState && (
+            <p>
+              <SupportLine support="quiz" state={chapter.quizState} />
+            </p>
+          )}
+          {chapter.quiz && (
+            <a className="quiz-link" href={`${address}/qcm`}>
+              Faire le QCM
+            </a>
+          )}
           {sheet && <Removals removals={sheet.removals} />}
         </div>
         {sheet && (
@@ -223,6 +233,13 @@ export function SheetScreen({ slug, chapterId, chapter, section }: Props) {
                 Section {at} sur {total}
               </p>
               <Section section={current} />
+              {!following && chapter.quiz && (
+                <a className="next" href={`${address}/qcm`}>
+                  <span>Pour vérifier</span>
+                  <b className="next-title">Faire le QCM</b>
+                  <Icon name="right" />
+                </a>
+              )}
               {following ? (
                 <a className="next" href={`${address}/${at + 1}`}>
                   <span>Section suivante</span>

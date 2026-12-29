@@ -1,0 +1,114 @@
+/* Quiz: the layout of the sheet, one question at a time */
+.quiz h2 {
+  margin: var(--space-2) 0 var(--space-7);
+  font-size: var(--type-rail-title-font-size);
+  font-weight: var(--type-rail-title-font-weight);
+  line-height: var(--type-rail-title-line-height);
+  letter-spacing: var(--type-rail-title-letter-spacing);
+}
+
+.choices {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice,
+.proceed {
+  border: 2px solid var(--color-outline);
+  border-radius: var(--round-md);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.choice {
+  display: grid;
+  width: 100%;
+  min-height: 52px;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  text-align: left;
+}
+
+.choice:disabled {
+  cursor: default;
+}
+
+.choice:enabled:hover {
+  background: var(--color-soft);
+}
+
+/* Filled or outlined, and worded: not told by colour alone */
+.choice.right {
+  border-color: var(--c);
+  background: var(--c);
+  color: var(--color-field-ink);
+}
+
+.choice.right code {
+  background: color-mix(in srgb, var(--color-white) 45%, transparent);
+}
+
+.choice.wrong {
+  border-color: var(--color-bad);
+}
+
+.mark-name {
+  font-size: var(--type-label-font-size);
+  font-weight: var(--type-label-font-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.verdict {
+  display: block;
+  font-size: var(--type-rail-title-font-size);
+  font-weight: var(--type-rail-title-font-weight);
+}
+
+.verdict:not(:empty) {
+  margin-top: var(--space-7);
+}
+
+.explanation {
+  margin: var(--space-3) 0 0;
+}
+
+.quiz .sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+
+.quiz .flag {
+  width: max-content;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--round-sm);
+  font-size: var(--type-label-font-size);
+  font-weight: var(--type-label-font-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.score {
+  margin: var(--space-8) 0 0;
+  font-size: var(--type-rail-title-font-size);
+  font-weight: var(--type-rail-title-font-weight);
+}
+
+.proceed {
+  min-height: 48px;
+  margin-top: var(--space-7);
+  padding: var(--space-3) var(--space-6);
+  font-weight: 700;
+}
+
+.score + .proceed {
+  margin-top: var(--space-4);
+}

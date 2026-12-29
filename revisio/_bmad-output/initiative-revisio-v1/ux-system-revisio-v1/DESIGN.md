@@ -2,7 +2,7 @@
 name: "Revisio, Pas à pas"
 description: "Design de l'interface de révision : une section par écran, dans la couleur du chapitre, en clair et en sombre."
 status: final
-updated: 2026-12-27
+updated: 2026-12-29
 sources:
   - work/_design/direction-b.html
   - work/_design/src/core.css
@@ -188,9 +188,11 @@ Dans les jetons, `-dark` désigne le thème sombre. Le thème suit celui du syst
 
 | Zone | Ordinateur | Téléphone |
 |---|---|---|
-| Rail | Retour au cours, titre du chapitre, document, état, éléments retirés, liste des sections (défile seule, section courante centrée) | En-tête sans la liste des sections |
+| Rail | Retour au cours, titre du chapitre, document, états, lien « Faire le QCM », éléments retirés, liste des sections (défile seule, section courante centrée) | En-tête sans la liste des sections |
 | Lecture | Barre d'étapes, « Section n sur N », titre, éléments, carte « suivant » | Idem |
 | Navigation | Liste du rail | Barre : précédent, « n / N » (ouvre le sommaire), suivant |
+
+**QCM** (`#/<cours>/<chapitre>/qcm`) : voir [QCM](#qcm).
 
 **Messages** : « Revisio », lien de retour éventuel, puis titre et texte dans 640 px.
 
@@ -210,12 +212,12 @@ Coins très arrondis, d'autant plus que la surface est grande : 9 px pour une é
 |---|---|
 | Pastille de cours | « découpage échoué » ou « à régénérer » : fond `bad`, texte `bg`, forme pilule |
 | Carte de cours | Lien entier. Au survol, la première bande s'élargit |
-| Tuile de chapitre | Aplat, numéro géant en filigrane, titre, « Fiche : *état* » et « Schémas : *état* » l'un sous l'autre, bouton rond flèche. 290 px au moins (210 au téléphone). Au survol, la tuile monte de 5 px et le numéro pivote |
+| Tuile de chapitre | Aplat, numéro géant en filigrane, titre, « Fiche : *état* », « Schémas : *état* » et « QCM : *état* » l'un sous l'autre, bouton rond flèche. 290 px au moins (210 au téléphone). Au survol, la tuile monte de 5 px et le numéro pivote |
 | Tuile sans fiche | Fond `tint`, contour intérieur de 2 px dans l'aplat, ni lien, ni flèche, ni survol ; « échoué » et « à régénérer » en `bad` |
-| Rail | Aplat du chapitre. « Schémas : *état* » sous l'état de la fiche. Section courante en texte `white` sur fond `field-ink`. « échec de la mise à jour » en pastille inversée, sur le rail comme sur une tuile |
+| Rail | Aplat du chapitre. « Schémas : *état* » et « QCM : *état* » sous l'état de la fiche, puis le lien « Faire le QCM » si le QCM est lisible. Section courante en texte `white` sur fond `field-ink`. « échec de la mise à jour » en pastille inversée, sur le rail comme sur une tuile |
 | Avis de retrait | Encadré blanc à demi transparent sur le rail |
 | Barre d'étapes | Un segment par section, rempli jusqu'à la section courante. Décorative |
-| Carte « suivant » | Aplat, surtitre et titre, flèche. « Section suivante » ; à la dernière section « Chapitre suivant », dans la couleur de ce chapitre, s'il a la fiche ; sinon « Fin du chapitre — Retour aux chapitres » |
+| Carte « suivant » | Aplat, surtitre et titre, flèche. « Section suivante » ; à la dernière section « Chapitre suivant », dans la couleur de ce chapitre, s'il a la fiche ; sinon « Fin du chapitre — Retour aux chapitres ». À la dernière section, une carte « Faire le QCM » la précède si le QCM est lisible |
 | Barre du téléphone | Flottante, centrée ; flèches de 52 × 48 px, estompées et inactives aux bornes |
 | Sommaire | Feuille montant du bas (popover), 78 % de la hauteur au plus, aplat du chapitre, lignes de 46 px au moins |
 
@@ -234,6 +236,22 @@ Les éléments sont espacés de 28 px. La forme et le libellé disent leur natur
 | Complément | Contour en tirets, libellé « Complément » à cheval sur le bord ; son contenu perd les fonds de piège et de formule, et l'en-tête de tableau passe en `soft` |
 | Correction | Cadre plein : « Énoncé du cours » (fond `soft`, texte `mute`, sources) et « Correction » (coche) côte à côte, « Raison : » sur toute la largeur. Empilés au téléphone |
 | Schéma | Après le dernier élément qu'il cite : titre en gras, image à la largeur de lecture (filet `rule` de 1 px, coins de 18 px), puis les sources des éléments cités. S'il cite une correction, mention « Correction » dans un cadre `ink` de 2 px. Image claire ou sombre selon le système, nommée par son texte alternatif |
+
+## QCM
+
+Même disposition que la fiche : rail (« La fiche », titre du chapitre, « QCM : *état* »), barre d'étapes, lecture. Une question à la fois. Ni barre de téléphone, ni flèches du clavier.
+
+| Zone | Apparence |
+|---|---|
+| Position et énoncé | « Question *n* sur *N* », énoncé en `rail-title` |
+| Choix | Quatre boutons pleine largeur, contour `outline` de 2 px, coins de 12 px. Figés après la réponse |
+| Choix juste | Aplat du chapitre, texte `field-ink`, mention « Bonne réponse » |
+| Choix faux retenu | Contour `bad`, mention « Votre réponse » |
+| Verdict | « Juste » ou « Faux » en `rail-title`, annoncé (région `status`) ; après « Faux », la bonne réponse est aussi annoncée, sans s'afficher |
+| Sous le verdict | Explication, sources des éléments cités sans doublon, mention « Correction » dans un cadre `ink` de 2 px s'il en cite une, puis « Question suivante » |
+| Fin | « *x* bonne(s) réponse(s) sur *N* » et « Recommencer ». Un QCM terminé rouvert montre le score seul |
+
+Rien de la correction n'apparaît avant la réponse. Les réponses sont gardées dans le navigateur : au rechargement, la première question sans réponse ; un QCM modifié repart à la question 1.
 
 ## Schémas
 
@@ -262,12 +280,13 @@ Les classes de forme ne colorent jamais un texte.
 | `#/<cours>` | Chapitres du cours |
 | `#/<cours>/<chapitre>` | Fiche, section 1 |
 | `#/<cours>/<chapitre>/<n>` | Section `n`, à partir de 1 |
+| `#/<cours>/<chapitre>/qcm` | QCM du chapitre |
 
 - Un `n` non numérique ou nul donne la section 1 ; un `n` trop grand, la dernière.
 - Chaque section est une adresse : « Précédent » du navigateur y revient, et elle se met en favori. Tout changement d'adresse remonte en haut de page.
 - On change de section par le rail, la carte « suivant », la barre ou le sommaire du téléphone, et les flèches du clavier.
 - On change de chapitre par la carte « suivant » ou par la liste des chapitres. Un chapitre sans fiche n'a pas de lien.
-- Retours : fiche vers le cours, cours et messages vers « Tous les cours ».
+- Retours : fiche vers le cours, cours et messages vers « Tous les cours », QCM vers la fiche.
 
 ### Mouvement
 
@@ -297,6 +316,8 @@ Transitions de vue du navigateur ; sans elles, l'écran change net.
 | Fiche `échec de la mise à jour` | Ancienne fiche lisible, état signalé, « Nombre d'éléments retirés inconnu. » |
 | Schémas `à générer`, `échoué`, `à régénérer` | Fiche sans schéma, état signalé ; des schémas d'une autre version de la fiche comptent pour `à générer` |
 | Schémas `échec de la mise à jour` | Schémas précédents de la fiche actuelle affichés, état signalé |
+| QCM `à générer`, `échoué`, `à régénérer` | État signalé, aucun lien ; par son adresse, « Aucun QCM à afficher pour ce chapitre. » et le retour à la fiche. Un QCM d'une autre version de la fiche, ou sans fiche lisible, compte pour `à générer` |
+| QCM `échec de la mise à jour` | QCM précédent de la fiche actuelle proposé, état signalé |
 | Éléments retirés | « *N* élément(s) retiré(s) de cette fiche, faute d'avoir passé la relecture. » |
 
 ## Accessibility
@@ -306,6 +327,7 @@ Transitions de vue du navigateur ; sans elles, l'écran change net.
 **Clavier.**
 - Flèches gauche et droite : section précédente ou suivante, sans effet avec Maj, Alt, Ctrl ou Méta, ni dans un champ, un tableau ou une formule.
 - Tous les liens et boutons s'atteignent par Tab ; Échap ferme le sommaire. Si un changement de section retire l'élément qui avait le focus, la nouvelle section le reçoit, sans contour.
+- QCM : après une réponse, le focus va au verdict ; après « Question suivante » ou « Recommencer », à l'énoncé.
 - Focus : contour de 3 px, décalé de 3 px, dans la couleur du texte de la surface : `ink` sur `bg`, `field-ink` sur un aplat (rail, sommaire), `white` sur la barre du téléphone.
 
 **Lecteurs d'écran.** Sources précédées de « Source : » ; section courante marquée `aria-current="step"` ; listes de sections nommées « Sections » ; flèches de la barre nommées « Section précédente » et « Section suivante » ; icônes, bandes, numéros, étapes et carrés d'attente masqués ; en-têtes de tableau conservés au téléphone, visuellement masqués.
@@ -332,4 +354,4 @@ Ne fait pas partie du produit : le panneau « Maquette » (choix d'état, de th�
 
 - Le contour de focus suit la couleur du texte de la surface. La maquette garde `ink` sur le sommaire et sur la barre du téléphone, où il se voit mal ou pas.
 - Les jetons `spacing` et `rounded` nomment les valeurs principales de la maquette ; les ajustements propres à un composant se règlent sur elle et, repris dans `src/ui`, rejoignent `design.ts`.
-- Les écrans de QCM et de cartes (E03, E04) se définissent dans leur épique, à partir de ces jetons.
+- Les écrans de cartes (E04) se définissent dans leur épique, à partir de ces jetons.

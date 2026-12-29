@@ -102,6 +102,26 @@ export const verdict = (id: string, change: object = {}) => ({
   ...change,
 });
 
+/** One question citing the first element of the notes it is given. */
+function oneQuestion(input: string): Answer {
+  const { notes } = JSON.parse(input) as {
+    notes: { elements: { id: string }[] }[];
+  };
+  return {
+    value: {
+      questions: [
+        {
+          statement: "Question ?",
+          choices: ["Un", "Deux", "Trois", "Quatre"],
+          answer: 0,
+          explanation: "Explication.",
+          elements: [notes[0]?.elements[0]?.id],
+        },
+      ],
+    },
+  };
+}
+
 /** What a step gets when no answer is given for it. */
 function defaultAnswer({ step, input }: ClaudeRequest<unknown>): Answer {
   if (step === "notes") return complementNotes;
@@ -110,13 +130,17 @@ function defaultAnswer({ step, input }: ClaudeRequest<unknown>): Answer {
   if (step === "diagrams") return oneDiagram(input);
   if (step === "diagrams-review") return acceptAll(input);
   if (step === "diagrams-repair") return { value: { repairs: [] } };
+  if (step === "quiz") return oneQuestion(input);
+  if (step === "quiz-review") return { value: { defects: [] } };
+  if (step === "quiz-repair") return { value: { repairs: [] } };
   return onePerDocument(input);
 }
 
 /**
  * Gives the answers in order, then one chapter per document, notes made of one
  * complement, a review without defect, an empty repair, one diagram, its
- * acceptance and an empty diagram repair.
+ * acceptance, an empty diagram repair, one question, a review without defect
+ * and an empty quiz repair.
  */
 export function fakeClaude(
   ...answers: Answer[]

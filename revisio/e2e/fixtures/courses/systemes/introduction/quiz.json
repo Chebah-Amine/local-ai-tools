@@ -1,0 +1,45 @@
+{
+  "formatVersion": 1,
+  "notes": "692f2d97837f5f0e02e75c7475cb0d63e9d29c6bfea42659249518949f6ffdca",
+  "questions": [
+    {
+      "id": "q1",
+      "statement": "Par quoi un système relie-t-il ses éléments ?",
+      "choices": [
+        "Par des dates",
+        "Par des couleurs",
+        "Par des titres",
+        "Par des `flux`"
+      ],
+      "answer": 3,
+      "explanation": "Un système est un ensemble d'éléments reliés par des flux.",
+      "elements": ["e1", "e4"]
+    },
+    {
+      "id": "q2",
+      "statement": "Qu'est-ce qu'un stock ?",
+      "choices": [
+        "Une quantité accumulée",
+        "Un délai de réaction",
+        "Un lien de cause",
+        "Un débit instantané"
+      ],
+      "answer": 0,
+      "explanation": "Un stock accumule ce que les flux lui apportent.",
+      "elements": ["e3", "e2"]
+    },
+    {
+      "id": "q3",
+      "statement": "Comment un stock change-t-il ?",
+      "choices": [
+        "Progressivement, par ses flux",
+        "Instantanément",
+        "Seulement à la fin",
+        "Jamais"
+      ],
+      "answer": 0,
+      "explanation": "Un stock ne change que par ses flux, ce qui prend du temps.",
+      "elements": ["e8"]
+    }
+  ]
+}

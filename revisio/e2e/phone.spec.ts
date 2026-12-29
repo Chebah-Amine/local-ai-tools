@@ -140,6 +140,7 @@ test("has no bar nor drawer without a sheet", async ({ page }) => {
     await expect(page.locator(".rail .support")).toHaveText([
       `Fiche : ${state}`,
       "Schémas : à générer",
+      "QCM : à générer",
     ]);
     await expect(bar(page)).toHaveCount(0);
     await expect(drawer(page)).toHaveCount(0);

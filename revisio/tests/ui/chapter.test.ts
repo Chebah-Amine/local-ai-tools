@@ -170,6 +170,7 @@ describe("loadChapter", () => {
       document: "Cours.pptx",
       state,
       diagramsState: "to-generate",
+      quizState: "to-generate",
       rank: 0,
     });
   });
@@ -455,5 +456,137 @@ describe("loadChapter, diagrams", () => {
 
     expect(view).toHaveProperty("sheet");
     expect(view).not.toHaveProperty("diagramsState");
+  });
+});
+
+describe("loadChapter, quiz", () => {
+  const sourced = (
+    id: string,
+    at: string,
+    nature: "course" | "correction" = "course",
+  ) => ({
+    id,
+    nature,
+    block: paragraph,
+    sources: [source("slide", at)],
+    ...(nature === "correction" && { statement: "Faux.", reason: "Car." }),
+  });
+  const sheet = {
+    formatVersion: 1,
+    sections: [
+      {
+        title: "A",
+        elements: [sourced("e1", "s1"), sourced("e2", "s1")],
+      },
+      {
+        title: "B",
+        elements: [
+          sourced("e3", "old", "correction"),
+          { id: "c1", nature: "complement", block: paragraph },
+        ],
+      },
+    ],
+  };
+  const question = (elements: string[]) => ({
+    id: "q1",
+    statement: "Question ?",
+    choices: ["Un", "Deux", "Trois", "Quatre"],
+    answer: 2,
+    explanation: "Parce que.",
+    elements,
+  });
+
+  async function quizOf({
+    elements = [["e1"]],
+    state = "ready",
+    formatVersion = 1,
+    hash = "",
+    notesState = "ready",
+  } = {}) {
+    const view = await loadChapter(
+      fetchFrom({
+        "c/course.json": course,
+        "c/one/notes.status.json": status(notesState),
+        ...(notesState === "ready" && { "c/one/notes.json": sheet }),
+        "c/one/quiz.status.json": status(state),
+        "c/one/quiz.json": {
+          formatVersion,
+          notes: hash || (await notesHash(notesSchema.parse(sheet))),
+          questions: elements.map(question),
+        },
+      }),
+      "c",
+      "one",
+    );
+    if (!view || view === "unreadable") throw new Error("no chapter");
+    return view;
+  }
+
+  it("gives each question the sources of the cited elements once", async () => {
+    const { quiz, quizState } = await quizOf({
+      elements: [
+        ["e1", "e2"],
+        ["e1", "e3", "c1", "e9"],
+        ["c1", "e9"],
+      ],
+    });
+
+    expect(quizState).toBe("ready");
+    expect(
+      quiz?.questions.map(({ sources, correction }) => [sources, correction]),
+    ).toEqual([
+      [["diapo 4"], false],
+      [["diapo 4", "diapo 3 (retirée du cours)"], true],
+      [[], false],
+    ]);
+    expect(quiz?.questions[0]).toMatchObject({
+      statement: "Question ?",
+      answer: 2,
+      explanation: "Parce que.",
+    });
+  });
+
+  it("tells a changed quiz by its hash", async () => {
+    const [first, again, changed] = await Promise.all([
+      quizOf(),
+      quizOf(),
+      quizOf({ elements: [["e2"]] }),
+    ]);
+
+    expect(again.quiz?.hash).toBe(first.quiz?.hash);
+    expect(changed.quiz?.hash).not.toBe(first.quiz?.hash);
+  });
+
+  it("keeps the quiz of a failed update of the current sheet", async () => {
+    const { quiz, quizState } = await quizOf({ state: "failed" });
+
+    expect(quizState).toBe("update-failed");
+    expect(quiz?.questions).toHaveLength(1);
+  });
+
+  it.each([
+    ["of another sheet", { hash: "old" }, "to-generate"],
+    ["without readable sheet", { notesState: "failed" }, "to-generate"],
+    ["of an unknown version", { formatVersion: 999 }, "to-regenerate"],
+  ])("gives no question of a quiz %s", async (_, options, expected) => {
+    const view = await quizOf(options);
+
+    expect(view.quizState).toBe(expected);
+    expect(view).not.toHaveProperty("quiz");
+  });
+
+  it("shows the sheet when the quiz cannot be fetched", async () => {
+    const files = fetchFrom({
+      "c/course.json": course,
+      "c/one/notes.status.json": status("ready"),
+      "c/one/notes.json": sheet,
+    });
+    const fetch = async (url: string) =>
+      url.includes("/quiz") ? Promise.reject(new TypeError()) : files(url);
+
+    const view = await loadChapter(fetch, "c", "one");
+
+    expect(view).toHaveProperty("sheet");
+    expect(view).not.toHaveProperty("quizState");
   });
 });

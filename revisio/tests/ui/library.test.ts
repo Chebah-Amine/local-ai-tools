@@ -156,6 +156,7 @@ describe("library", () => {
     ).toEqual([
       { support: "notes", state },
       { support: "diagrams", state: "to-generate" },
+      { support: "quiz", state: "to-generate" },
     ]);
   });
 
@@ -182,6 +183,39 @@ describe("library", () => {
     expect(supports?.[1]).toEqual({ support: "diagrams", state });
   });
 
+  const quiz = (hash: string, formatVersion = 1) => ({
+    formatVersion,
+    notes: hash,
+    questions: [
+      {
+        id: "q1",
+        statement: "Q",
+        choices: ["a", "b", "c", "d"],
+        answer: 0,
+        explanation: "E",
+        elements: ["e1"],
+      },
+    ],
+  });
+
+  it.each([
+    ["no file", undefined, undefined, "to-generate"],
+    ["a current file", ready, quiz(current), "ready"],
+    ["a stale file", ready, quiz("old"), "to-generate"],
+    ["a failure without file", failed, undefined, "failed"],
+    ["a failed update", failed, quiz(current), "update-failed"],
+    ["an unknown version", ready, quiz(current, 999), "to-regenerate"],
+  ])("states the quiz with %s", async (_, statusFile, file, state) => {
+    const supports = await supportsOf({
+      "c/one/notes.status.json": ready,
+      "c/one/notes.json": notes(),
+      "c/one/quiz.status.json": statusFile,
+      "c/one/quiz.json": file,
+    });
+
+    expect(supports?.[2]).toEqual({ support: "quiz", state });
+  });
+
   it("states diagrams without a readable sheet as to generate", async () => {
     const supports = await supportsOf({
       "c/one/diagrams.status.json": ready,
@@ -204,6 +238,7 @@ describe("library", () => {
 
     expect(loaded?.chapters[0]?.supports).toEqual([
       { support: "notes", state: "ready" },
+      { support: "quiz", state: "to-generate" },
     ]);
   });
 

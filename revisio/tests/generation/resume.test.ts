@@ -16,6 +16,7 @@ import {
   diagramsFingerprint,
   type NotesFingerprintInput,
   notesFingerprint,
+  quizFingerprint,
 } from "../../src/generation/checks/fingerprint.ts";
 import {
   type GenerateContext,
@@ -228,6 +229,8 @@ describe("a second run (E01-REQ-19)", () => {
           review: other,
           diagrams: other,
           diagramsReview: other,
+          quiz: other,
+          quizReview: other,
         },
       },
     };
@@ -316,6 +319,35 @@ describe("diagramsFingerprint (AD-11)", () => {
   });
 
   it.each(["draw", "review", "repair"] as const)(
+    "changes with the %s prompt",
+    (name) => {
+      expect(of({ [name]: "Autre consigne." })).not.toBe(of());
+    },
+  );
+});
+
+describe("quizFingerprint (AD-11)", () => {
+  const prompts = { write: "Écris.", review: "Juge.", repair: "Répare." };
+  const inputs = {
+    slides: ["1"],
+    studentNotes: [],
+    language: "fr",
+    notes: "hash",
+    prompts,
+  };
+  const of = (change: Partial<typeof prompts> = {}) =>
+    quizFingerprint({ ...inputs, prompts: { ...prompts, ...change } });
+
+  it.each<[string, Partial<Parameters<typeof quizFingerprint>[0]>]>([
+    ["slides", { slides: ["2"] }],
+    ["student notes", { studentNotes: [{ file: "un.md", text: "Note" }] }],
+    ["language", { language: "en" }],
+    ["sheet", { notes: "autre" }],
+  ])("changes with the %s", (_, change) => {
+    expect(quizFingerprint({ ...inputs, ...change })).not.toBe(of());
+  });
+
+  it.each(["write", "review", "repair"] as const)(
     "changes with the %s prompt",
     (name) => {
       expect(of({ [name]: "Autre consigne." })).not.toBe(of());

@@ -172,7 +172,8 @@ test("ends a chapter whose next one has no sheet, without error", async ({
   const errors = consoleErrors(page);
   await page.goto(address);
 
-  const card = page.locator(".next");
+  // After the quiz card
+  const card = page.locator(".next").last();
   await expect(card).toContainText("Fin du chapitre");
   await page.waitForLoadState("networkidle");
   expect(errors).toEqual([]);
@@ -185,7 +186,9 @@ test("ends a chapter whose next one cannot be read", async ({ page }) => {
   await page.route("**/content/systemes/boucles/**", (route) => route.abort());
   await page.goto(address);
 
-  await expect(page.locator(".next")).toContainText("Retour aux chapitres");
+  await expect(page.locator(".next").last()).toContainText(
+    "Retour aux chapitres",
+  );
 });
 
 test("shows the rail alone without a sheet", async ({ page }) => {
@@ -198,6 +201,7 @@ test("shows the rail alone without a sheet", async ({ page }) => {
     await expect(page.locator(".rail .support")).toHaveText([
       `Fiche : ${state}`,
       "Schémas : à générer",
+      "QCM : à générer",
     ]);
     await expect(page.locator(".rail nav")).toHaveCount(0);
     await expect(page.getByRole("main")).toBeEmpty();
@@ -214,7 +218,7 @@ test("keeps the current entry in view in a long list", async ({ page }) => {
     title: `Partie ${index + 1}`,
     elements: [element(`e${index}`, { kind: "paragraph", text: "Texte." })],
   }));
-  await page.route("**/content/systemes/introduction/notes.json", (route) =>
+  await page.route("**/content/systemes/introduction/notes.json*", (route) =>
     route.fulfill({ json: { formatVersion: 1, sections } }),
   );
   await page.goto(`${address}/30`);
@@ -298,7 +302,7 @@ test("tells the elements apart by their shape (E05-REQ-10)", async ({
 
 test("has no removal notice when nothing was removed", async ({ page }) => {
   await serveLongSheet(page, false);
-  await page.route("**/content/systemes/introduction/notes.status.json", (r) =>
+  await page.route("**/content/systemes/introduction/notes.status.json*", (r) =>
     r.fulfill({ json: { formatVersion: 1, state: "ready", calls: [] } }),
   );
   await page.goto(address);

@@ -2,8 +2,9 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { courseSchema } from "../../format/course.ts";
-import { diagramsSchema } from "../../format/diagrams.ts";
+import { diagramsSchema, notesHash } from "../../format/diagrams.ts";
 import { notesSchema } from "../../format/notes.ts";
+import { quizSchema } from "../../format/quiz.ts";
 import {
   courseStatusSchema,
   runsSchema,
@@ -16,7 +17,6 @@ import {
   type InterfaceProof,
   type Score,
   type SupportState,
-  TOKEN_OBJECTIVE,
 } from "../checks/score.ts";
 import { slugify } from "../slug.ts";
 import { readJson } from "./files.ts";
@@ -31,6 +31,7 @@ export type TokensContext = {
 const supportSchemas: Partial<Record<Support, z.ZodType>> = {
   notes: notesSchema,
   diagrams: diagramsSchema,
+  quiz: quizSchema,
 };
 
 async function readSupport(
@@ -45,10 +46,23 @@ async function readSupport(
     join(folder, `${support}.json`),
     supportSchemas[support] ?? z.unknown(),
   );
+  const quiz =
+    support === "quiz" && file.ok
+      ? quizSchema.safeParse(file.value).data
+      : undefined;
+  // A quiz written from older notes is not shown to the student: it is missing
+  const stale = quiz !== undefined && !(await writtenFrom(folder, quiz.notes));
   return {
     status: status.ok ? status.value : "invalid",
-    hasFile: file.ok && file.value !== undefined,
+    hasFile: file.ok && file.value !== undefined && !stale,
+    questions: stale ? undefined : quiz?.questions.length,
   };
+}
+
+/** Whether `hash` is the one of the notes the chapter holds. */
+async function writtenFrom(folder: string, hash: string): Promise<boolean> {
+  const notes = await readJson(join(folder, "notes.json"), notesSchema);
+  return notes.ok && !!notes.value && (await notesHash(notes.value)) === hash;
 }
 
 async function readChapter(folder: string) {
@@ -69,6 +83,8 @@ const LABELS: Record<Support, string> = {
 };
 
 const format = new Intl.NumberFormat("fr-FR");
+/** Questions of the test course in the reference (AD-10). */
+const REFERENCE_QUESTIONS = 74;
 /** Plain spaces between thousands: every terminal shows them. */
 const number = (value: number) => format.format(value).replace(/\s/g, " ");
 
@@ -86,12 +102,15 @@ function supportLine(support: Support, score: Score): string {
   return `- ${LABELS[support]} : ${number(output)}${detail}`;
 }
 
-function objectiveLine({ blockers, withoutDiagrams }: Score): string {
-  const objective = `Objectif (${number(TOKEN_OBJECTIVE)} au plus, sans les schémas) :`;
+function objectiveLine({ blockers, chapters, tiers, reached }: Score): string {
+  const thresholds = tiers
+    .map(({ name, tokens }) => `${name} ${number(tokens)}`)
+    .join(", ");
+  const objective = `Objectif pour ${chapters} chapitre(s), ${thresholds} :`;
   if (blockers.length > 0) {
-    return `${objective} non comparable (${blockers.join(", ")}).`;
+    return `${objective} sans verdict (${blockers.join(", ")}).`;
   }
-  return `${objective} ${withoutDiagrams <= TOKEN_OBJECTIVE ? "atteint" : "dépassé"}.`;
+  return `${objective} ${reached ?? "dépassé"}.`;
 }
 
 function interfaceLine(proof: InterfaceProof): string {
@@ -105,21 +124,29 @@ function interfaceLine(proof: InterfaceProof): string {
 function report(slug: string, score: Score, proof: InterfaceProof): string[] {
   const detection =
     score.detection === undefined
-      ? "course.status.json illisible, score incomplet"
+      ? "course.status.json illisible, compte incomplet"
       : number(score.detection);
+  const { scored, apart } = score.unknownCalls;
   return [
     `Tokens de sortie de « ${slug} »`,
+    supportLine("quiz", score),
+    `  questions : ${number(score.questions)} (référence ${REFERENCE_QUESTIONS})`,
+    supportLine("cards", score),
+    `Score (QCM et cartes) : ${number(score.total)}`,
+    ...(scored > 0
+      ? [`Appels sans compte de tokens : ${scored}. Le score est sous-estimé.`]
+      : []),
+    objectiveLine(score),
+    "Hors score :",
     `- Détection des chapitres : ${detection}`,
-    ...SUPPORTS.map((support) => supportLine(support, score)),
-    `Score sans les schémas : ${number(score.withoutDiagrams)}`,
-    `Score avec les schémas : ${number(score.withDiagrams)}`,
-    ...(score.unknownCalls > 0
+    supportLine("notes", score),
+    supportLine("diagrams", score),
+    ...(apart > 0
       ? [
-          `Appels sans compte de tokens : ${score.unknownCalls}. Le score est sous-estimé.`,
+          `- Appels sans compte de tokens : ${apart}. Les comptes hors score sont sous-estimés.`,
         ]
       : []),
-    `Entrée, hors objectif : ${number(score.input)} tokens, ${number(score.cacheRead)} lus en cache, ${number(score.cacheCreation)} écrits en cache.`,
-    objectiveLine(score),
+    `- Entrée : ${number(score.input)} tokens, ${number(score.cacheRead)} lus en cache, ${number(score.cacheCreation)} écrits en cache.`,
     interfaceLine(proof),
   ];
 }

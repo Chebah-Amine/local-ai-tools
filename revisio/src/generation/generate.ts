@@ -15,6 +15,7 @@ import { writeDiagrams } from "./steps/diagrams.ts";
 import { lockCourse } from "./steps/lock.ts";
 import { writeNotes } from "./steps/notes.ts";
 import { CourseError, findCourse, prepare } from "./steps/prepare.ts";
+import { writeQuizzes } from "./steps/quiz.ts";
 import { trackRun } from "./steps/runs.ts";
 import { readStudentNotes } from "./steps/student-notes.ts";
 
@@ -90,7 +91,7 @@ async function reportFailure(
 }
 
 const USAGE =
-  "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes|diagrams] [--force] [--split-only] [--resplit]";
+  "Usage : npm run generate -- <course-slug> [--chapter <id>] [--support notes|diagrams|quiz] [--force] [--split-only] [--resplit]";
 
 /** The arguments of the command; nothing when they are not understood. */
 function readArguments(args: string[]) {
@@ -108,11 +109,10 @@ function readArguments(args: string[]) {
     });
     const [argument, ...extra] = positionals;
     const slug = slugify(argument ?? "");
-    // The quiz and the cards cannot be generated so far
+    // The cards cannot be generated so far
     const supported =
       values.support === undefined ||
-      values.support === "notes" ||
-      values.support === "diagrams";
+      ["notes", "diagrams", "quiz"].includes(values.support);
     if (!slug || extra.length > 0 || !supported || values.chapter === "") {
       return undefined;
     }
@@ -198,17 +198,20 @@ export async function generate(
       log: context.log,
       logError: context.logError,
     };
+    const wanted = (support: string) =>
+      options.support === undefined || options.support === support;
     let failed = 0;
     let interrupted = false;
-    if (options.support !== "diagrams") {
+    let claudeDown = false;
+    if (wanted("notes")) {
       const tally = await writeNotes(input);
       context.log(
         `Fiches : ${tally.written} écrite(s), ${tally.skipped} déjà à jour, ${tally.failed} en échec.`,
       );
-      ({ failed, interrupted } = tally);
+      ({ failed, interrupted, claudeDown } = tally);
     }
-    // Diagrams are drawn from the notes: an interrupted run starts no other call
-    if (options.support !== "notes" && !interrupted) {
+    // An interrupted run of notes means Claude is down: no other call
+    if (wanted("diagrams") && !claudeDown) {
       const tally = await writeDiagrams({
         ...input,
         diagramRenderer: context.diagramRenderer,
@@ -217,7 +220,16 @@ export async function generate(
         `Schémas : ${tally.written} chapitre(s) écrit(s), ${tally.skipped} déjà à jour, ${tally.failed} en échec.`,
       );
       failed += tally.failed;
-      interrupted = tally.interrupted;
+      ({ interrupted, claudeDown } = tally);
+    }
+    // The quiz needs no browser: a missing Edge does not stop it
+    if (wanted("quiz") && !claudeDown) {
+      const tally = await writeQuizzes(input);
+      context.log(
+        `QCM : ${tally.written} chapitre(s) écrit(s), ${tally.skipped} déjà à jour, ${tally.failed} en échec.`,
+      );
+      failed += tally.failed;
+      interrupted ||= tally.interrupted;
     }
     if (failed === 0) return 0;
     await reportFailure(

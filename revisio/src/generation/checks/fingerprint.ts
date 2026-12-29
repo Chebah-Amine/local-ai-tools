@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { DIAGRAMS_FORMAT_VERSION } from "../../format/diagrams.ts";
 import { NOTES_FORMAT_VERSION } from "../../format/notes.ts";
+import { QUIZ_FORMAT_VERSION } from "../../format/quiz.ts";
 import type { StudentNotes } from "./notes.ts";
 
 export type NotesFingerprintInput = {
@@ -58,6 +59,34 @@ export function diagramsFingerprint({
     language,
     [prompts.draw, prompts.review, prompts.repair].map(lines),
     DIAGRAMS_FORMAT_VERSION,
+    notes,
+  ]);
+}
+
+export type QuizFingerprintInput = {
+  /** Fingerprints of the slides of the chapter, in order. */
+  slides: string[];
+  studentNotes: StudentNotes[];
+  language: string;
+  prompts: { write: string; review: string; repair: string };
+  /** `notesHash` of the notes of the chapter. */
+  notes: string;
+};
+
+/** What the quiz of a chapter was written from (AD-11). */
+export function quizFingerprint({
+  slides,
+  studentNotes,
+  language,
+  prompts,
+  notes,
+}: QuizFingerprintInput): string {
+  return hashOf([
+    slides,
+    studentNotes.map(({ file, text }) => [file, text]),
+    language,
+    [prompts.write, prompts.review, prompts.repair].map(lines),
+    QUIZ_FORMAT_VERSION,
     notes,
   ]);
 }

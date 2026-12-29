@@ -14,6 +14,7 @@ import {
 } from "../checks/notes.ts";
 import type { Config } from "../config.ts";
 import type { ClaudeClient, ClaudeError, ClaudeRequest } from "../ports.ts";
+import { applyRepairs, askAndRecord, checkAndRepair } from "./verify.ts";
 
 export type ReviewContext = {
   claude: ClaudeClient;
@@ -51,7 +52,7 @@ type Item = {
   defects: string[];
 };
 
-async function ask<T>(
+function ask<T>(
   context: ReviewContext,
   request: Pick<
     ClaudeRequest<T>,
@@ -59,14 +60,12 @@ async function ask<T>(
   >,
   content: object,
 ) {
-  const result = await context.claude.ask({
+  return askAndRecord(context, {
     ...request,
     support: "notes",
     cwd: context.cwd,
     input: JSON.stringify({ ...context.material, ...content }),
   });
-  await context.onCall(result.call);
-  return result;
 }
 
 /** A new call proofreads elements and records what it finds on each. */
@@ -137,11 +136,8 @@ async function repair(
   );
   if (!result.ok) return result;
 
-  const repaired = items.flatMap((item) => {
-    const given = result.value.repairs.find(({ id }) => id === item.id);
-    if (!given) return [];
+  const repaired = applyRepairs(items, result.value.repairs, (item, given) => {
     item.element = given.element;
-    return [item];
   });
   return { ok: true, value: repaired };
 }
@@ -164,31 +160,19 @@ export async function reviewNotes(
   }));
   const items = sections.flatMap((section) => section.items);
 
-  let pending = items;
-  let faulty: Item[];
-  for (let round = 0; ; round++) {
-    const conforming: Item[] = [];
-    for (const item of pending) {
-      const checked = checkElement(item.id, item.element, context.sources);
-      if (checked.ok) {
-        item.written = checked.value;
-        item.defects = [];
-        conforming.push(item);
-      } else {
-        item.defects = checked.defects;
-      }
-    }
-    if (conforming.length > 0) {
-      const reviewed = await proofread(conforming, context);
-      if (!reviewed.ok) return reviewed;
-    }
-
-    faulty = items.filter((item) => item.defects.length > 0);
-    if (faulty.length === 0 || round === context.config.maxRepairs) break;
-    const repaired = await repair(faulty, context);
-    if (!repaired.ok) return repaired;
-    pending = repaired.value;
-  }
+  const checked = await checkAndRepair<Item, ClaudeError>(items, {
+    maxRepairs: context.config.maxRepairs,
+    inspect: async (item) => {
+      const inspected = checkElement(item.id, item.element, context.sources);
+      if (!inspected.ok) return { ok: true, defects: inspected.defects };
+      item.written = inspected.value;
+      return { ok: true, defects: [] };
+    },
+    proofread: (conforming) => proofread(conforming, context),
+    repair: (faulty) => repair(faulty, context),
+  });
+  if (!checked.ok) return checked;
+  const { faulty } = checked;
 
   return {
     ok: true,

@@ -54,7 +54,7 @@ async function serve(
   file = true,
 ) {
   const current = await notesHash(notesSchema.parse(notes));
-  await page.route(`${folder}/notes.json`, (route) =>
+  await page.route(`${folder}/notes.json*`, (route) =>
     route.fulfill({ json: notes }),
   );
   await page.route(`${folder}/diagrams.status.json*`, (route) =>
@@ -126,6 +126,7 @@ test("shows each diagram under its element, styled in both themes", async ({
   await expect(page.locator(".rail .support")).toHaveText([
     "Fiche : prêt",
     "Schémas : prêt",
+    "QCM : à générer",
   ]);
 
   await expect
@@ -199,6 +200,7 @@ for (const [name, served, file, state, shown] of [
     await expect(page.locator(".rail .support")).toHaveText([
       "Fiche : prêt",
       `Schémas : ${state}`,
+      "QCM : à générer",
     ]);
     await expect(page.locator(".correction")).toBeVisible();
     await expect(page.locator(".diagram")).toHaveCount(shown);
