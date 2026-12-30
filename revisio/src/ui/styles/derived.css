@@ -127,6 +127,16 @@
   font-weight: 700;
 }
 
+.browse {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+.browse .forth {
+  margin-left: auto;
+}
+
 .score + .proceed,
 .score + .actions .proceed {
   margin-top: var(--space-4);

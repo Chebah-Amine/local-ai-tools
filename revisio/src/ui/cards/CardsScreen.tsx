@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { ChapterView, SheetCards } from "../notes/chapter.ts";
 import { Inline } from "../notes/text.tsx";
+import { Browse } from "../screens/Browse.tsx";
 import { DerivedScreen } from "../screens/DerivedScreen.tsx";
 import { Origin } from "../screens/Origin.tsx";
 import { Steps } from "../screens/Steps.tsx";
@@ -9,6 +10,7 @@ import { loadSession, saveSession } from "./progress.ts";
 import {
   counts,
   judge,
+  move,
   replayAll,
   replayMissed,
   type Session,
@@ -42,8 +44,14 @@ function Series({ slug, chapterId, deck }: SeriesProps) {
     saveSession(slug, chapterId, hash, next);
   };
 
+  const previous =
+    session.done > 0
+      ? { label: "Carte précédente", onClick: () => show(move(session, -1)) }
+      : undefined;
+
   if (!card) {
     const { known, missed } = counts(session);
+    const unjudged = session.judged.length - known - missed;
     return (
       <>
         <Steps total={total} reached={total} />
@@ -51,6 +59,7 @@ function Series({ slug, chapterId, deck }: SeriesProps) {
           <p ref={result} className="score" tabIndex={-1}>
             {known} carte(s) sue(s) et {missed} à revoir
           </p>
+          {unjudged > 0 && <p>{unjudged} carte(s) non jugée(s)</p>}
           <div className="actions">
             {missed > 0 && (
               <button
@@ -69,6 +78,7 @@ function Series({ slug, chapterId, deck }: SeriesProps) {
               Revoir toutes les cartes
             </button>
           </div>
+          <Browse previous={previous} />
         </article>
       </>
     );
@@ -113,6 +123,14 @@ function Series({ slug, chapterId, deck }: SeriesProps) {
             </div>
           </>
         )}
+        <Browse
+          previous={previous}
+          next={{
+            label:
+              session.done + 1 < total ? "Carte suivante" : "Voir le résultat",
+            onClick: () => show(move(session, 1)),
+          }}
+        />
       </article>
     </>
   );

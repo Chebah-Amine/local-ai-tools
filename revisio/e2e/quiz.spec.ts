@@ -124,6 +124,28 @@ test("corrects each answer with its sources and counts the score", async ({
   await expect(count(page)).toHaveText("Question 1 sur 3");
 });
 
+test("browses the questions without answering them", async ({ page }) => {
+  await page.goto(address);
+  const previous = page.getByRole("button", { name: "Question précédente" });
+  const result = page.getByRole("button", { name: "Voir le résultat" });
+
+  await expect(previous).toHaveCount(0);
+  await next(page).click();
+  await next(page).click();
+  await expect(count(page)).toHaveText("Question 3 sur 3");
+  await expect(statement(page)).toBeFocused();
+  await answer(page, 2);
+  await result.click();
+  await expect(page.locator(".score")).toBeFocused();
+  await expect(page.getByText("2 question(s) sans réponse")).toBeVisible();
+  await previous.click();
+  await expect(choice(page, "Instantanément")).toContainText("Votre réponse");
+
+  // A reload comes back to the first question left open
+  await page.reload();
+  await expect(count(page)).toHaveText("Question 1 sur 3");
+});
+
 test("resumes after a reload, until the quiz changes", async ({ page }) => {
   await page.goto(address);
   await answer(page, 0, 2);

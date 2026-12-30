@@ -62,6 +62,7 @@ test("opens on the front of the first card, in the colour of the chapter", async
   await expect(railState(page)).toHaveText(["Cartes : prêt"]);
   await expect(page.getByRole("main").getByRole("button")).toHaveText([
     "Retourner",
+    "Carte suivante",
   ]);
   await expect(back(page)).toBeEmpty();
   for (const selector of [".sources", ".flag"]) {
@@ -112,6 +113,23 @@ test("flips each card with its sources, counts and replays", async ({
   await replayAll(page).click();
   await expect(count(page)).toHaveText("Carte 1 sur 3");
   await expect(front(page)).toHaveText("Système");
+});
+
+test("browses the cards without judging them", async ({ page }) => {
+  await page.goto(address);
+
+  await button(page, "Carte suivante").click();
+  await expect(count(page)).toHaveText("Carte 2 sur 3");
+  await expect(front(page)).toBeFocused();
+  await button(page, "Carte précédente").click();
+  await expect(count(page)).toHaveText("Carte 1 sur 3");
+  for (const name of ["Carte suivante", "Carte suivante", "Voir le résultat"]) {
+    await button(page, name).click();
+  }
+  await expect(score(page)).toHaveText("0 carte(s) sue(s) et 0 à revoir");
+  await expect(page.getByText("3 carte(s) non jugée(s)")).toBeVisible();
+  await button(page, "Carte précédente").click();
+  await expect(count(page)).toHaveText("Carte 3 sur 3");
 });
 
 test("resumes after a reload, until the cards change", async ({ page }) => {

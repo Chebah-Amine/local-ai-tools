@@ -17,12 +17,10 @@ const key = (slug: string, chapterId: string) =>
 
 /** Whether a series can be followed to its end, then counted over all cards. */
 function isSound({ judged, series, done }: Session): boolean {
-  const left = new Set(series.slice(done));
   return (
     done <= series.length &&
     new Set(series).size === series.length &&
-    series.every((card) => card < judged.length) &&
-    judged.every((judgment, card) => judgment !== null || left.has(card))
+    series.every((card) => card < judged.length)
   );
 }
 
