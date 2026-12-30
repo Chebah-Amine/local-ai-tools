@@ -5,6 +5,7 @@ import type {
   SheetQuiz,
 } from "../notes/chapter.ts";
 import { Inline } from "../notes/text.tsx";
+import { Browse } from "../screens/Browse.tsx";
 import { DerivedScreen } from "../screens/DerivedScreen.tsx";
 import { Origin } from "../screens/Origin.tsx";
 import { Steps } from "../screens/Steps.tsx";
@@ -60,23 +61,32 @@ function Questions({ slug, chapterId, quiz }: QuestionsProps) {
     loadAnswers(slug, chapterId, hash, total),
   );
   // The first unanswered question; `total` shows the score alone
-  const [at, setAt] = useState(answers.length);
+  const [at, setAt] = useState(() => {
+    const open = Array.from({ length: total }, (_, index) => index);
+    return open.find((index) => (answers[index] ?? null) === null) ?? total;
+  });
   const question = questions[at];
-  const chosen = answers[at];
-  const answered = chosen !== undefined;
+  const chosen = answers[at] ?? null;
+  const answered = chosen !== null;
+  const given = answers.filter((choice) => choice !== null).length;
 
   const focusAfterRender = useFocusAfterRender();
   const verdict = useRef<HTMLOutputElement>(null);
   const statement = useRef<HTMLHeadingElement>(null);
 
+  const result = useRef<HTMLParagraphElement>(null);
+
   const choose = (choice: number) => {
-    const given = [...answers, choice];
+    const next = Array.from(
+      { length: Math.max(answers.length, at + 1) },
+      (_, index) => (index === at ? choice : (answers[index] ?? null)),
+    );
     focusAfterRender(verdict);
-    setAnswers(given);
-    saveAnswers(slug, chapterId, hash, given);
+    setAnswers(next);
+    saveAnswers(slug, chapterId, hash, next);
   };
   const show = (index: number) => {
-    focusAfterRender(statement);
+    focusAfterRender(index < total ? statement : result);
     setAt(index);
   };
   const restart = () => {
@@ -90,23 +100,37 @@ function Questions({ slug, chapterId, quiz }: QuestionsProps) {
   ).length;
   const score = (
     <>
-      <p className="score">
+      <p ref={result} className="score" tabIndex={-1}>
         {right} bonne(s) réponse(s) sur {total}
       </p>
+      {given < total && <p>{total - given} question(s) sans réponse</p>}
       <button type="button" className="proceed" onClick={restart}>
         Recommencer
       </button>
     </>
   );
 
+  const previous =
+    at > 0
+      ? { label: "Question précédente", onClick: () => show(at - 1) }
+      : undefined;
+
   if (!question) {
     return (
       <>
         <Steps total={total} reached={total} />
-        <article aria-label="Résultat">{score}</article>
+        <article aria-label="Résultat">
+          {score}
+          <Browse previous={previous} />
+        </article>
       </>
     );
   }
+
+  // Once all is answered, the last question shows the score itself
+  const last = given < total ? "Voir le résultat" : undefined;
+  const label = at + 1 < total ? "Question suivante" : last;
+  const forth = label ? { label, onClick: () => show(at + 1) } : undefined;
 
   const mark = (index: number) => {
     if (!answered) return undefined;
@@ -147,22 +171,9 @@ function Questions({ slug, chapterId, quiz }: QuestionsProps) {
             </span>
           )}
         </output>
-        {answered && (
-          <>
-            <Correction question={question} />
-            {at + 1 < total ? (
-              <button
-                type="button"
-                className="proceed"
-                onClick={() => show(at + 1)}
-              >
-                Question suivante
-              </button>
-            ) : (
-              score
-            )}
-          </>
-        )}
+        {answered && <Correction question={question} />}
+        {at + 1 === total && given === total && score}
+        <Browse previous={previous} next={forth} />
       </article>
     </>
   );

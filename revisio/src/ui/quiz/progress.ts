@@ -10,14 +10,18 @@ import {
 const storedSchema = z.strictObject({
   /** `dataHash` of the quiz the answers were given to. */
   quiz: z.string(),
-  /** The chosen choices, in question order. */
+  /** The chosen choices, in question order; `null` for a skipped one. */
   answers: z.array(
     z
       .int()
       .min(0)
-      .max(QUIZ_CHOICES - 1),
+      .max(QUIZ_CHOICES - 1)
+      .nullable(),
   ),
 });
+
+/** One entry per question up to the last answered one. */
+export type Answers = (number | null)[];
 
 const key = (slug: string, chapterId: string) =>
   progressKey(slug, chapterId, "quiz");
@@ -31,7 +35,7 @@ export function loadAnswers(
   chapterId: string,
   hash: string,
   total: number,
-): number[] {
+): Answers {
   const stored = readStored(key(slug, chapterId), storedSchema);
   const fits = stored?.quiz === hash && stored.answers.length <= total;
   return fits ? stored.answers : [];
@@ -41,7 +45,7 @@ export function saveAnswers(
   slug: string,
   chapterId: string,
   hash: string,
-  answers: number[],
+  answers: Answers,
 ): void {
   writeStored(key(slug, chapterId), { quiz: hash, answers });
 }

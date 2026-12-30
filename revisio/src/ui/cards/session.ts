@@ -4,7 +4,7 @@ export type Session = {
   judged: (boolean | null)[];
   /** Indexes of the cards under review. */
   series: number[];
-  /** How many cards of the series were judged in it. */
+  /** Position in the series; its length once past the last card. */
   done: number;
 };
 
@@ -25,6 +25,13 @@ export function judge(session: Session, known: boolean): Session {
   const card = series[done];
   if (card === undefined) return session;
   return { judged: judged.with(card, known), series, done: done + 1 };
+}
+
+/** Moves along the series, judging nothing. */
+export function move(session: Session, step: 1 | -1): Session {
+  const done = session.done + step;
+  if (done < 0 || done > session.series.length) return session;
+  return { ...session, done };
 }
 
 /** The counts over all the cards. */

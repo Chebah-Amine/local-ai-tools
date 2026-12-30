@@ -29,7 +29,7 @@
 ## Deferred from: code review of epic E04
 
 - `src/ui/cards/CardsScreen.tsx`: the card back may be read twice by a screen reader (live region that also takes the focus); never tried with a real one.
-- `src/ui/cards/CardsScreen.tsx`: no undo of a judgment and no restart during a series.
+- `src/ui/cards/CardsScreen.tsx`: no restart during a series.
 - `src/ui/cards/CardsScreen.tsx`: on a complements-only sheet the screen does not say there will never be cards; same for the quiz.
 - `src/ui/library.ts`, `src/ui/notes/chapter.ts`: the citable rule and the reading of derived supports are duplicated.
 - `src/ui/styles/sheet.css`: the file is over 750 lines.

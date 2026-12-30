@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   counts,
   judge,
+  move,
   newSession,
   replayAll,
   replayMissed,
@@ -36,6 +37,16 @@ describe("card session", () => {
     expect(over.judged).toEqual([true, true, false]);
     expect(counts(over)).toEqual({ known: 2, missed: 1 });
     expect(replayMissed(over).series).toEqual([2]);
+  });
+
+  it("moves along the series without judging", () => {
+    const start = newSession(2);
+    const past = move(move(start, 1), 1);
+
+    expect(past).toMatchObject({ judged: [null, null], done: 2 });
+    expect(move(past, 1)).toBe(past);
+    expect(move(start, -1)).toBe(start);
+    expect(judge(move(past, -1), true).judged).toEqual([null, true]);
   });
 
   it("replays all cards", () => {

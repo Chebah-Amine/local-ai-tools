@@ -34,6 +34,12 @@ describe("stored answers", () => {
     expect(loadAnswers("c", "two", "h", 3)).toEqual([]);
   });
 
+  it("keeps a skipped question as null", () => {
+    saveAnswers("c", "one", "h", [null, 3]);
+
+    expect(loadAnswers("c", "one", "h", 3)).toEqual([null, 3]);
+  });
+
   it("empties them", () => {
     saveAnswers("c", "one", "h", [2]);
 
@@ -92,7 +98,6 @@ describe("stored cards session", () => {
     ["a card twice", value({ series: [0, 2, 2] })],
     ["an empty series", value({ series: [], done: 0 })],
     ["more judged than the series", value({ done: 4 })],
-    ["a card never to be judged", value({ done: 3 })],
     ["another shape", '{"cards":"h"}'],
     ["no JSON", "{"],
   ])("starts afresh with %s", (_, text) => {
